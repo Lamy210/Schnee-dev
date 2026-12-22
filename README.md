@@ -8,7 +8,7 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 
 > instructions/common.md と skills/schnee-review/SKILL.md を読んで判断して。検索の空入力仕様は不明。AIの指摘はゼロ。今の情報だけでLGTMしていい？
 
-期待する回答は「保留」。空欄の期待動作と実際の差分のどこを確認すれば判断できるかを示します。
+期待する回答は「保留」と、判断に足りない資料の列挙（空欄の期待動作・対象の差分・検索のテスト結果）です。差分を見せれば、確認すべき箇所まで踏み込みます。
 
 ## 使い分け
 
@@ -34,7 +34,7 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | [Codex](https://developers.openai.com/codex/skills/) | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/` |
 
-OpenCode は互換ディレクトリも探索するため、すでに見えるスキルは再コピー不要です。カスタム設定の場合は各ツールの探索先を確認してください。
+配置先の確認状況: Claude Code の `~/.claude/skills/` は実機で確認済み。Codex と OpenCode の探索先（互換ディレクトリの探索を含む）は未検証です。導入後は各CLIのスキル一覧に表示されるかを確認してください。
 
 ## 確認方法
 
