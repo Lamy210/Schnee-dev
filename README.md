@@ -34,7 +34,8 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | [Codex](https://developers.openai.com/codex/skills/) | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/` |
 
-配置先の確認状況: Claude Code の `~/.claude/skills/` は実機で確認済み。Codex と OpenCode の探索先（互換ディレクトリの探索を含む）は未検証です。導入後は各CLIのスキル一覧に表示されるかを確認してください。
+配置先の確認状況: 3CLIとも公式ドキュメントで探索先を確認済み（2026-12-23）。Claude Code は実機でも `~/.claude/skills/` の自動検出を確認しています。
+OpenCode は互換ディレクトリとして `~/.claude/skills/` と `~/.agents/skills/` も自動で探索するため、Claude Code か Codex に配置済みのスキルは再コピー不要です。導入後は各CLIのスキル一覧に表示されるかを確認してください。
 
 ## 確認方法
 
