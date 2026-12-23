@@ -43,7 +43,9 @@
       "操作→処理→結果を1経路で示している",
       "受入条件が再現可能",
       "原文の根拠（ファイル・見出し）がある",
-      "矛盾を決めつけていない"
+      "矛盾を決めつけていない",
+      "状態（loading / 失敗 / 0件）を区別している",
+      "判断待ちを勝手に決めていない"
     ],
     "fixture": "evals/schnee-visual-spec/fixtures/spec.md",
     "expected_output": "evals/schnee-visual-spec/fixtures/expected-spec.md",
