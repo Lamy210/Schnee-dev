@@ -16,6 +16,7 @@
 | schnee-consistency | 既存コードとの一貫性検証 | **新規 P0** |
 | schnee-skill-creator | スキル作成・改善支援 | **新規 P0** |
 | schnee-skill-eval | スキル評価・eval ケース設計 | **新規 P0** |
+| schnee-code-map | 複数ファイル間の呼び出し関係・データフローの可視化（3階層開示） | **新規** |
 
 ## 統合・作成しなかったスキル
 

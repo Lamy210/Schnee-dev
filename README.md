@@ -24,6 +24,7 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | 一貫性を検証する |　[schnee-consistency](skills/schnee-consistency/SKILL.md)　既存と違う命名、チーム規約？個人の好み？ |
 | スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
 | スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |
+| 処理経路を図にする |　[schnee-code-map](skills/schnee-code-map/SKILL.md)　検索ボタンからDBまでの流れを見せて |
 統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 
 ## 個人環境に導入する
