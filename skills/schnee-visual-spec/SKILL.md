@@ -1,6 +1,6 @@
 ---
 name: schnee-visual-spec
-description: "Use when OpenSpecや長い仕様から、完成イメージ、操作の流れ、変更前後を知りたいとき。"
+description: "Visualize spec: OpenSpecや長い仕様から完成イメージ・操作の流れ・変更前後を知りたいとき。"
 ---
 
 # 操作から仕様を読む

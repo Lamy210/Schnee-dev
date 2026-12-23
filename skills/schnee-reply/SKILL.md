@@ -1,6 +1,6 @@
 ---
 name: schnee-reply
-description: "Use when 業務チャット、質問、進捗報告、レビューの返信文を考えるとき。"
+description: "Draft reply: 業務チャット、質問、進捗報告、レビューの返信文を考えるとき。"
 ---
 
 # そのまま送れる短文

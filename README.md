@@ -21,6 +21,10 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | コードを理解する | [schnee-learn](skills/schnee-learn/SKILL.md)　このfilterを入力例で説明して |
 | 相談する | [schnee-reply](skills/schnee-reply/SKILL.md)　遅延の相談を3行で下書きして |
 | 提出を決める | [schnee-finish](skills/schnee-finish/SKILL.md)　前回から変わった証拠で提出可否を確認して |
+| 一貫性を検証する |　[schnee-consistency](skills/schnee-consistency/SKILL.md)　既存と違う命名、チーム規約？個人の好み？ |
+| スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
+| スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |
+統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 
 ## 個人環境に導入する
 
@@ -34,7 +38,8 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | [Codex](https://developers.openai.com/codex/skills/) | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/` |
 
-配置先の確認状況: Claude Code の `~/.claude/skills/` は実機で確認済み。Codex と OpenCode の探索先（互換ディレクトリの探索を含む）は未検証です。導入後は各CLIのスキル一覧に表示されるかを確認してください。
+配置先の確認状況: 3CLIとも公式ドキュメントで探索先を確認済み（2026-12-23）。Claude Code は実機でも `~/.claude/skills/` の自動検出を確認しています。
+OpenCode は互換ディレクトリとして `~/.claude/skills/` と `~/.agents/skills/` も自動で探索するため、Claude Code か Codex に配置済みのスキルは再コピー不要です。導入後は各CLIのスキル一覧に表示されるかを確認してください。
 
 ## 確認方法
 

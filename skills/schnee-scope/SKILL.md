@@ -1,6 +1,6 @@
 ---
 name: schnee-scope
-description: "Use when 途中で別の修正が気になったり、既存との差や追加提案で作業範囲が広がったとき。"
+description: "Scope change: 途中で別の修正が気になったり、既存との差や追加提案で作業範囲が広がったとき。"
 ---
 
 # 追加作業の仕分け
