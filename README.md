@@ -1,2 +1,52 @@
 # Schnee-dev
-私のスキルとか効率改善のためのClaudeとかスキルとかです
+
+Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集です。説明は短く、画面・入出力・差分から確認します。
+
+## 最初の1回
+
+このリポジトリを開き、次の一文を送ると、設定を変えずに試せます。
+
+> instructions/common.md と skills/schnee-review/SKILL.md を読んで判断して。検索の空入力仕様は不明。AIの指摘はゼロ。今の情報だけでLGTMしていい？
+
+期待する回答は「保留」と、判断に足りない資料の列挙（空欄の期待動作・対象の差分・検索のテスト結果）です。差分を見せれば、確認すべき箇所まで踏み込みます。
+
+## 使い分け
+
+| やりたいこと | スキルと依頼例 |
+|---|---|
+| 仕様をつかむ | [schnee-visual-spec](skills/schnee-visual-spec/SKILL.md)　検索の変更を画面案と操作1つで見せて |
+| 作業を再開する | [schnee-task](skills/schnee-task/SKILL.md)　割り込み前に現在地と次の一手を残して |
+| 追加修正を決める | [schnee-scope](skills/schnee-scope/SKILL.md)　この命名変更も今回必要？ |
+| 差分を判断する | [schnee-review](skills/schnee-review/SKILL.md)　このPRの必須修正と疑問を分けて |
+| コードを理解する | [schnee-learn](skills/schnee-learn/SKILL.md)　このfilterを入力例で説明して |
+| 相談する | [schnee-reply](skills/schnee-reply/SKILL.md)　遅延の相談を3行で下書きして |
+| 提出を決める | [schnee-finish](skills/schnee-finish/SKILL.md)　前回から変わった証拠で提出可否を確認して |
+| 一貫性を検証する |　[schnee-consistency](skills/schnee-consistency/SKILL.md)　既存と違う命名、チーム規約？個人の好み？ |
+| スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
+| スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |
+統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
+
+## 個人環境に導入する
+
+1. [共通指示](instructions/common.md)から必要な行だけを既存の個人設定に追記します。プロジェクト固有の規約は各リポジトリで管理します。
+2. 使いたいスキルのディレクトリを下表の配置先へコピーします。例は `~/.claude/skills/schnee-review/SKILL.md`。同名の設定は上書きせず差分を確認してください。
+3. 新しいセッションでスキル名を指定し、冒頭の例を試します。コピー後の更新は手動です。削除時は追加したディレクトリと追記分だけを戻します。
+
+| 標準設定 | 個人用の共通指示 | スキル配置先 |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/` |
+
+配置先の確認状況: 3CLIとも公式ドキュメントで探索先を確認済み（2026-12-23）。Claude Code は実機でも `~/.claude/skills/` の自動検出を確認しています。
+OpenCode は互換ディレクトリとして `~/.claude/skills/` と `~/.agents/skills/` も自動で探索するため、Claude Code か Codex に配置済みのスキルは再コピー不要です。導入後は各CLIのスキル一覧に表示されるかを確認してください。
+
+## 確認方法
+
+各 SKILL.md の末尾にある例を新しいセッションで試し、次の条件を確認します。
+
+- 実画面・テスト結果・採用理由がないとき、仮案や未確認の情報を事実として扱わない。
+- 作成者が変わっても同じ差分に対する判断基準が変わらない。
+- 担当範囲外の改善で完了を延期せず、必要な検証が残っていれば保留する。
+
+このリポジトリに実案件のコード、会話ログ、個人情報や認証情報を含めないでください。
