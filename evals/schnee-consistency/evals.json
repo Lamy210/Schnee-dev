@@ -22,5 +22,35 @@
   "insufficient_info": [
     "これって統一したほうがいい？（対象・範囲不明）",
     "既存と違うけど（既存の参照先不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "このPRにバグがないか見て",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "この処理がどこから呼ばれるか図にして",
+      "expected_skill": "schnee-code-map"
+    },
+    {
+      "query": "なぜこの規約になっているか知りたい",
+      "expected_skill": "schnee-learn"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "6カテゴリのいずれかに分類している",
+      "差異による具体的な影響を説明している",
+      "必須規約と個人の好みを分けている",
+      "推奨が一意",
+      "コード全体の傾向を根拠にしている"
+    ],
+    "fixture": [
+      "evals/schnee-consistency/fixtures/types.ts",
+      "evals/schnee-consistency/fixtures/existing.ts",
+      "evals/schnee-consistency/fixtures/new.ts"
+    ],
+    "expected_output": "evals/schnee-consistency/fixtures/expected-classification.md",
+    "note": "違いがあるだけで問題としない。"
+  }
 }

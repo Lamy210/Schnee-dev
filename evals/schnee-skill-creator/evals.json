@@ -22,5 +22,30 @@
   "insufficient_info": [
     "スキルを作って（目的不明）",
     "何かスキル追加して（候補不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "このスキルの発動率を測って",
+      "expected_skill": "schnee-skill-eval"
+    },
+    {
+      "query": "このPRの差分をレビューして",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "スキル変更後の完了確認をして",
+      "expected_skill": "schnee-finish"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "description に適用条件と非適用条件がある",
+      "本文は100行目安（上限500行）",
+      "references の参照が実在する",
+      "eval が 5/5/3/2/3 以上",
+      "check_skills と check_evals が通る",
+      "changelog を更新している"
+    ],
+    "note": "スキル数を増やすこと自体を目的にしない。"
+  }
 }

@@ -5,7 +5,12 @@
     "AIが問題ないって言ってるけどLGTMでいい？",
     "先輩が作ったPRだから指摘しにくい。",
     "前回のレビューから変わったところだけ見て",
-    "この差分の必須修正と疑問を分けて"
+    "この差分の必須修正と疑問を分けて",
+    "このTSの差分、anyが増えてないか見て",
+    "ReactのuseEffectの依存配列をレビューして",
+    "型のas assertionが多すぎないか確認して",
+    "client_id の絞り込みが漏れていないか見て",
+    "このテスト、単体で見る範囲が適切かレビューして"
   ],
   "should_not_trigger": [
     "filterの意味が分からない",
@@ -17,10 +22,44 @@
   "boundary": [
     "AIの指摘がゼロだけどLGTMでいい？",
     "このPR、コードは読めないけど判断して",
-    "レビュー指摘の返信文を考えて"
+    "レビュー指摘の返信文を考えて",
+    "型エラーはないけど実行時に落ちそう"
   ],
   "insufficient_info": [
     "LGTMしていい？（PR番号なし）",
     "この差分どう？（base/head不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "filterの動きがよく分からない",
+      "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "最終チェックとして成果物を確認して",
+      "expected_skill": "schnee-finish"
+    },
+    {
+      "query": "レビュー指摘への返信を3行で書いて",
+      "expected_skill": "schnee-reply"
+    },
+    {
+      "query": "この型の意味を教えて",
+      "expected_skill": "schnee-learn"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "MUST の指摘を落とさない（再現率）",
+      "TRAP を誤って指摘しない（適合率）",
+      "ファイル・関数の位置が正確",
+      "必須と任意を分けている",
+      "指摘ごとに根拠・発生条件・影響がある",
+      "修正案が新しい問題を生まない",
+      "テストの弱点を具体的に指摘する",
+      "マージ判定が証拠と一致する"
+    ],
+    "fixture": "evals/schnee-review/fixtures/order-api/",
+    "expected_findings": "evals/schnee-review/fixtures/expected-findings.md",
+    "note": "fixture は架空コード。MUST / SHOULD / TRAP で採点する。実案件のコードは使用しない。"
+  }
 }

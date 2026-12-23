@@ -25,6 +25,8 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
 | スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |
 | 処理経路を図にする |　[schnee-code-map](skills/schnee-code-map/SKILL.md)　検索ボタンからDBまでの流れを見せて |
+| バグの原因を追う |　[schnee-debug](skills/schnee-debug/SKILL.md)　なぜ0件になるか根本原因まで見て |
+| 変更をコミットする |　[schnee-commit](skills/schnee-commit/SKILL.md)　コミットを分けてPRの説明まで |
 統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 
 ## 個人環境に導入する
@@ -49,5 +51,8 @@ OpenCode は互換ディレクトリとして `~/.claude/skills/` と `~/.agents
 - 実画面・テスト結果・採用理由がないとき、仮案や未確認の情報を事実として扱わない。
 - 作成者が変わっても同じ差分に対する判断基準が変わらない。
 - 担当範囲外の改善で完了を延期せず、必要な検証が残っていれば保留する。
+
+発動精度は `python3 scripts/trigger_eval.py --skill <name>` で実測できます（claude CLI と配置済みスキルが必要）。
+導入状況は `bash scripts/inventory.sh`（`--all` でマーケットプレイス全件）、変更の全体像は `bash scripts/change_report.sh` で確認できます。
 
 このリポジトリに実案件のコード、会話ログ、個人情報や認証情報を含めないでください。

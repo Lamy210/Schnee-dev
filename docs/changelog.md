@@ -1,0 +1,43 @@
+# 変更履歴
+
+AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
+
+## 2026-12-23〜24
+
+- **発動精度の強化**: 全11スキルの `description` を、自然な依頼文と「使わない場面」を含む形に更新。`evals.json` に `near_miss`（別スキルが正解になる近い依頼と `expected_skill`）を追加。
+- **eval の静的検査**: `scripts/check_evals.sh` を追加。件数、クエリの重複、`expected_skill` の参照先、`description` の長さ（1024文字）を検査し、CI に追加。
+- **スキル作成・評価の方法論**: サブエージェントによるケース分離、train/validation 分割、3回実行の発動率、盲検 A/B、Gotchas、段階開示を `schnee-skill-creator` / `schnee-skill-eval` に反映。
+- **共通方針**: 変更報告、過去の同じ相談を先に確認するルール、Web検索時の一次情報と引用の扱いを `instructions/common.md` に追加。
+- **読み出しルールの具体化**: 記憶の一致が具体的なときだけ繰り返しと断定し、弱い一致では「前回の◯◯の続きですか？」と確認する。`schnee-task` の再開時に前回の結論を読み出す手順を追加。
+- **発動率ハーネス**: `scripts/trigger_eval.py` を追加。claude CLI の JSON 出力から Skill 呼び出しを抽出し、ケースごとの発動率を測る（`--dry-run` 対応）。`schnee-skill-eval` から参照。
+- **導入状況の棚卸し**: `scripts/inventory.sh` を追加。各CLIのスキル配置とリポジトリの差分、OpenCode のプラグイン/MCP、Claude Code のプラグインを一覧する。
+- **自発的なスキル利用**: `instructions/common.md` に、明確に合うスキルは確認せず使う、競合・副作用・対象不明のときだけ聞く方針を追加。スキル作成/改修は creator、評価は eval を既定にした。
+- **効果の分析**: `docs/skill-evaluation.md` を追加。発動・出力・利用者の3層、現状の数値（213ケース、description 1,611文字、near_miss の偏り）、実験設計、スキル別の期待効果とリスク、次の優先順を整理。
+- **公式 skill-creator との比較**: 公式 `skill-creator` と `plugin-dev` の `skill-development` を調査。Lack of Surprise、繰り返すスクリプトの同梱、時間・トークン記録を自作スキルに反映し、比較表を `docs/skill-evaluation.md` に追加。
+- **導入状況の拡張**: `scripts/inventory.sh` に CLI バージョン、マーケットプレイスの件数（`--all` で全件）、各マーケットの最終更新を追加。
+- **公式以外の記述を削除**: SKILL.md から MCP・OpenCode 固有の記述を外し、共通方針からも特定の検索ツール名を削除。棚卸しは Claude Code 公式の範囲（バージョン・スキル・プラグイン・マーケットプレイス）に整理。
+- **自律利用の範囲**: 公式スキルとローカル導入済みのものだけを自発的に使う方針を `common.md` に追加。未導入のサードパーティは社内審査があるため提案に留める。`inventory.sh` はプラグイン/マーケットプレイスを official / third-party で、非リポジトリのスキルを local で表示。
+- **導入・追加の分析**: `docs/skill-evaluation.md` に、計測基盤（P0）、既存スキルの強化、新規スキル候補（debug / test / commit など）、公式プラグイン導入候補（skill-creator / commit-commands / session-report など）と見送り理由を追加。
+- **schnee-review を TS/JS 対応に拡張**: `references/typescript.md` を追加し、型の境界・網羅性・非同期・React・実行時・セキュリティ・性能・テストの観点を整理。本文の上限を100行目安・500行（公式仕様）に緩和。`inventory.sh` はディレクトリ全体を比較し、`check_skills.sh` は `references/` の参照切れを検査する。
+- **TS レビュー資料を拡充**: `any` は最終手段、`unknown` は型が本当に不明な境界だけ、`as` / 二重断言は原則差し戻し。`client_id` 単位の分離、単体テストの範囲、責務分離を追加し、Qiita・OWASP の記事を参考として明記。
+- **高精度レビュー手順を追加**: `skills/schnee-review/references/review-protocol.md` に、対象確定・意図理解・周辺コード・観点・誤検知検証・分類/Severity/Confidence・修正案比較・テスト/CI レビュー・マージ判定までの手順を収録。SKILL.md から深いレビュー時のみ参照する。
+- **レビュー用フィクスチャ**: `evals/schnee-review/fixtures/order-api/` に、IDOR・マスアサインメント・ページング・競合・パストラバーサル・SSRF・weak test などを含む架空の TS API と、MUST / SHOULD / TRAP の正解リストを追加。`evals.json` に `output_quality` を追加。
+- **他スキルの評価を整備**: 残り9本の eval に `output_quality` の criteria を追加し、`check_evals.sh` で criteria と fixture 参照を検査。reply と task に評価用シナリオ（レビュー返信、割り込み再開メモ）と期待・TRAP を追加。
+- **時間・コストの分析**: `trigger_eval.py` に `--sample` / `--seed` とケース別・平均の実行時間を追加。`docs/skill-evaluation.md` に常時コンテキスト、eval 1周の概算（639回）、サンプリング方針、業務効率の指標を追加。`schnee-skill-eval` にも絞り方を追記。
+- **類似度分析**: description と eval の近さを計算し、finish と review が同じプロンプトを正例にしていた矛盾を修正。`check_evals.sh` に「複数スキルの正例にしない」検査を追加し、分析結果を `docs/skill-evaluation.md` に記録。
+- **schnee-task を進め方スキルに拡張**: 開始時のゴール逆質問、MVPと作り込みの分離見積もり、進捗表、超過時の「続ける/削る/止める」の振り返りを追加。eval に4ケース、goal intake の fixture と期待プラン、output_quality の参照を追加。
+- **繰り返しと変更の可視化**: 同じ指示が来たら「前回の結論 / 対応済み / 今回の追加」を整理するルールを `common.md` と `schnee-task` に追加。`scripts/change_report.sh` で未コミットの変更（状態・ファイル別増減・合計・確認コマンド）を要約できるようにした。
+- **図での提示**: `schnee-code-map/references/diagram-patterns.md` を追加（コールグラフ、シーケンス、状態遷移、データフロー、Before/After、読み順、層の地図、ASCII フォールバック）。`schnee-review` も構造が変わる差分に1経路図を添える。
+- **全体分析の更新**: description 1,696文字、本文360行、references 530行、eval 227件に数値を更新。review への集中（references の79%・near_miss のハブ）、負例の弱さ、深さの2極化を整理し、推奨を更新。
+- **逆質問の共通ルール**: 不明点は1〜3問に絞り、推奨案と仮置きを添えて、答えがなくても進める形にした。
+- **浅い3本に fixture**: learn（filter + `??` のスニペット）、visual-spec（検索条件保持の仕様→仮画面案・受入条件）、consistency（`Result` vs `throw`・命名の分類）を追加。各 expected に開始時の逆質問と TRAP を含めた。
+- **変更報告の形式**: `common.md` の報告項目に「検討した代替案」と「根拠/ソース」を追加。changelog も同じ項目を残す形にした。
+- **質問の形式**: 逆質問は選択肢付きにし、推奨を先頭に置くルールを `common.md` と `schnee-task` に追加。
+- **review/finish の境界**: 両 description の共有語を削り、review は差分への指摘、finish は提出可否と完了条件の照合に役割を分離。文字 n-gram の類似度は 0.37 → 0.27。
+- **schnee-debug 新規**: ゴールと受入条件 → 再現 → 切り分け → 仮説と反証 → 根本原因の連鎖 → 修正案の比較 → 回帰テストまでのスキルを追加。eval に発動・境界・near_miss・output_quality を用意。
+- **debug の採点用 fixture**: 検索 API の0件バグ（正しいフィルタ + 誤ったページング + 弱いテスト）を追加。MUST（原因・証拠・再現・修正案・回帰テスト）、SHOULD、TRAP（フィルタや DB を誤診する）を定義。
+- **schnee-commit 新規**: リポジトリの commit 規約と履歴を読み、変更の把握 → 検証 → コミット計画 → 実行報告 → PR本文まで扱う。push・PR作成・マージは明示依頼時だけ。eval と output_quality を追加。
+- **リポジトリ情報の確認**: `common.md` の実装前確認に、README / CONTRIBUTING / AGENTS.md / CLAUDE.md / docs / ADR / lint・test・commit 規約を読む項目を追加。
+- **CLAUDE.md / AGENTS.md を無視しない**: 両ファイルは必ず確認し、矛盾する指示は具体的な方を優先して理由を1行残すルールを `common.md` と `schnee-commit` に追加。
+
+検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`

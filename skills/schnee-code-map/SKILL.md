@@ -1,6 +1,6 @@
 ---
 name: schnee-code-map
-description: "Map code flow: 複数ファイル間の呼び出し関係・データの流れ・処理経路を可視化。ボタン押下後の経路、stateの更新元、APIレスポンスの加工箇所、PRで変わった経路、読む順番を知りたいとき。"
+description: "Map code flow: 複数ファイル間の呼び出し関係・データの流れ・処理経路を可視化するときに使う。ボタン押下後の経路、stateの更新元、APIレスポンスの加工箇所、PRで変わった経路、読む順番を知りたい場合。単一コードの意味の解説（schnee-learn）や仕様の完成イメージだけ（schnee-visual-spec）なら使わない。"
 ---
 
 # コードの地図を描く
@@ -38,6 +38,7 @@ import による依存・実際の呼び出し・データの受け渡し・イ�
 
 ## 6. 視覚表現
 
+図の形は [references/diagram-patterns.md](references/diagram-patterns.md) から選ぶ（コールグラフ、シーケンス、状態遷移、データフロー、Before/After、差分の読み順、層の地図）。
 必要な場合だけラベルを使う: 📱 UI ⚙️ 処理 🌐 API 🗄 DB 📦 データ 🔄 状態更新 🟢 追加 🟡 変更 🔴 削除 ❓ 未確認。
 絵文字だけに頼らずテキストを添える。複雑な Mermaid や巨大な依存関係図は避け、ノードが多い場合は概要と部分図に分割する。
 

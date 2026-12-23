@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# evals/ と description の静的検査。失敗したら非ゼロで終了する。
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+fail=0
+
+# 1. description は Agent Skills 仕様の上限 1024 文字以内
+for f in skills/*/SKILL.md; do
+  len="$(python3 - "$f" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r'^description:[ \t]*(.*)$', text, re.M)
+if not m:
+    print(-1)
+else:
+    value = m.group(1).strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        value = value[1:-1]
+    print(len(value))
+PY
+)"
+  if [ "$len" -eq -1 ]; then
+    echo "NG: $f に description がない"
+    fail=1
+  elif [ "$len" -gt 1024 ]; then
+    echo "NG: $f の description が $len 文字（上限 1024）"
+    fail=1
+  fi
+done
+
+# 2. eval の構造・件数・重複・near_miss の参照先
+python3 - <<'PY' || fail=1
+import glob, json, os, sys
+
+skills = {os.path.basename(d.rstrip("/")) for d in glob.glob("skills/*/")}
+required = {
+    "should_trigger": 5,
+    "should_not_trigger": 5,
+    "boundary": 3,
+    "insufficient_info": 2,
+    "near_miss": 3,
+}
+errors = []
+positive_owner = {}
+eval_files = sorted(glob.glob("evals/*/evals.json"))
+
+for path in eval_files:
+    name = os.path.basename(os.path.dirname(path))
+    try:
+        data = json.load(open(path, encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"{path}: JSON が不正: {exc}")
+        continue
+    if data.get("skill") != name:
+        errors.append(f'{path}: skill="{data.get("skill")}" がディレクトリ名と一致しない')
+    for key, minimum in required.items():
+        items = data.get(key, [])
+        if len(items) < minimum:
+            errors.append(f"{path}: {key} が {len(items)} 件（最低 {minimum}）")
+    quality = data.get("output_quality") or {}
+    if not quality.get("criteria"):
+        errors.append(f"{path}: output_quality.criteria がない")
+    for key in ("fixture", "expected_findings", "expected_path", "expected_output"):
+        targets = quality.get(key)
+        if not targets:
+            continue
+        if isinstance(targets, str):
+            targets = [targets]
+        for target in targets:
+            if not os.path.exists(target):
+                errors.append(f"{path}: output_quality.{key} の参照先 {target} が存在しない")
+    # 同じプロンプトが複数スキルの正例になると、どちらが正解か決められない。
+    for query in data.get("should_trigger", []):
+        owner = positive_owner.get(query)
+        if owner and owner != name:
+            errors.append(f'{path}: 「{query}」が {owner} と {name} の両方の should_trigger になっている')
+        positive_owner[query] = name
+    # その他の重複は同一スキル内だけを見る。別スキルで同じプロンプトが
+    # 正例・負例になるのは near_miss として意図的なため。
+    seen = set()
+    for key in ("should_trigger", "should_not_trigger", "boundary", "insufficient_info"):
+        for query in data.get(key, []):
+            if query in seen:
+                errors.append(f"{path}: 同一スキル内で重複クエリ「{query}」")
+            seen.add(query)
+    for item in data.get("near_miss", []):
+        query = item.get("query")
+        target = item.get("expected_skill")
+        if not query or not target:
+            errors.append(f"{path}: near_miss に query / expected_skill が欠けている: {item}")
+            continue
+        if target not in skills:
+            errors.append(f'{path}: near_miss の expected_skill "{target}" が存在しない')
+        if target == name:
+            errors.append(f'{path}: near_miss の expected_skill が自分自身 "{target}"')
+        if query in seen:
+            errors.append(f'{path}: 同一スキル内で重複クエリ「{query}」')
+        seen.add(query)
+
+covered = {os.path.basename(os.path.dirname(p)) for p in eval_files}
+for name in sorted(skills - covered):
+    errors.append(f"evals/{name}/evals.json がない")
+
+if errors:
+    print("\n".join("NG: " + e for e in errors))
+    sys.exit(1)
+print(f"OK: {len(skills)} スキルの eval 構造チェック合格")
+PY
+
+if [ "$fail" -eq 0 ]; then
+  echo "OK: eval チェック合格"
+else
+  echo "FAIL: 上記を確認"
+fi
+exit "$fail"

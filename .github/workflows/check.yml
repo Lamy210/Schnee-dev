@@ -11,3 +11,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run static checks
         run: bash scripts/check_skills.sh
+      - name: Run eval checks
+        run: bash scripts/check_evals.sh

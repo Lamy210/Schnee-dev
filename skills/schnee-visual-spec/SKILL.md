@@ -1,6 +1,6 @@
 ---
 name: schnee-visual-spec
-description: "Visualize spec: OpenSpecや長い仕様から完成イメージ・操作の流れ・変更前後を知りたいとき。"
+description: "Visualize spec: OpenSpecや長い仕様から完成イメージ・操作の流れ・変更前後をつかみたいときに使う。操作→処理→結果と受入条件を、実画面または「仮の画面案」と明記して示す。仕様からコード経路を詳細に追う場合（schnee-code-map）や実装の一貫性チェックとは分ける。"
 ---
 
 # 操作から仕様を読む

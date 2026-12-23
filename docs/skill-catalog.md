@@ -1,6 +1,8 @@
 # Schnee-dev スキルカタログ
 
-最終更新: 2026-12-23
+最終更新: 2026-12-24
+
+変更履歴は [changelog.md](changelog.md)、効果の分析と評価計画は [skill-evaluation.md](skill-evaluation.md) に記録しています。
 
 ## 現行スキル一覧
 
@@ -9,7 +11,7 @@
 | schnee-visual-spec | 仕様から完成イメージ・操作の流れを読む | 既存 |
 | schnee-task | 作業の分割・見積もり・中断再開メモ | 既存 |
 | schnee-scope | 追加修正の仕分け（必須/判断待ち/別件） | 既存 |
-| schnee-review | PR差分レビュー・承認判断 | 既存 |
+| schnee-review | PR差分レビュー・承認判断（TS/JS の言語別チェック付き） | 既存 |
 | schnee-learn | コード理解・構文解説・既存との差分 (**code-reader 統合**) | **拡張** |
 | schnee-reply | 業務チャット・質問・報告の返信下書き | 既存 |
 | schnee-finish | 完了判定・成果物確認 (**artifact-check 統合**) | **拡張** |
@@ -17,6 +19,8 @@
 | schnee-skill-creator | スキル作成・改善支援 | **新規 P0** |
 | schnee-skill-eval | スキル評価・eval ケース設計 | **新規 P0** |
 | schnee-code-map | 複数ファイル間の呼び出し関係・データフローの可視化（3階層開示） | **新規** |
+| schnee-debug | バグ調査・根本原因の特定・修正案の比較 | **新規** |
+| schnee-commit | コミット分割・メッセージ・PR本文（リポジトリ規約を確認） | **新規** |
 
 ## 統合・作成しなかったスキル
 
