@@ -1,6 +1,6 @@
 ---
 name: schnee-review
-description: "Use when PRの差分レビュー、LGTMの判断、既存規約との違いを確認するとき。"
+description: "Review diff: PRの差分レビュー、LGTMの判断、既存規約との違いを確認するとき。"
 ---
 
 # 差分と承認判断

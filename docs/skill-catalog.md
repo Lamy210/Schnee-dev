@@ -1,0 +1,46 @@
+# Schnee-dev スキルカタログ
+
+最終更新: 2026-12-23
+
+## 現行スキル一覧
+
+| スキル | 役割 | 状態 |
+|---|---|---|
+| schnee-visual-spec | 仕様から完成イメージ・操作の流れを読む | 既存 |
+| schnee-task | 作業の分割・見積もり・中断再開メモ | 既存 |
+| schnee-scope | 追加修正の仕分け（必須/判断待ち/別件） | 既存 |
+| schnee-review | PR差分レビュー・承認判断 | 既存 |
+| schnee-learn | コード理解・構文解説・既存との差分 (**code-reader 統合**) | **拡張** |
+| schnee-reply | 業務チャット・質問・報告の返信下書き | 既存 |
+| schnee-finish | 完了判定・成果物確認 (**artifact-check 統合**) | **拡張** |
+| schnee-consistency | 既存コードとの一貫性検証 | **新規 P0** |
+| schnee-skill-creator | スキル作成・改善支援 | **新規 P0** |
+| schnee-skill-eval | スキル評価・eval ケース設計 | **新規 P0** |
+
+## 統合・作成しなかったスキル
+
+| 候補 | 判断 | 理由 |
+|---|---|---|
+| schnee-code-reader | **schnee-learn に統合** | 目的が重複。learn を拡張して構文解説・既存差分を含めた |
+| schnee-artifact-check | **schnee-finish に統合** | 完了判定と成果物確認は一体。finish に Before/After 項目を追加 |
+| schnee-context | **P2 保留** | schnee-task の中断メモ機能で代替可能。必要なら後続で検討 |
+| schnee-question | **P1 保留** | schnee-reply の相談パターンで部分的に対応。独立スキルは P0 完了後 |
+| schnee-decision | **P1 保留** | 判断支援。common.md の方針で大部分をカバー |
+| schnee-timebox | **P1 保留** | schnee-task の時間枠機能で代替 |
+| schnee-research | **P1 保留** | 一次情報の扱いを common.md に追加検討 |
+| schnee-retrospective | **P1 保留** | 失敗分析のテンプレートが必要か実案件で検証 |
+| schnee-knowledge | **P2 保留** | 再利用可能な知識の整理。CLAUDE.md / memory の運用と調整 |
+
+## description 統一ルール
+
+- 英語動詞 + 日本語条件の併記形式（例: `Understand code: ...とき`）
+- トリガー精度向上のため、自然な日本語依頼と英語技術用語の両方に対応
+- 「Use when …とき。」の重複は解消済み
+
+## 互換性
+
+| CLI | 配置先 | 検証状況 |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | 実機確認済み |
+| Codex | `~/.agents/skills/` | 公式ドキュメント確認済み（2026-12-23） |
+| OpenCode | `~/.config/opencode/skills/` + 互換 | 公式ドキュメント確認済み（2026-12-23） |

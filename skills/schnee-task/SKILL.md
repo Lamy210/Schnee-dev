@@ -1,6 +1,6 @@
 ---
 name: schnee-task
-description: "Use when 作業の分割、時間見積もり、割り込みや作業再開のメモが必要なとき。"
+description: "Track task: 作業の分割、時間見積もり、割り込みや作業再開のメモが必要なとき。"
 ---
 
 # 作業の現在地
