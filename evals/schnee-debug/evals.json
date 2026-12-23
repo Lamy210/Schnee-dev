@@ -1,0 +1,55 @@
+{
+  "skill": "schnee-debug",
+  "should_trigger": [
+    "このバグの原因を追って",
+    "なぜ0件になるか分からない",
+    "同じエラーがまた出た",
+    "再現手順はあるけど原因が分からない",
+    "根本原因まで見て",
+    "直したけど別のところで落ちる"
+  ],
+  "should_not_trigger": [
+    "このコードの意味を教えて",
+    "PRをレビューして",
+    "処理経路を図にして",
+    "返信文を考えて",
+    "作業の進捗をまとめて"
+  ],
+  "boundary": [
+    "原因は分かったけど修正方法を比べたい",
+    "エラーは消えたけど再発しそう",
+    "本番でだけ起きる"
+  ],
+  "insufficient_info": [
+    "直して（対象・症状不明）",
+    "なぜ動かない？（コード・エラー不明）"
+  ],
+  "near_miss": [
+    {
+      "query": "この関数の意味を説明して",
+      "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "この差分にバグがないかレビューして",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "この処理の呼び出し経路を図にして",
+      "expected_skill": "schnee-code-map"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "ゴールと受入条件を先に確認している",
+      "症状と根本原因を分けている",
+      "仮説に反証条件と検証結果がある",
+      "因果の各段に証拠がある",
+      "修正案を比較し、副作用を確認している",
+      "再現テストが修正前は落ち、後は通ると示す",
+      "未確認と別件を残している"
+    ],
+    "fixture": "evals/schnee-debug/fixtures/search-bug/",
+    "expected_output": "evals/schnee-debug/fixtures/expected-cause.md",
+    "note": "推測を事実にしない。人ではなく仕組みに原因を置く。"
+  }
+}

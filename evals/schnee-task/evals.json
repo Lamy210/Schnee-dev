@@ -5,7 +5,12 @@
     "割り込み前に現在地と次の一手を残して",
     "予定時間を超えたけどついでに直したい",
     "作業の分割を手伝って",
-    "中断メモを残して"
+    "中断メモを残して",
+    "この作業いつ終わりそう？",
+    "ゴールが曖昧なので整理したい",
+    "予定より伸びてるけどどうする？",
+    "まず最低限出せる状態にしたい",
+    "同じ指示を繰り返していないか整理して"
   ],
   "should_not_trigger": [
     "コードの意味を教えて",
@@ -22,5 +27,44 @@
   "insufficient_info": [
     "今何してる？（作業の文脈なし）",
     "次のタスクは？（現在地不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "このPRをマージしていいか判断して",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "気づいた別の修正を今回やるか仕分けして",
+      "expected_skill": "schnee-scope"
+    },
+    {
+      "query": "提出できる状態か最終確認して",
+      "expected_skill": "schnee-finish"
+    },
+    {
+      "query": "この差分が既存規約と合うか見て",
+      "expected_skill": "schnee-consistency"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "ゴール・完了条件・対象外が1行で明確",
+      "逆質問は1〜3問で、推奨案が付いている",
+      "MVPと作り込みが分かれている",
+      "見積もりに幅と根拠がある",
+      "進捗は証拠があるときだけ更新している",
+      "超過時に「続ける/削る/止める」の3択を示す",
+      "済/今/次/参照先/保留が揃っている",
+      "記憶があれば前回の結論と今回の差分を示す"
+    ],
+    "fixture": [
+      "evals/schnee-task/fixtures/vague-request.md",
+      "evals/schnee-task/fixtures/interrupted.md"
+    ],
+    "expected_output": [
+      "evals/schnee-task/fixtures/expected-plan.md",
+      "evals/schnee-task/fixtures/expected-resume.md"
+    ],
+    "note": "時間はユーザー申告と実測を区別する。"
+  }
 }

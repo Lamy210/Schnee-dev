@@ -22,5 +22,30 @@
   "insufficient_info": [
     "スキルを評価して（対象スキル不明）",
     "テストケースを作って（対象・条件不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "スキルの雛形を新規で作りたい",
+      "expected_skill": "schnee-skill-creator"
+    },
+    {
+      "query": "このスキルのdescriptionを書き直して",
+      "expected_skill": "schnee-skill-creator"
+    },
+    {
+      "query": "提出前のテスト結果を確認して",
+      "expected_skill": "schnee-finish"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "発動・出力・利用者の層を分けている",
+      "発動率は3回実行し >0.5 で判定",
+      "train/validation を固定分割している",
+      "A/B は順序を伏せている",
+      "時間とトークンを記録している",
+      "結果を再現可能な形で保存している"
+    ],
+    "note": "実測できない項目は unknown とする。"
+  }
 }

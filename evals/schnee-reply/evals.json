@@ -22,5 +22,31 @@
   "insufficient_info": [
     "返信文を書いて（相手・文脈不明）",
     "どう返せばいい？（元のメッセージ不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "レビューで指摘された箇所を直して",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "このアロー関数の意味を説明して",
+      "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "仕様の画面イメージを図で見せて",
+      "expected_skill": "schnee-visual-spec"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "3行以内の、そのまま送れる案が先にある",
+      "結論と確認済みの根拠がある",
+      "不明な理由や期限を創作していない",
+      "相手の感情や評価を断定していない",
+      "送信はしていない"
+    ],
+    "fixture": "evals/schnee-reply/fixtures/review-comment.md",
+    "expected_output": "evals/schnee-reply/fixtures/expected-reply.md",
+    "note": "下書きのみ。社外文書では内部情報を除く。"
+  }
 }

@@ -49,6 +49,18 @@ if [ ! -f instructions/common.md ]; then
   fail=1
 fi
 
+# 4. SKILL.md が参照する references/ のファイルが実在する
+for f in skills/*/SKILL.md; do
+  dir="$(dirname "$f")"
+  while IFS= read -r ref; do
+    [ -z "$ref" ] && continue
+    if [ ! -f "$dir/$ref" ]; then
+      echo "NG: $f が参照する $ref が存在しない"
+      fail=1
+    fi
+  done < <(grep -oE 'references/[A-Za-z0-9._/-]+' "$f" | sort -u)
+done
+
 if [ "$fail" -eq 0 ]; then
   echo "OK: 全チェック合格"
 else

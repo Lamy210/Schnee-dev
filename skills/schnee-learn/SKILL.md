@@ -1,6 +1,6 @@
 ---
 name: schnee-learn
-description: "Understand code: コードの動作・構文・型・既存実装との違いを理解したいとき。filter, map, アロー関数, Promise, async/await, Generics, optional chaining, nullish coalescing など。"
+description: "Understand code: コードの動作・構文・型・既存実装との違いを理解したいときに使う。filter, map, アロー関数, Promise, async/await, Generics, optional chaining, nullish coalescing などを実コードと入力例で1つずつ説明する。PRの良否判断、規約との一貫性、処理経路の全体図が目的なら使わない。"
 ---
 
 # 実コードから学ぶ

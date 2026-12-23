@@ -22,5 +22,29 @@
   "insufficient_info": [
     "これって今回やる？（対象・範囲不明）",
     "追加修正どうする？（元の作業範囲不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "このPRの必須修正を指摘して",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "割り込みが入ったので今の状態をメモして",
+      "expected_skill": "schnee-task"
+    },
+    {
+      "query": "この改善、チーム規約と違うか確認して",
+      "expected_skill": "schnee-consistency"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "今回必須/判断待ち/別件に分類している",
+      "各分類に影響か理由がある",
+      "重大な範囲外問題は明示している",
+      "元の完了条件と時間への影響を更新している",
+      "勝手に実装していない"
+    ],
+    "note": "分類は表で示す。別件は再開できる1行を残す。"
+  }
 }

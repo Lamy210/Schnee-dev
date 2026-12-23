@@ -22,5 +22,31 @@
   "insufficient_info": [
     "仕様を教えて（対象機能不明）",
     "画面を見せて（どの画面か不明）"
-  ]
+  ],
+  "near_miss": [
+    {
+      "query": "検索ボタンからAPIまでの経路を図にして",
+      "expected_skill": "schnee-code-map"
+    },
+    {
+      "query": "仕様通りに実装されているか差分を見て",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "仕様の不明点を質問文に下書きして",
+      "expected_skill": "schnee-reply"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "実画面か「仮の画面案」かを明記している",
+      "操作→処理→結果を1経路で示している",
+      "受入条件が再現可能",
+      "原文の根拠（ファイル・見出し）がある",
+      "矛盾を決めつけていない"
+    ],
+    "fixture": "evals/schnee-visual-spec/fixtures/spec.md",
+    "expected_output": "evals/schnee-visual-spec/fixtures/expected-spec.md",
+    "note": "実物がなければ仮案と書く。"
+  }
 }
