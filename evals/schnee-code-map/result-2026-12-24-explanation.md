@@ -7,7 +7,7 @@
 | `bash scripts/check_skills.sh` | 合格（PASS） | 全20スキル、README・references のリンク |
 | `bash scripts/check_evals.sh` | 合格（PASS） | 全20スキルのeval構造 |
 | `git diff --check` | 合格（PASS） | 今回の差分 |
-| `python3 scripts/trigger_eval.py --skill schnee-code-map --dry-run` | 合格（PASS） | 42件、3回設定（126呼び出しの計画のみ、モデルは起動していない） |
+| `python3 scripts/trigger_eval.py --skill schnee-code-map --dry-run` | 合格（PASS） | 初回コミット `4af2c47` 時点で42件・126呼び出し。現行 head は評価プロンプト追加で45件・135呼び出し（dry-runのみ、モデルは起動していない） |
 | change-sample 実体の直接検証 | 合格（PASS） | Node で base/head のスクリプトを各3入力、6件の stdout・終了コードを照合 |
 | 独立QA・再レビュー | 合格（PASS） | 初回の5件の MUST 指摘を修正し、再確認で残存 MUST なし |
 | 代表 fixture の独立した実行役・採点役による模擬評価 | 合格（PASS） | change-sample 1件、期待出力の MUST 7/7。実行役は期待出力を読まず、ソースとスキルを読んで回答。実際のClaude Code/OpenCodeの発動ではない |

@@ -28,7 +28,7 @@
 
 ## 図にしない場合
 
-分岐のない直列4ノード以下・単純な対比・ファイル一覧・未確認 → 1行チェーン・表・箇条書き・未確認リスト。5ノード以上・分岐あり・非同期・状態変化は Mermaid。リポジトリ全体の依存図は描かない。
+分岐のない直列4ノード以下・単純な対比・ファイル一覧・未確認 → 1行チェーン・表・箇条書き・未確認リスト。5ノード以上・分岐あり・非同期・状態変化は、Mermaid 対応かつ描画確認できる環境では Mermaid、不確実・CLI/テキスト・非対応なら ASCII 1行チェーンか表にする。リポジトリ全体の依存図は描かない。
 
 ## 1. コールグラフ（どこからどこへ）
 
@@ -95,11 +95,11 @@ flowchart LR
 flowchart TB
   subgraph Before
     direction TB
-    B1["変更前: createOrder（itemId, qty）"] -->|"POST 本文"| B2[("🌐 外部 API")]
+    B1["C01-01 変更前: createOrder（itemId, qty）"] -->|"POST 本文"| B2[("C01-02 変更前: 外部 API")]
   end
   subgraph After
     direction TB
-    A1["変更後: createOrder（itemId, qty, couponCode）🟡"] -->|"POST 本文"| A2[("🌐 外部 API")]
+    A1["C01-01 変更後: createOrder（itemId, qty, couponCode）🟡"] -->|"POST 本文"| A2[("C01-02 変更後: 外部 API")]
   end
 ```
 

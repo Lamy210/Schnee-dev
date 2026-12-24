@@ -10,7 +10,7 @@ skills/<name>/
   references/*.md     # 必要なときだけ読む詳細
 evals/<name>/
   evals.json          # 発動・出力品質のケース
-  fixtures/           # 架空データの入力と期待出力
+  fixtures/           # 架空データの入力（採点用の期待出力は fixture 入力パスの内側に置かない）
 ```
 
 ## 2. 行数の予算
@@ -56,7 +56,7 @@ evals/<name>/
 `evals.json` のキー: `should_trigger` / `should_not_trigger` / `boundary` / `insufficient_info` / `near_miss` / `output_quality`。
 
 - `near_miss` は「別スキルが正解になる近い依頼」。
-- `output_quality` は criteria（合格条件）を持つ。採点用 expected_output / expected_path / expected_findings は実行役の fixture ディレクトリの外へ配置する。これは配置の静的チェックでありアクセス制御ではない。実評価では入力 fixture だけを実行役の作業領域へコピーするか、閲覧範囲を制限し、採点ファイルは渡さない。
+- `output_quality` は criteria（合格条件）を持つ。採点用 expected_output / expected_path / expected_findings は、`output_quality.fixture` に列挙した入力パス（ディレクトリ/ファイル）の内側に置かない。共通の `fixtures/` 直下に置くのは可だが、実行役には `fixture` に列挙した入力パスだけを渡し、採点ファイルは渡さない（この検査は配置の静的チェックでありアクセス制御ではない。実評価では入力だけを作業領域へコピーするか閲覧範囲を制限する）。
 - 同じプロンプトを複数スキルの正例にしない（`check_evals.sh` が検査）。
 - 実データ・実会話ログ・個人情報を入れない。
 
