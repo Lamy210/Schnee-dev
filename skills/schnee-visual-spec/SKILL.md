@@ -121,6 +121,9 @@ Before が取れないときは「Before 未確認」と書き、推測で埋め
 ## 11. 連携先と references
 - 状態ごとの描き方・実画面/仮案の判定・証拠の書き方 → [references/screen-states.md](references/screen-states.md)
 - G/W/T の書き直し・判断待ち・矛盾・出力テンプレ・実例 → [references/output-and-criteria.md](references/output-and-criteria.md)
+- ASCII の型と記号の凡例 → [references/screen-sketch.md](references/screen-sketch.md)
+- 判断待ちの質問雛形 → [references/ambiguity-questions.md](references/ambiguity-questions.md)
+- よくある罠と直し方 → [references/antipatterns.md](references/antipatterns.md)
 - コードの処理経路 → schnee-code-map / 差分の欠陥レビュー → schnee-review / 既存規約との一貫性 → schnee-consistency
 - 受入条件を証拠で判定 → schnee-finish / スキルの発動・品質評価 → schnee-skill-eval
 - 仕様の不明点を質問文に → schnee-reply / schnee-question / 依頼外の改善の仕分け → schnee-scope

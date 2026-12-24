@@ -46,5 +46,11 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **schnee-test 新規**: 受入条件と失敗モードから優先順付きケース表、境界マトリクス、assert の強さ（mutation 思考）、flaky 回避、終了条件まで。references は `cases.md` / `assertions.md` / `antipatterns.md`。架空の割引コード fixture 付き。
 - **schnee-task 拡充**: ゴール契約、MVP 分割、楽観/標準/悲観の見積もりと実績の記録、進捗記号、50%/100%/進捗なしでの振り返りと3択の再交渉、中断メモと再開、Parking Lot まで。references は `estimation.md` / `progress-and-resume.md` / `overrun.md`。
 - **schnee-learn 拡充**: 最初に1問で目的と深さを確認し、入出力例で段階的に説明、言語仕様/ライブラリ/プロジェクト規約の3層を区別、既存コードへの接続と確認質問まで。references は `examples-typescript.md` / `explanation-patterns.md`。
+- **説明の型**: 結論 → ゴール → 既存の状態 → 既出/対応済み → 根拠 → 検討 → 図 → 未確認 → 次の1手、を `common.md` に追加。裏付けのない主張をしない。
+- **schnee-review を300行級へ拡張**: 本文を25→約160行にし、対象確定・意図・周辺・観点表・検証・分類/Severity/Confidence・指摘形式・テストレビュー・出力・証拠ルール・Gotchas・深掘り参照を自己完結で整理。references は protocol 304 + TS 113。
+- **schnee-visual-spec を150行+referencesへ拡張**: 入力確定・実物/仮案・状態ごとの描き方・操作→処理→結果・Before/After・受入条件・判断待ち・矛盾・出力型を整理。references は `screen-states.md` / `output-and-criteria.md` / `screen-sketch.md` / `ambiguity-questions.md` / `antipatterns.md` の5本。
+- **動作検証（サブエージェント）**: review / debug / visual-spec を fixture に対して実行し、正解リストと採点役で照合（MUST は 10/10・6/6・6/6、TRAP は全て回避）。弱点を反映: review の severity に「未処理 async エラーは Blocker / High」、debug に境界値（Infinity など）と回避案の指針。スコアは `docs/skill-evaluation.md` §12。
+- **schnee-scope 拡充**: 3分類の判定基準と境界例、範囲外の重大問題の報告形式、`schnee-consistency` / `schnee-task` への引き継ぎ、同一根拠での再提案禁止と決定ログ、出力表。references は `classification.md` / `scope-control.md`。
+- **schnee-reply 拡充**: 最初に案を1つ（原則3行）、確認済み/未確認の分離、5型のテンプレ、曖昧な指摘の聞き返し、エスカレーションと社外への内部情報除去。references は `reply-patterns.md` / `safety-and-escalation.md`。
 
 検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`
