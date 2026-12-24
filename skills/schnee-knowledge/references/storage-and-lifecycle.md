@@ -21,7 +21,7 @@ SKILL.md §5・§6・§7 の詳細。保存を提案するとき、古いノー�
 - 1ファイル1トピック。関連する候補は本文内でリンクする。
 - タグは次の3種類に絞る:
   - 領域: `ci` / `db` / `frontend` / `auth` など既存の分類に合わせる
-  - 状態: `candidate` / `superseded` / `hold`
+  - 状態: `candidate` / `hold` / `superseded`（却下は保存しない）
   - 確信度: `confidence-high` / `confidence-mid` / `confidence-low`
 - タグを新しく作る前に、既存のタグを確認する。似たタグを増やさない。
 
