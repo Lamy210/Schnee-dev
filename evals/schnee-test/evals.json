@@ -1,0 +1,56 @@
+{
+  "skill": "schnee-test",
+  "should_trigger": [
+    "この修正にテストを追加して",
+    "境界値はどこまで試せばいい？",
+    "このテストは何を保証しているか確認して",
+    "ページングのバグが再発しないテストを設計して",
+    "受入条件からテストケースを洗い出して"
+  ],
+  "should_not_trigger": [
+    "このテストを実行して結果をまとめて",
+    "このバグの原因を特定して",
+    "この差分をレビューして",
+    "この関数の意味を教えて",
+    "作業の進捗をまとめて"
+  ],
+  "boundary": [
+    "テストはあるけど、この修正を検出できるか分からない",
+    "どこまでテストを書けば十分？",
+    "モックをどこまで使っていい？"
+  ],
+  "insufficient_info": [
+    "テストして（対象不明）",
+    "いい感じにテストを書いて（仕様・期待不明）"
+  ],
+  "near_miss": [
+    {
+      "query": "同じエラーがまた出た。原因を追って",
+      "expected_skill": "schnee-debug"
+    },
+    {
+      "query": "これで提出していいか最終確認して",
+      "expected_skill": "schnee-finish"
+    },
+    {
+      "query": "このPRのテストが弱くないかレビューして",
+      "expected_skill": "schnee-review"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "受入条件と失敗モードの両方からケースを出している",
+      "ケース表に 入力・期待・なぜ重要・優先度（MUST/SHOULD/NICE）がある",
+      "境界（0/1/多数、空、上限、off-by-one、期限、tenant 分離）を検討している",
+      "テストレベル（unit/integration/e2e）を理由付きで選んでいる",
+      "ミューテーションで assert が落ちるかを確認している",
+      "flaky 要因（時刻・乱数・共有状態・外部依存）を避けている",
+      "検出できないものと未確定の期待値を明記している",
+      "いつ止めるか・優先度の理由を示している",
+      "テストを実行していないなら未実行と書いている"
+    ],
+    "fixture": "evals/schnee-test/fixtures/discount/",
+    "expected_output": "evals/schnee-test/fixtures/expected-tests.md",
+    "note": "設計が主。テストを実行したと偽らない。"
+  }
+}
