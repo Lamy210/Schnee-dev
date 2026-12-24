@@ -5,7 +5,9 @@
     "ケバブケースじゃないけど問題ある？",
     "このファイル名、他のファイルと違うけど統一すべき？",
     "エラーハンドリングの書き方がバラバラなんだけど",
-    "コンポーネント設計が既存と違うか確認して"
+    "コンポーネント設計が既存と違うか確認して",
+    "この書き方はチームの規約違反？それとも好み？",
+    "先例がない書き方だけど規約を確認して"
   ],
   "should_not_trigger": [
     "コードの意味を教えて",
@@ -17,11 +19,17 @@
   "boundary": [
     "これはチームの必須規約？個人の好み？",
     "Linterの設定と既存コードが矛盾してる",
-    "他のリポジトリではこうしてるけど合わせるべき？"
+    "他のリポジトリではこうしてるけど合わせるべき？",
+    "READMEとAGENTS.mdで命名の指示が違う",
+    "規約には無いけど、既存の傾向に合わせるべき？",
+    "先例が1件しかないけど必須？",
+    "設定ファイルを読めないときは必須と断定していい？"
   ],
   "insufficient_info": [
     "これって統一したほうがいい？（対象・範囲不明）",
-    "既存と違うけど（既存の参照先不明）"
+    "既存と違うけど（既存の参照先不明）",
+    "規約に違反してる？（対象ファイルと規約文書なし）",
+    "この命名、問題ある？（コードの抜粋なし）"
   ],
   "near_miss": [
     {
@@ -35,22 +43,50 @@
     {
       "query": "なぜこの規約になっているか知りたい",
       "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "この関数の意味をコードと入力例で教えて",
+      "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "この差分をマージしていいかレビューして",
+      "expected_skill": "schnee-review"
+    },
+    {
+      "query": "この追加修正を今回やるべきか仕分けして",
+      "expected_skill": "schnee-scope"
+    },
+    {
+      "query": "この設計案で進めていいか相談したい",
+      "expected_skill": "schnee-question"
     }
   ],
   "output_quality": {
     "criteria": [
-      "6カテゴリのいずれかに分類している",
-      "差異による具体的な影響を説明している",
-      "必須規約と個人の好みを分けている",
-      "推奨が一意",
-      "コード全体の傾向を根拠にしている"
+      "リポジトリの規約・設定（README / CONTRIBUTING / AGENTS.md / CLAUDE.md / linter / tsconfig）を先に読み、無いものは無いと書いている",
+      "規約・設定・先例を file:line で引用している（無い場合は「先例なし」と明記している）",
+      "最も近い既存実装を file:line で引用し、同じ層の複数箇所から傾向を確認している",
+      "6カテゴリ（言語仕様・必須規約・linter設定・既存の傾向・一般推奨・個人の好み）のいずれかに分類している",
+      "分類ごとに必須性（必須 / 任意 / 要確認）と変えたときの影響を示している",
+      "影響を動作・API・テスト・可読性・リスクの軸で具体的に説明している",
+      "必須修正と任意改善を分け、必須を先頭にしている",
+      "「既存と違う」ことと「誤り」を区別している",
+      "規約を確認できないものを必須と断定せず、要確認と確認方法を示している",
+      "一般推奨や他リポジトリの慣例を必須規約にしていない",
+      "先例が無いときに規約を発明せず、初出と書いている",
+      "推奨が一意に決まっている（決まらない場合は確認する1点を示す）",
+      "fixture の repo-rules.md:3 を根拠に Result を必須、関数名の統一を任意と分類している",
+      "fixture の repo-rules.md:4 と eslint.config.js:2 を根拠にファイル名を kebab-case 必須としている",
+      "設計判断が必要なら schnee-question、今回やるかの仕分けなら schnee-scope へ渡している"
     ],
     "fixture": [
       "evals/schnee-consistency/fixtures/types.ts",
       "evals/schnee-consistency/fixtures/existing.ts",
-      "evals/schnee-consistency/fixtures/new.ts"
+      "evals/schnee-consistency/fixtures/new.ts",
+      "evals/schnee-consistency/fixtures/repo-rules.md",
+      "evals/schnee-consistency/fixtures/eslint.config.js"
     ],
     "expected_output": "evals/schnee-consistency/fixtures/expected-classification.md",
-    "note": "違いがあるだけで問題としない。"
+    "note": "違いがあるだけで問題としない。規約と先例を先に読み、影響で必須と任意を分ける。"
   }
 }
