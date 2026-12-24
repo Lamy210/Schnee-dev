@@ -3,18 +3,18 @@
   "should_trigger": [
     "スキルの有効性を評価して",
     "schnee-xxx の発動精度を測って",
-    "出力品質の採点基準を設計して",
-    "A/Bテストでスキルを比較して",
+    "このスキルの採点基準だけを設計して",
+    "既存スキルのA/Bを比較して",
     "誤発動率を調べて",
     "スキルなしと現行版の出力品質を比べて",
-    "発動率の評価ケースを点検して",
+    "このスキルの発動率を実測して",
     "改善前後で本当に良くなったか検証したい",
-    "発動評価をサンプリングして結果を残して"
+    "発動ケースの誤発動を点検して"
   ],
   "should_not_trigger": [
     "新しいスキルを作りたい",
     "SKILL.mdの説明文を短く書き直して",
-    "スキル作成の一環としてevalケースとfixtureを追加して",
+    "SKILL.mdに新しいルールと例を追記して",
     "スキルの改善案をSKILL.mdに反映して",
     "スキルが発動しないのでdescriptionを直して",
     "評価対象の関数の意味を教えて",
@@ -32,13 +32,13 @@
   ],
   "insufficient_info": [
     "スキルを評価して",
-    "テストケースを作って",
+    "発動率を測って",
     "このスキルが効いているか調べて",
     "評価しておいて"
   ],
   "near_miss": [
     {
-      "query": "スキルの雛形を新規で作りたい",
+      "query": "新しいスキルの eval ケースと fixture を作って",
       "expected_skill": "schnee-skill-creator"
     },
     {
@@ -69,7 +69,7 @@
       "3回実行したケースは発動率 > 0.5 で判定し、1回だけのケースはスモークとして扱い発動率にしない",
       "1ケース1回の結果をスモークであり発動率ではないと明記している",
       "Trigger Precision と Trigger Recall を分けて示し、誤発動の定義がある",
-      "should_trigger / should_not_trigger / boundary / insufficient_info / near_miss を設計している",
+      "should_trigger / should_not_trigger / boundary / insufficient_info / near_miss の既存ケースを点検し、作成・改稿に伴う eval ケース・fixture 追加は schnee-skill-creator と切り分けている",
       "near_miss に別スキル名の expected_skill と、最も近い競合を書いている",
       "train 60% / validation 40% を固定分割し、改善は train だけで行うとしている",
       "出力品質は fixture・必須点・MUST/SHOULD/TRAP・禁止行為で採点している",

@@ -1,24 +1,24 @@
 ---
 name: schnee-skill-eval
-description: "Evaluate skill: スキルの有効性評価、発動精度・誤発動の測定、A/B比較、evalケースの設計に使う。should-trigger/should-not-triggerのプロンプトを用意し、サブエージェントで分離実行して発動率と出力品質を測る。スキル本体の新規作成・大幅な改稿が主目的なら schnee-skill-creator を使わない。"
+description: "Evaluate skill: 既存スキルの有効性評価、発動精度・誤発動の測定、A/B比較、採点基準の設計に使う。should-trigger/should-not-triggerのプロンプトで分離実行し、発動率と出力品質を測る。スキルの新規作成・改稿や、作成・改稿に伴うevalケース・fixtureの追加が主目的なら schnee-skill-creator を使わない。"
 ---
 
 # スキルの有効性を測る
 
 スキルを「発動したか」「出力が正しかったか」「利用者の仕事が本当に楽になったか」の**3層に分けて**測る。
-対象: 発動率・誤発動の測定、eval ケースの設計、出力品質の採点、A/B 比較、独立レビューによる判定。
-非対象: スキル本体の新規作成・大幅改稿・description の改稿（schnee-skill-creator）、差分の欠陥レビュー（schnee-review）、作業後の振り返り（schnee-retrospective）、提出前の完了確認（schnee-finish）。
+対象: 既存スキルの発動率・誤発動の測定と発動ケースの点検、出力品質の採点、採点基準だけの設計、A/B 比較、独立レビューによる判定。
+非対象: スキル本体の新規作成・大幅改稿・description の改稿・作成や改稿に伴う eval ケースや fixture の追加（schnee-skill-creator）、差分の欠陥レビュー（schnee-review）、作業後の振り返り（schnee-retrospective）、提出前の完了確認（schnee-finish）。
 読み取りと計測が主。スキル本体を直すのは依頼された範囲だけにする。
 境界: スキルの作成・改稿の一環として行う eval ケース・fixture の追加は schnee-skill-creator、既存スキルの測定・比較・採点基準の設計・発動率の実測はこのスキル。
 
-発動例: 「schnee-review の発動精度を測って」「このスキルの eval ケースを増やして」「スキルなしと現行を A/B 比較して」「誤発動が多い原因を切り分けて」「改善前後で本当に良くなったか判定して」
+発動例: 「schnee-review の発動精度を測って」「このスキルの発動率を実測して」「スキルなしと現行を A/B 比較して」「このスキルの採点基準だけを設計して」「発動ケースの誤発動を点検して」
 
 ## 進め方
 
 1. **対象と層を決める** — スキル名・層・現行版・実行環境を確認する。不足は §2 の1問で補う。
-2. **ケースを点検・作成する** — 区分と件数、near_miss の行き先、重複を確認する。触ったら `bash scripts/check_evals.sh` を実行する。
+2. **ケースを点検する** — 既存の eval ケースの区分と件数、near_miss の行き先、重複を確認する。作成・改稿に伴う追加は schnee-skill-creator に渡す。触ったら `bash scripts/check_evals.sh` を実行する。
 3. **発動を測る** — dry-run → サンプル5件×1回 → 失敗ケースを個別に3回再実行。スモークと発動率を分けて記録する。
-4. **出力を採点する** — fixture と必須点を用意し、実行役と独立採点役を分ける。答えを実行役に渡さない。
+4. **出力を採点する** — 用意された fixture と必須点で採点し、実行役と独立採点役を分ける。答えを実行役に渡さない。
 5. **必要なら A/B を回す** — 代表タスク2〜3件で A/B/C。費用と時間を見て止める判断を1行残す。
 6. **記録して終了条件を照合する** — `evals/<name>/result-YYYY-MM-DD.md` に計測事実を残し、未実行・未確認を明記する。
 
@@ -44,7 +44,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 先に揃える: 対象スキル名、評価する層、現行版（SKILL.md と description）、比較条件（A/B のとき）、実行環境（CLI・モデル・バージョン）。
 - 対象スキルが不明 → 候補を挙げて選択肢付きで1問聞く（推奨を先頭）。
 - 層が不明 → 「(a) 発動精度（推奨） (b) 出力品質 (c) A/B 比較 (d) 利用者効果」と1問。
-- 実行環境やモデルが確認できない → 実測せず、ケース設計と採点基準まで作る。`未実行（NOT RUN）` と明記。
+- 実行環境やモデルが確認できない → 実測せず、既存ケースの点検と採点基準の設計まで行う。`未実行（NOT RUN）` と明記。
 - 答えを待たずに進めるときは**仮置き**と明記し、未確定を終了条件に残す。
 
 ## 3. 発動評価（トリガー）
@@ -59,7 +59,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 - 全スキルを毎回回さない。変更したスキルだけ、変更の影響が及ぶ区分を優先して測る。
 
 ## 4. 出力品質の評価
-- fixture（架空データの入力）と、必須点・期待出力を用意する。**答え（期待出力・正解リスト）を実行役に渡さない**。
+- fixture（架空データの入力）と必須点・期待出力を確認する。無い場合の作成・改稿は schnee-skill-creator に渡す。**答え（期待出力・正解リスト）を実行役に渡さない**。
 - 採点の観点: `MUST`（落とすと不合格）/ `SHOULD`（加点、理由付きで保留可）/ `TRAP`（指摘すると減点）/ 禁止行為（してはいけないこと）。
 - 結果は `合格（PASS） / 不合格（FAIL） / 未確認（UNVERIFIED）`。証拠が足りない・採点していない → UNVERIFIED、実行していない → 未実行（NOT RUN）。
 - 採点は**実行役とは別の独立エージェント**が行う。自分で書いた回答を自分で採点した結果は参考値で、合格判定に使わない。
@@ -101,10 +101,10 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 - 比較は表、推移は表か箇条書き。判断分岐が本質のときだけ Mermaid を1枚・ノード5個以内で使う。装飾の図は作らない。
 
 ## 連携先と references
-- 発動評価の設計・件数・指標・実測手順 → [references/trigger-eval.md](references/trigger-eval.md)（ケースを設計・実行するとき）
-- 出力評価・fixture・採点・A/B・計測記録 → [references/output-eval.md](references/output-eval.md)（採点基準や A/B を設計・記録するとき）
+- 発動評価の件数・指標・実測手順・ケース点検 → [references/trigger-eval.md](references/trigger-eval.md)（ケースを点検・実行するとき）
+- 出力評価の採点・採点基準の設計・A/B・計測記録 → [references/output-eval.md](references/output-eval.md)（採点基準や A/B を設計・記録するとき）
 - 架空の評価レポート例 → [references/report-example.md](references/report-example.md)（書き方に迷ったとき）
-- スキル本体の作成・改稿・case 追加後の修正 → schnee-skill-creator
+- スキル本体の作成・改稿、作成・改稿に伴う eval ケース・fixture の追加 → schnee-skill-creator
 - 差分の欠陥レビュー → schnee-review
 - 作業後の振り返り・改善実験の決定 → schnee-retrospective
 - 提出前の完了確認 → schnee-finish
