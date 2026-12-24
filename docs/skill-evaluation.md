@@ -16,23 +16,23 @@
 
 ## 2. 現状の数値（2026-12-24）
 
-- スキル: 16本。description の合計は 3,060 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 1,243 行。references: 合計 1,823 行（うち schnee-review が 417 行）
-- eval ケース: 合計 351 件
-  - should_trigger 110 / should_not_trigger 86 / boundary 61 / insufficient_info 36 / near_miss 58
-- 深さの偏り: schnee-task 13/5/6/3/7、schnee-code-map 14/8/6/3/3、schnee-review 10/5/4/2/4、schnee-learn 9/7/6/3/4、schnee-debug 6/5/3/2/3。拡充で差は縮んだが、まだ偏りは残る
-- fixture を持つのは12本（code-map, consistency, debug, finish, learn, question, reply, retrospective, review, task, test, visual-spec）
-- 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が8組
+- スキル: 16本。description の合計は 3,743 文字（常時コンテキストに入る索引。トークン数は未計測）
+- 本文: 合計 2,356 行。references: 合計 3,807 行（うち schnee-review が 417 行）
+- eval ケース: 合計 503 件
+  - should_trigger 144 / should_not_trigger 114 / boundary 96 / insufficient_info 54 / near_miss 95
+- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 576 行。16本すべて 300 行以上（references を含む）。本文は全本 130〜159 行、references は 158〜417 行
+- fixture を持つのは15本（skill-eval 以外）
+- 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が7組
 - should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が5件、finish / retrospective / skill-eval が各1件、他は0件
-- near_miss の行き先は schnee-review が最多（10本から参照）。次に schnee-learn（5）、schnee-code-map（4）、schnee-finish / schnee-visual-spec（各3）
+- near_miss の行き先は schnee-review が最多（17件）。次に schnee-finish（10）、schnee-learn（8）、consistency / question / debug（各7）
 - 結果ファイル `evals/<name>/result-YYYY-MM-DD.md` はまだ0件
 
 ## 3. 分析
 
-1. **発動の統計には正例が足りない。** 公式ガイドは should-trigger 8〜10 件を推奨。現在は8本が5件で、1件の揺れが発動率を大きく動かす。
+1. **発動の統計には正例が足りないスキルが残る。** 公式ガイドは should-trigger 8〜10 件を推奨。拡充で増えた本がある一方、5〜6件のスキルがまだあり、1件の揺れが発動率を大きく動かす。
 2. **共通の負例は情報量が低い。** 同じ「返信文を考えて」を8回試しても、8つのスキルの境界は測れない。各スキル固有のニアミスに置き換えるべき。
 3. **review が何でも拾う構造になっている。** near_miss の9本が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
-4. **出力品質の基準は揃ったが、採点する仕組みがない。** 全11本に criteria はあるが、expected_output / assertions と実行採点が未整備。
+4. **出力品質の基準は揃ったが、採点する仕組みはまだ実行されていない。** 全16本に criteria と15本に fixture があるが、実行役・採点役での本格的な採点は一部のみ。QA レビュー（仕様と fixture の整合）は全拡充スキルで実施済み。
 5. **実測は動いたが遅い。** `--output-format json` では Skill 呼び出しが見えず、`stream-json` + 最小権限 + `--max-turns` で検出できた。1ケースは PASS だが 132 秒かかる。
 6. **記憶の読み出しはまだ空。** Hindsight に durable note を1件登録したが、ページに内容がないため「同じ質問に気づく」効果はこれから。
 

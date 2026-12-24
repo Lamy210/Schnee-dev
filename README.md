@@ -28,7 +28,7 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
 | スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |
 | 処理経路を図にする |　[schnee-code-map](skills/schnee-code-map/SKILL.md)　検索ボタンからDBまでの流れを見せて |
-| バグの原因を追う |　[schnee-debug](skills/schnee-debug/SKILL.md)　なぜ0件になるか根本原因まで見て |
+| バグの原因を追う |　[schnee-debug](skills/schnee-debug/SKILL.md)　なぜ日付がずれるか根本原因まで見て |
 | 変更をコミットする |　[schnee-commit](skills/schnee-commit/SKILL.md)　コミットを分けてPRの説明まで |
 統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 
