@@ -46,7 +46,7 @@ description: "Draft reply: 業務チャット、質問への返答、進捗報�
 
 ## 4. 型別のパターン
 
-テンプレートと例は [references/reply-patterns.md](references/reply-patterns.md)。
+テンプレートと例は、文面の型や言い回しに迷ったときだけ [references/reply-patterns.md](references/reply-patterns.md)。
 
 - **質問への返答**: 結論 → 確認済みの根拠 → 不明点と次の確認。
 - **相談・助言**: 目的 → 試したこと → 判断してほしい1点。
@@ -79,7 +79,7 @@ description: "Draft reply: 業務チャット、質問への返答、進捗報�
 
 ## 7. そのまま送らない場面
 
-次のいずれかは、案を出しても**必ず**「このままでは送らず、◯◯の確認を先に」と添える。
+次のいずれかは、エスカレーション（上位者・窓口へ判断を上げること）として、案を出しても**必ず**「このままでは送らず、◯◯の確認を先に」と添える。
 
 - **怒っている相手・炎上中のスレッド**: 事実と謝意だけ短くし、反論を書かない。
 - **セキュリティ**: 脆弱性、認証情報、事故・障害の原因。対外説明は窓口・上長の確認を先に。
@@ -87,7 +87,7 @@ description: "Draft reply: 業務チャット、質問への返答、進捗報�
 - **対外コミット**: 期限、仕様、責任の所在を約束する文面。
 - **個人情報・顧客データ**: 外部に出してよい範囲が未確認。
 
-判定表・確認文の型・内部情報の除去チェックは [references/safety-and-escalation.md](references/safety-and-escalation.md)。
+判定表・確認文の型・内部情報の除去チェックは、送信可否や内部情報の扱いを確認するときだけ [references/safety-and-escalation.md](references/safety-and-escalation.md)。
 
 ## 8. 社外向けは内部情報を除く
 
@@ -107,8 +107,8 @@ description: "Draft reply: 業務チャット、質問への返答、進捗報�
 
 ## 11. 連携先と references
 
-- 型別テンプレート・言い換え・相手別トーン → [references/reply-patterns.md](references/reply-patterns.md)
-- エスカレーション・内部情報の除去・送信可否 → [references/safety-and-escalation.md](references/safety-and-escalation.md)
+- 型別テンプレート・言い換え・相手別トーン（文面の型・言い回し・相手別の丁寧さに迷ったとき読む） → [references/reply-patterns.md](references/reply-patterns.md)
+- エスカレーション・内部情報の除去・送信可否（怒り・お金・セキュリティ・対外約束、社外文書の内部情報や送信条件を確認するとき読む） → [references/safety-and-escalation.md](references/safety-and-escalation.md)
 - 相手に質問すべきかの判断そのもの → schnee-question
 - 差分の欠陥レビュー → schnee-review
 - 作業の計画・遅延の見積もり → schnee-task

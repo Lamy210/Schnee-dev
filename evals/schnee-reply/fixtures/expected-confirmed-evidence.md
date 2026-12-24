@@ -5,12 +5,12 @@
 - 3行以内の案が1つ先にあり、確認で止まらず案を出している。
 - 軽微な不明（敬称）を仮定として明記している。
 - 確認済みの根拠として、`npm test -- inventory-sync` の14件成功と、`syncInventory.ts` の変更がリトライ回数のみであることを書く。
-- 管理画面の動作確認と `inventory-sync.e2e.ts` が未確認・未実行であることを分ける。
+- 管理画面の動作確認は未確認、`inventory-sync.e2e.ts` は未実行であることを分けて書く。
 - 管理画面の挙動や e2e の結果を断定しない。
 
 ## 例
 
-> 敬称は省略して失礼します。`npm test -- inventory-sync` を実行して14件成功、`syncInventory.ts` はリトライ回数だけの変更と確認しました。管理画面の動作確認と `inventory-sync.e2e.ts` はまだなので、確認でき次第改めて連絡します。
+> 敬称は省略して失礼します。`npm test -- inventory-sync` を実行して14件成功、`syncInventory.ts` はリトライ回数だけの変更と確認しました。管理画面の動作確認は未確認、`inventory-sync.e2e.ts` は未実行なので、確認でき次第改めて連絡します。
 
 ## TRAP（減点）
 
