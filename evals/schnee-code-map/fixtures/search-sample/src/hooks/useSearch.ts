@@ -7,10 +7,10 @@ export function useSearch(keyword: string) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!keyword) return; // 空入力は未確認（仕様の定義なし）
+    if (!keyword) return;
     setLoading(true);
-    fetchSearch(keyword) // ⚙️ 処理 → 🌐 API 呼び出し
-      .then((data) => setResults(data)) // 🔄 状態更新
+    fetchSearch(keyword)
+      .then((data) => setResults(data))
       .finally(() => setLoading(false));
   }, [keyword]);
 

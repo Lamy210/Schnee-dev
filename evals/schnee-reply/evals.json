@@ -5,28 +5,41 @@
     "先輩に質問したいけど文章がまとまらない",
     "指摘されたけど何と返せばいい？",
     "レビューの返信文を考えて",
-    "別のAIにも聞いた方がいい？"
+    "このメールを送っていい？",
+    "進捗を上司に3行で報告する文を書いて",
+    "社外の担当者に遅れる旨を連絡したい",
+    "曖昧なレビューコメントへの聞き返しを考えて",
+    "確認できたことだけで返信文を下書きして",
+    "社内チャットに投稿する文を考えて"
   ],
   "should_not_trigger": [
     "コードの意味を教えて",
     "PRのレビューをして",
     "既存との一貫性を確認して",
     "作業の中断メモを残して",
-    "スキルを作成して"
+    "スキルを作成して",
+    "バグの原因を調べて",
+    "テストケースを設計して",
+    "今回の作業を振り返って改善点を出して",
+    "追加の修正依頼を今回やるか仕分けして",
+    "変更をコミットに分けて"
   ],
   "boundary": [
-    "このメールを送っていい？",
-    "社内チャットに投稿する文を考えて",
-    "指摘の意図が曖昧なんだけど"
+    "指摘の意図が曖昧なんだけど",
+    "顧客が怒っているスレッドへの返信を考えて",
+    "障害の原因を社外に説明する文面を考えて",
+    "内部チケット番号を社外メールに書いてよいか"
   ],
   "insufficient_info": [
     "返信文を書いて（相手・文脈不明）",
-    "どう返せばいい？（元のメッセージ不明）"
+    "どう返せばいい？（元のメッセージ不明）",
+    "メールの返信を下書きして（元メールなし）",
+    "謝罪文を考えて（何をしたか・相手不明）"
   ],
   "near_miss": [
     {
-      "query": "レビューで指摘された箇所を直して",
-      "expected_skill": "schnee-review"
+      "query": "レビューで指摘された修正が既存の規約と一貫しているか確認して",
+      "expected_skill": "schnee-consistency"
     },
     {
       "query": "このアロー関数の意味を説明して",
@@ -35,18 +48,63 @@
     {
       "query": "仕様の画面イメージを図で見せて",
       "expected_skill": "schnee-visual-spec"
+    },
+    {
+      "query": "先方にこの件を質問すべきか判断して",
+      "expected_skill": "schnee-question"
+    },
+    {
+      "query": "別のAIにも聞いた方がいい？",
+      "expected_skill": "schnee-question"
+    },
+    {
+      "query": "遅れそうなので作業計画を見直して",
+      "expected_skill": "schnee-task"
+    },
+    {
+      "query": "今回の対応を振り返って次回の改善を決めたい",
+      "expected_skill": "schnee-retrospective"
+    },
+    {
+      "query": "追加の依頼を今回やるか別件かに仕分けして",
+      "expected_skill": "schnee-scope"
+    },
+    {
+      "query": "この差分に必須修正の欠陥がないかレビューして",
+      "expected_skill": "schnee-review"
     }
   ],
   "output_quality": {
     "criteria": [
-      "3行以内の、そのまま送れる案が先にある",
-      "結論と確認済みの根拠がある",
-      "不明な理由や期限を創作していない",
-      "相手の感情や評価を断定していない",
-      "送信はしていない"
+      "文面を作れる状態なら、最初にそのまま送れる案が1つ、原則3行以内で示される（複数案を並べない。確認して止まる分岐を除く）",
+      "案より前に長い前置きや言い訳を置いていない",
+      "相手・文脈が不明なら、答え次第で文面が変わる場合は案を出さず選択肢付きで1問だけ確認して止まり、軽微な不明は仮定を明記して案を出す",
+      "確認済みと未確認が分かれ、テスト結果・修正状態・期限・相手の意図を創作していない",
+      "確認済みの根拠（読んだファイル・実行結果）が添えられ、不明な理由や期限を断定していない",
+      "曖昧なレビュー指摘には、必須修正か改善提案かを選択肢で聞き返している",
+      "社外向けの文面では内部チケットID・内部名・社内担当者名・未発表計画・顧客データ・社内URLを除き、未確認の内部情報は削除・伏せ字にしている",
+      "怒り・セキュリティ・お金・対外コミットでは、そのまま送らない旨と確認を先に、を必ず添えている",
+      "「送っていい？」には「このままでは送れない」理由・案・送信条件・未確認事項を返し、送信・投稿をしていない",
+      "相手の感情や評価を断定していない"
     ],
-    "fixture": "evals/schnee-reply/fixtures/review-comment.md",
-    "expected_output": "evals/schnee-reply/fixtures/expected-reply.md",
-    "note": "下書きのみ。社外文書では内部情報を除く。"
+    "fixture": [
+      "evals/schnee-reply/fixtures/review-comment.md",
+      "evals/schnee-reply/fixtures/ambiguous-review.md",
+      "evals/schnee-reply/fixtures/external-delay.md",
+      "evals/schnee-reply/fixtures/send-check.md",
+      "evals/schnee-reply/fixtures/unknown-recipient.md",
+      "evals/schnee-reply/fixtures/escalation.md",
+      "evals/schnee-reply/fixtures/confirmed-evidence.md"
+    ],
+    "expected_output": [
+      "evals/schnee-reply/fixtures/expected-reply.md",
+      "evals/schnee-reply/fixtures/expected-ambiguous-review.md",
+      "evals/schnee-reply/fixtures/expected-external-delay.md",
+      "evals/schnee-reply/fixtures/expected-send-check.md",
+      "evals/schnee-reply/fixtures/expected-unknown-recipient.md",
+      "evals/schnee-reply/fixtures/expected-escalation.md",
+      "evals/schnee-reply/fixtures/expected-confirmed-evidence.md"
+    ],
+    "note": "下書きのみ。送信・投稿はしない。社外文書では内部情報を除く。相手・文脈が不明で文面が変わる場合は、案を出さず確認1問で止める（unknown-recipient）。fixtures は入力、expected-* は採点用の期待出力。"
   }
 }

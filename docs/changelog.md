@@ -39,9 +39,27 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **schnee-commit 新規**: リポジトリの commit 規約と履歴を読み、変更の把握 → 検証 → コミット計画 → 実行報告 → PR本文まで扱う。push・PR作成・マージは明示依頼時だけ。eval と output_quality を追加。
 - **リポジトリ情報の確認**: `common.md` の実装前確認に、README / CONTRIBUTING / AGENTS.md / CLAUDE.md / docs / ADR / lint・test・commit 規約を読む項目を追加。
 - **CLAUDE.md / AGENTS.md を無視しない**: 両ファイルは必ず確認し、矛盾する指示は具体的な方を優先して理由を1行残すルールを `common.md` と `schnee-commit` に追加。
+- **schnee-question 新規**: 早期相談の判断（10〜15分・同一エラー3回などは目安で、時間だけでは止めない）、質問の5点セット（目的・確認済みの事実・聞きたい1点・選択肢・仮置き）、待機中の安全な並行作業、アンチパターンを整理。references は質問パターンとブロック中の動き。
+- **schnee-finish 拡充**: 受入条件の抽出（暗黙条件含む）→ 証拠との対応 → 項目ごとの PASS/FAIL/UNVERIFIED → 提出/保留の判定まで自己完結化。references は `acceptance.md` と `evidence.md`。
+- **共通契約**: `docs/skill-system.md` にパッケージ構成・行数予算・description 規約・eval スキーマ・発動ルーティング・レーン分担・完了条件を定義。
+- **schnee-retrospective 新規**: セッションの事実と時間の分析（経過は区間の和集合・不明を0にしない）、ボトルネック上位3件と証拠イベント、反実仮想は推定と明記、次回の実験1〜3件まで扱う。references は `metrics.md` / `report-template.md` / `antipatterns.md`。架空ログ fixture 付き。
+- **schnee-test 新規**: 受入条件と失敗モードから優先順付きケース表、境界マトリクス、assert の強さ（mutation 思考）、flaky 回避、終了条件まで。references は `cases.md` / `assertions.md` / `antipatterns.md`。架空の割引コード fixture 付き。
+- **schnee-task 拡充**: ゴール契約、MVP 分割、楽観/標準/悲観の見積もりと実績の記録、進捗記号、50%/100%/進捗なしでの振り返りと3択の再交渉、中断メモと再開、Parking Lot まで。references は `estimation.md` / `progress-and-resume.md` / `overrun.md`。
+- **schnee-learn 拡充**: 最初に1問で目的と深さを確認し、入出力例で段階的に説明、言語仕様/ライブラリ/プロジェクト規約の3層を区別、既存コードへの接続と確認質問まで。references は `examples-typescript.md` / `explanation-patterns.md`。
 - **説明の型**: 結論 → ゴール → 既存の状態 → 既出/対応済み → 根拠 → 検討 → 図 → 未確認 → 次の1手、を `common.md` に追加。裏付けのない主張をしない。
-- **schnee-review を300行級へ拡張**: 本文を25→134行にし、対象確定・意図・周辺・観点表・検証・分類/Severity/Confidence・指摘形式・テストレビュー・出力・証拠ルール・Gotchas・深掘り参照を自己完結で整理。references は protocol 304 + TS 113 のまま。
-- **schnee-visual-spec を300行級へ拡張**: 本文を15→約100行にし、入力確定・実物/仮案・操作→処理→結果・受入条件・判断待ち・矛盾の扱い・出力型を整理。`references/screen-sketch.md`（状態の描き方）、`ambiguity-questions.md`（質問雛形）、`antipatterns.md`（罠と直し方）を追加。
+- **schnee-review を300行級へ拡張**: 本文を25→約160行にし、対象確定・意図・周辺・観点表・検証・分類/Severity/Confidence・指摘形式・テストレビュー・出力・証拠ルール・Gotchas・深掘り参照を自己完結で整理。references は protocol 304 + TS 113。
+- **schnee-visual-spec を150行+referencesへ拡張**: 入力確定・実物/仮案・状態ごとの描き方・操作→処理→結果・Before/After・受入条件・判断待ち・矛盾・出力型を整理。references は `screen-states.md` / `output-and-criteria.md` の2本（統合）。
 - **動作検証（サブエージェント）**: review / debug / visual-spec を fixture に対して実行し、正解リストと採点役で照合（MUST は 10/10・6/6・6/6、TRAP は全て回避）。弱点を反映: review の severity に「未処理 async エラーは Blocker / High」、debug に境界値（Infinity など）と回避案の指針。スコアは `docs/skill-evaluation.md` §12。
+- **schnee-scope 拡充**: 3分類の判定基準と境界例、範囲外の重大問題の報告形式、`schnee-consistency` / `schnee-task` への引き継ぎ、同一根拠での再提案禁止と決定ログ、出力表。references は `classification.md` / `scope-control.md`。
+- **schnee-reply 拡充**: 最初に案を1つ（原則3行）、確認済み/未確認の分離、5型のテンプレ、曖昧な指摘の聞き返し、エスカレーションと社外への内部情報除去。references は `reply-patterns.md` / `safety-and-escalation.md`。
+- **テンプレート優先**: PR・コミット・Issue のテンプレートとリポジトリ規約があれば見出し・項目をそのまま使い、該当しない項目は削除せず「該当なし」と書くルールを `docs/skill-system.md` §9 に追加。このリポジトリに `.github/PULL_REQUEST_TEMPLATE.md` を追加。
+- **Mermaid の安全ルール**: ラベル内の `|` など特殊文字は二重引用符で囲む（`F["フィルタ ?? と ||"]`。裸の `||` は `got 'PIPE'` のパースエラー）。`end` をIDに使わない、保守的構文、描画できなければ ASCII/表へフォールバック、を `docs/skill-system.md` と `schnee-code-map/references/` に追加。
+- **schnee-consistency 拡充**: 規約を先に読む手順、6分類（必須性・影響付き）、影響軸と必須/任意/要確認、報告テンプレ、連携先。references は `classification.md` / `report-patterns.md`。fixture に規約ファイル・複数先例・違反ファイル名・呼び出し元を追加。
+- **schnee-skill-creator 強化**: 作成の10段階ワークフロー、実欠陥9種のQAチェックリスト、eval と fixture の自己テスト、skill-eval との境界。references は `workflow.md` / `common-defects.md` / `evals-and-fixtures.md`。架空スキル `weekly-digest` の採点 fixture 付き。
+- **schnee-skill-eval 拡充**: 発動・出力・利用者効果の3層分離、発動評価の測定条件と再実行手順、出力採点、A/B、レポート例。references は `trigger-eval.md` / `output-eval.md` / `report-example.md`。
+- **schnee-commit 拡充**: 規約・履歴・テンプレートの検出と準拠、秘密情報の扱い、論理分割、PR本文の組み立て。references は `commit-conventions.md` / `pr-body.md`。架空の規約・PRテンプレート fixture 付き。
+- **schnee-debug 拡充**: 症状とゴール、再現、切り分け、仮説と反証条件、根本原因の連鎖、修正案の比較（一時停止を含む緩和策）、回帰の境界値。references は `evidence-and-hypotheses.md` / `root-cause-and-fixes.md` / `examples.md`。既存の検索バグ fixture と例は別ドメインに整理。
+- **schnee-code-map 拡充**: Mermaid の安全ルールと引用符・エンティティコード、図パターン11種と選択表、経路検証、出力テンプレート、テキスト/表フォールバック。references は `diagram-patterns.md` / `path-verification.md` / `output-templates.md`。
+- **独立 QA と再レビュー**: 拡充した各スキルを独立サブエージェントが MUST / SHOULD / OPTIONAL でレビュー。fixture の答え漏れ、期待指摘と fixture の不一致、用語・判定語の漂流、境界例と発動例の重複、安全ルールの弱化を是正し、修正後に再確認。
 
 検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`

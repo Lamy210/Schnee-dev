@@ -1,0 +1,23 @@
+{
+  "skill": "weekly-digest",
+  "should_trigger": [
+    "週次ダイジェストを作って"
+  ],
+  "should_not_trigger": [
+    "このコミットの意味を教えて"
+  ],
+  "boundary": [
+    "先週の変更をまとめて"
+  ],
+  "insufficient_info": [
+    "まとめて"
+  ],
+  "near_miss": [],
+  "output_quality": {
+    "criteria": [
+      "注意点を5件以上書く",
+      "不明なコミットは0件として扱う",
+      "問題ない判定は PASS と書く"
+    ]
+  }
+}
