@@ -16,19 +16,21 @@
 - スキルの版: commit abcdef0（snapshot: 2026-01-15-wip）
 - 条件: A スキルなし / B 現行（abcdef0）/ C 改善後（未作成のため未実行）
 - ケース分割: train 6件 / validation 4件（固定）
+- サンプリング: `--seed 1`
 
 ## 1. 発動評価
-- 実行コマンド: `python3 scripts/trigger_eval.py --skill schnee-example --sample 5 --runs 1 --dry-run`
+- 事前確認: `python3 scripts/trigger_eval.py --skill schnee-example --sample 5 --runs 1 --dry-run`（コマンド表示のみ、実行なし）
+- スモーク実行: `python3 scripts/trigger_eval.py --skill schnee-example --sample 5 --runs 1 --seed 1`
 - スモーク: 5ケース ×1回、平均 91.2 秒（実測）。1ケースで発動漏れ。
   → スモークであり発動率ではない。
-- 追加実行: 失敗した1ケースのみ `--runs 3`。
+- 追加実行: 失敗した example-03 の同じクエリを個別に3回実行（スクリプトに失敗ケース限定の機能はないため）。
   - example-03（should_trigger）: 1/3 発動 → FAIL（rate 0.33）
   - 他4ケースは1回のみ → UNVERIFIED（発動率として扱わない）
 
 | 指標 | 値 | 備考 |
 |---|---:|---|
-| Trigger Recall | 未算出 | 3回実行したケースが1件のみ |
-| Trigger Precision | 未算出 | 負例の反復実行が未実施 |
+| Trigger Recall | UNVERIFIED（未算出） | 3回実行したケースが1件のみ |
+| Trigger Precision | UNVERIFIED（未算出） | 負例の反復実行が未実施 |
 | 誤発動率 | NOT RUN | — |
 | ケース別発動率 | example-03: 0.33 | 3回実測 |
 
@@ -64,13 +66,13 @@
 
 ## 短い報告の書き方（正常時）
 
-病状が限定的なときは SKILL.md の短い形で足りる。数値を実測・推定・未実行で区別し、層ごとに1行で書く。
+範囲が限定的なときは SKILL.md の短い形で足りる。数値を実測・推定・未実行で区別し、層ごとに1行で書く。
 ```
 評価: schnee-example / 発動
 結果: example-03 FAIL 1/3（実測 3回, model=example-model-x, 2026-01-15）
 根拠: 「…」で境界スキルが読まれた。train 内。
 費用: 8回・平均 91.2 秒（実測）
-次: description の非対象条件を train の失敗だけ見て修正
+次: train の失敗を整理して schnee-skill-creator で description の非対象条件を見直す
 ```
 
 ## 境界の例

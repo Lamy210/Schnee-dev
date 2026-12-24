@@ -9,6 +9,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 対象: 発動率・誤発動の測定、eval ケースの設計、出力品質の採点、A/B 比較、独立レビューによる判定。
 非対象: スキル本体の新規作成・大幅改稿・description の改稿（schnee-skill-creator）、差分の欠陥レビュー（schnee-review）、作業後の振り返り（schnee-retrospective）、提出前の完了確認（schnee-finish）。
 読み取りと計測が主。スキル本体を直すのは依頼された範囲だけにする。
+境界: スキルの作成・改稿の一環として行う eval ケース・fixture の追加は schnee-skill-creator、既存スキルの測定・比較・採点基準の設計・発動率の実測はこのスキル。
 
 発動例: 「schnee-review の発動精度を測って」「このスキルの eval ケースを増やして」「スキルなしと現行を A/B 比較して」「誤発動が多い原因を切り分けて」「改善前後で本当に良くなったか判定して」
 
@@ -16,7 +17,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 
 1. **対象と層を決める** — スキル名・層・現行版・実行環境を確認する。不足は §2 の1問で補う。
 2. **ケースを点検・作成する** — 区分と件数、near_miss の行き先、重複を確認する。触ったら `bash scripts/check_evals.sh` を実行する。
-3. **発動を測る** — dry-run → サンプル5件×1回 → 失敗ケースを3回。スモークと発動率を分けて記録する。
+3. **発動を測る** — dry-run → サンプル5件×1回 → 失敗ケースを個別に3回再実行。スモークと発動率を分けて記録する。
 4. **出力を採点する** — fixture と必須点を用意し、実行役と独立採点役を分ける。答えを実行役に渡さない。
 5. **必要なら A/B を回す** — 代表タスク2〜3件で A/B/C。費用と時間を見て止める判断を1行残す。
 6. **記録して終了条件を照合する** — `evals/<name>/result-YYYY-MM-DD.md` に計測事実を残し、未実行・未確認を明記する。
@@ -54,7 +55,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 - モデルは非決定的なので**各ケース3回**実行し、発動率 > 0.5 でケース合格。1ケース1回はスモークテストであり、発動率と呼ばない。
 - 指標: Trigger Precision / Trigger Recall / 誤発動率 / ケース別発動率。precision と recall は分けて出す（正例だけ増やして precision を無視しない）。
 - ケースを train 60% / validation 40% に固定分割。改善は train の失敗だけを見て行い、validation は最後に汎化確認として使う。
-- 実測の入口は [references/trigger-eval.md](references/trigger-eval.md) の手順。まず `python3 scripts/trigger_eval.py --skill <name> --dry-run` でコマンド確認、次に `--sample 5 --runs 1` で絞り、失敗ケースだけ `--runs 3` に増やす。
+- 実測の入口は [references/trigger-eval.md](references/trigger-eval.md) の手順。まず `python3 scripts/trigger_eval.py --skill <name> --dry-run` でコマンド確認、次に `--sample 5 --runs 1 --seed 1` で絞り、失敗ケースを個別に3回再実行するか全体を `--runs 3` で回す。
 - 全スキルを毎回回さない。変更したスキルだけ、変更の影響が及ぶ区分を優先して測る。
 
 ## 4. 出力品質の評価
@@ -112,7 +113,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 - 読み取り・計測・レポート作成が主。スキル本体や他レーンのファイルを勝手に書き換えない。
 - 外部への送信・投稿（Issue、PR コメント、レビュー等）をしない。
 - fixture に実データ・実会話ログ・個人情報・秘密情報を入れない。架空データを使う。
-- 課金や外部 API を叩く実行は事前に確認する。
+- 課金や外部 API を叩く実行、claude CLI の反復実行は、実行回数と概算費用を示して事前に確認する。
 
 ## アンチパターン
 - 発動成功を出力品質の合格にする（層を混ぜる）。
@@ -125,7 +126,7 @@ description: "Evaluate skill: スキルの有効性評価、発動精度・誤�
 - 同じ内容のケースを水増しして件数だけ増やす。
 
 ## 例
-**正常**: 「schnee-review の発動精度を測って」→ 層を発動評価に固定し、`evals/schnee-review/evals.json` を確認。`--skill schnee-review --sample 5 --runs 1` でスモーク → 失敗ケースだけ `--runs 3`。結果は「発動 PASS 4/5（スモーク, model=..., 実測）」と層を明記。出力品質と利用者効果は `未実行（NOT RUN）`。
+**正常**: 「schnee-review の発動精度を測って」→ 層を発動評価に固定し、`evals/schnee-review/evals.json` を確認。`--skill schnee-review --sample 5 --runs 1 --seed 1` でスモーク → 失敗ケースを個別に3回再実行（または全体を `--runs 3`）。結果は「発動 PASS 4/5（スモーク, model=..., 実測）」と層を明記。出力品質と利用者効果は `未実行（NOT RUN）`。
 
 **境界**: 「skill-eval の発動精度を測って」→ 評価対象は skill-eval 自身で、作るのは creator ではないので eval として扱う。一方「description を書き直して発動するようにして」→ スキル本体の改稿が主目的なので schnee-skill-creator。「前回の評価を振り返って次どうするか決めたい」→ schnee-retrospective。「この評価レポートの差分をレビューして」→ schnee-review。
 
