@@ -1,0 +1,10 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "hook_event_name": "TaskCompleted",
+  "task_id": "1",
+  "task_subject": "FICTIONAL task subject not stored",
+  "task_description": "FICTIONAL task description not stored"
+}

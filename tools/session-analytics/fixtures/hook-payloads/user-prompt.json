@@ -1,0 +1,9 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "permission_mode": "default",
+  "hook_event_name": "UserPromptSubmit",
+  "prompt": "FICTIONAL PROMPT do not store sk-ant-api03-FICTIONSECRET1234567890 and password=hunter2-fictional"
+}

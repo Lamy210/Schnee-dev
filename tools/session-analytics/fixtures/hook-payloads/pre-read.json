@@ -1,0 +1,11 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Read",
+  "tool_input": { "file_path": "/home/fictional/projects/fictional-repo/secret-file.txt" },
+  "tool_use_id": "toolu_fictional_read_1"
+}

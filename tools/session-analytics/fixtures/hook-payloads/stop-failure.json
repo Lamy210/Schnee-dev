@@ -1,0 +1,10 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-2",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "hook_event_name": "StopFailure",
+  "error": "rate_limit",
+  "error_details": "FICTIONAL details not stored",
+  "last_assistant_message": "API Error: rate limit sk-ant-api03-FICTIONSECRET1234567890"
+}

@@ -1,0 +1,12 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_id": "fictional-agent-1",
+  "agent_type": "Explore",
+  "agent_transcript_path": "/home/fictional/.claude/projects/fictional/subagents/agent-fictional-agent-1.jsonl",
+  "last_assistant_message": "FICTIONAL assistant message that must not be stored"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "schnee-session-analytics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first session event collector and time-analysis report (no external dependencies)",
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  }
+}

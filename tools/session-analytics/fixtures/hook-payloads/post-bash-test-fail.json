@@ -1,0 +1,14 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUseFailure",
+  "tool_name": "Bash",
+  "tool_input": { "command": "npm test -- --token=ghp_FICTIONALsecret1234567890" },
+  "tool_use_id": "toolu_fictional_test_1",
+  "error": "Exit code 1\nError: sk-ant-api03-FICTIONSECRET1234567890 should not be stored",
+  "is_interrupt": false,
+  "duration_ms": 4000
+}
