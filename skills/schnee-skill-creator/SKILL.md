@@ -1,25 +1,25 @@
 ---
 name: schnee-skill-creator
-description: "Create skill: 新しいスキルの作成、既存スキルの改善、descriptionの調整、evalケース・fixtureの作成、静的検査までを支援する。「スキルが発動しない」「誤発動する」「SKILL.mdを直したい」も対象。作成前に目的と境界（対象・非対象・競合スキル名）を固め、契約・fixture・独立QAまで通す。発動率や出力品質の測定だけ（schnee-skill-eval）、差分レビュー（schnee-review）、提出前の完了確認（schnee-finish）、スキルの意味の解説（schnee-learn）が主目的なら使わない。"
+description: "Create skill: 新しいスキルの作成、既存スキルの改善、descriptionの調整、作成・改修に伴う eval ケース・fixture・期待出力の追加、静的検査までを支援する。「スキルが発動しない」「誤発動する」「SKILL.mdを直したい」も対象。作成前に目的と境界（対象・非対象・競合スキル名）を固め、契約・fixture・独立QAまで通す。既存スキルの発動率測定・A/B比較・採点基準だけの設計（schnee-skill-eval）、差分レビュー（schnee-review）、提出前の完了確認（schnee-finish）、スキルの意味の解説（schnee-learn）が主目的なら使わない。"
 ---
 
 # スキル作成・改善の手順
 
 再現性のあるスキルを、境界・契約・eval・検証まで一貫して作る。新規作成より既存スキルの改善を先に検討する。
-対象: 新規スキルの作成、既存スキルの強化、description の調整、eval ケース・fixture の設計、静的検査。
-非対象: 発動率・出力品質の測定や A/B 比較だけ（schnee-skill-eval）、PR 差分のレビュー（schnee-review）、提出可否の完了判定（schnee-finish）、コードの意味の解説（schnee-learn）、通常のコード実装。
+対象: 新規スキルの作成、既存スキルの強化、description の調整、作成・改修の一環としての eval ケース・fixture・期待出力の追加、静的検査。
+非対象: 既存スキルの発動率測定・A/B 比較・採点基準だけの設計（schnee-skill-eval）、PR 差分のレビュー（schnee-review）、提出可否の完了判定（schnee-finish）、コードの意味の解説（schnee-learn）、通常のコード実装。
 
 原則:
-- 行数やトークン数だけで品質を決めない。行数予算は目安で、超過は理由を書く。
+- 行数やトークン数だけで品質を決めない。SKILL.md は 100〜150 行が目安で上限 500 行。references とパッケージ合計は目安で、超えたら理由を書く。
 - 追加するルールは、実際に起きた失敗に1対1で結びつける。一般論や思いつきで膨らませない。
 - 未確認を合格にしない。実行していない検証は「未実行」と書く。
-- 書き込みは担当するスキルのディレクトリと eval 配下だけ。README・docs・instructions・scripts などの共有ファイル、他のスキル、外部への送信・投稿は明示依頼がない限り触らない。
+- 書き込みは担当スキルのディレクトリと eval 配下が原則。共有ファイル（README・docs・instructions・scripts）は並行作業ならリーダーが更新し、単独作業で依頼範囲なら更新する。依頼外の共有ファイル・他のスキル・外部への送信や投稿には触らず、未更新を報告する。
 
 ## 発動する例
 
 - 「新しいスキルを作りたい」
 - 「既存のスキルを改善して」
-- 「スキル用の eval ケースと fixture を追加して」
+- 「新しいスキルの eval ケースと fixture を追加して」
 - 「SKILL.md と references の矛盾を直して」
 - 「スキルを増やすべきか統合すべきか判断して」
 
@@ -67,10 +67,7 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 
 ## 3. 既存スキルの強化
 
-- 既存の良い内容と fixture は残す。全体を書き直さない。
-- 現行版を契約と照合し、欠けている項目と矛盾だけを洗う。
-- 追加は「どの失敗が起きたか → どのルールで防ぐか」を1行ずつ書けるものだけ。1失敗1ルール。
-- 具体的な手順は [references/workflow.md](references/workflow.md) の「既存スキルの強化」。
+既存の良い内容と fixture は残し、契約と [references/common-defects.md](references/common-defects.md) に照らして欠けと矛盾だけを直す。追加は観測した失敗に1対1で結びつける。手順の正本は [references/workflow.md](references/workflow.md) の「既存スキルの強化」（既存スキルを改修するときに読む）。
 
 ## 4. 共通の書き方ルール
 
@@ -82,20 +79,22 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 
 ## 5. eval と fixture
 
-- `evals/<name>/evals.json` に should_trigger / should_not_trigger / boundary / insufficient_info / near_miss / output_quality を置く。最低件数は静的検査の基準より多めに用意する。
-- boundary はどちらのスキルとも取れる本物の曖昧さにする。should_trigger の言い換えを置かない。
-- near_miss は「別スキルが正解になる依頼」で、最も近い競合スキル名を `expected_skill` に書く。
-- fixture は SKILL.md の例と別に作る。数・件数・ページ範囲・重大度を再計算し、不明は `0` ではなく `unknown` / 未確認と書く。
-- 複合条件は全項の証拠が揃うまで合格にしない。一部の証拠だけで PASS にしない。
-- output_quality の criterion は、その fixture と期待出力だけで満たせることを確認する。
-- 詳細な設計規則と自己テスト手順: [references/evals-and-fixtures.md](references/evals-and-fixtures.md)
+設計と自己テストの正本は [references/evals-and-fixtures.md](references/evals-and-fixtures.md)（eval 追加・fixture 作成・自己テスト時に読む）。
+
+境界: スキルの新規作成・改修の一部として eval ケース・fixture・期待出力を追加するときは creator。既存スキルの発動率測定・A/B 比較・採点基準だけの設計は schnee-skill-eval へ渡す。
+- `evals/<name>/evals.json` に should_trigger / should_not_trigger / boundary / insufficient_info / near_miss / output_quality の全区分を置く。
+- boundary は本物の曖昧さにする。should_trigger の言い換えを置かない。
+- near_miss は最も近い別スキルを `expected_skill` に書く。
+- fixture は本文の例と別の数値で作り、答えを再計算できるようにする。不明は `0` にしない。
+- output_quality の各 criterion が fixture と期待出力だけで満たせるか自己テストで照合する。
 
 ## 6. QA と再レビュー
 
-- QA は書いた本人以外が行う。観点は [references/common-defects.md](references/common-defects.md)。
-- 指摘は `MUST（直すまで不合格） / SHOULD（理由を付けて直すか保留） / TRAP（直してはいけない・既に正しい）` に分け、file:line を付ける。
-- 修正したら、同じ指摘だけでなく、影響するルール表・判定語・fixture の数値を横断して確かめる。修正が新しい矛盾を生むのが一番多い。
-- 再レビューは独立エージェントで行い、修正差分とパッケージ全体の両方を見る。
+観点と報告形式の正本は [references/common-defects.md](references/common-defects.md)（独立QA・再レビュー時に読む）。
+
+- QA は書いた本人以外が行う。
+- 修正したら、同じ指摘だけでなく影響するルール表・判定語・fixture の数値を横断して確かめる。
+- 再レビューは独立エージェントが修正差分とパッケージ全体を見る。
 - 最後に、変更したファイル・Before/After・理由・実行した検証・未実施の検証をまとめる。
 
 ## 7. 終了条件
@@ -104,6 +103,8 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 - 判定語・証拠の扱い・件数・重大度が、SKILL.md と references と fixture で一致している。
 - evals.json の全区分と output_quality があり、fixture と期待出力で各 criterion を満たせる。
 - 独立QAと再レビューの結果が記録され、MUST の未修正がない。
+- 代表 fixture で実行役と採点役を1回ずつ回した（未実施なら未実施と明記）。
+- README カタログと docs/changelog は担当範囲なら更新し、共有担当・依頼外なら未更新と報告する。
 - `bash scripts/check_skills.sh` と `bash scripts/check_evals.sh` の結果を報告し、未実施があれば明記している。
 
 ## 8. 出力の形
@@ -111,24 +112,23 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 通常は短く:
 
 ```
-作成/改修: 何を・なぜ（1行）
-契約: 目的 / 対象 / 非対象（競合スキル名）
-変更: ファイルと要点（箇条書き）
-検証: 実行した検査と結果（未実施は未実施）
+変更: ファイル / Before→After / 理由 / 代替案（1行ずつ）
+根拠: file:line / 出典
+検証: 実行した検証・確認方法（未実施は未実施）
 残り: 未確認・次に確認する1手
 ```
 
-詳細が必要なときだけ、契約表、変更の Before/After、QA 指摘と対応、fixture の検算、代替案を足す。
+詳細が必要なときだけ、契約表、QA 指摘と対応、fixture の検算を足す。
 
 ## 9. 連携先と references
 
-- 段階ごとの手順・契約テンプレート・既存強化・再レビュー → [references/workflow.md](references/workflow.md)
-- QA チェックリスト（実際に起きた欠陥） → [references/common-defects.md](references/common-defects.md)
-- eval 設計・fixture・自己テスト → [references/evals-and-fixtures.md](references/evals-and-fixtures.md)
-- 発動率・出力品質の測定、A/B 比較、結果保存 → schnee-skill-eval
-- 差分の欠陥レビュー → schnee-review
-- 提出前の完了確認 → schnee-finish
-- 相談・質問の要否 → schnee-question
+- 段階ごとの手順・契約テンプレート・既存強化・再レビュー → [references/workflow.md](references/workflow.md)（契約を詰める作成時・既存スキル改修時に読む）
+- QA チェックリスト（実際に起きた欠陥） → [references/common-defects.md](references/common-defects.md)（独立QA・再レビュー時に読む）
+- eval 設計・fixture・自己テスト → [references/evals-and-fixtures.md](references/evals-and-fixtures.md)（eval 追加・fixture 作成・自己テスト時に読む）
+- 発動率・出力品質の測定、A/B 比較、採点基準だけの設計、結果保存 → schnee-skill-eval（測定・比較が目的のとき）
+- 差分の欠陥レビュー → schnee-review（PR 差分の良否が目的のとき）
+- 提出前の完了確認 → schnee-finish（提出可否の最終判定が目的のとき）
+- 相談・質問の要否 → schnee-question（ユーザーへの確認要否が目的のとき）
 
 ## 10. アンチパターン
 
@@ -143,8 +143,8 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 - 他のスキル・共有ファイル・外部へ無断で書き込む。
 
 ## 例
-**正常**: 「ログ調査の手順をスキルにしたい」→ 既存スキルを確認し、重複がなければ `log-triage` を作る。契約（対象: 障害ログの切り分け、非対象: 原因修正そのもの）→ SKILL.md 草案 → references にログ形式別の手順 → eval と fixture（本文の例とは別の件数）→ 独立QA → 修正 → 再レビュー → 静的検査。
+**正常**: 「ログ調査の手順をスキルにしたい」→ 既存スキルを確認し、重複がなければ `log-triage` を作る。契約（対象: 障害ログの切り分け、非対象: 原因修正そのもの）→ SKILL.md 草案 → references にログ形式別の手順 → eval と fixture（本文の例はエラー4件、fixture は別データの2件）→ 独立QA → 修正 → 再レビュー → 静的検査。
 
-**境界**: 「既存スキルの説明文だけ直したい」→ 作成ではなく description と eval の境界修正として扱う。「発動率を測りたいだけ」→ schnee-skill-eval へ渡す。「この PR の差分をレビューして」→ schnee-review（非対象）。
+**境界**: 「既存スキルの説明文だけ直したい」→ 作成ではなく description と eval の境界修正として扱う。「新しいスキルの eval ケースを追加して」→ 作成の一環なので creator。「このスキルの採点基準と fixture を作って」「発動率を測りたいだけ」→ 測定・比較・採点基準だけなら schnee-skill-eval へ渡す。「この PR の差分をレビューして」→ schnee-review（非対象）。
 
 **情報不足**: 「スキルを作って」→ 目的・対象・近い既存スキルが不明。選択肢付きで1問聞く: 「何をするスキルですか？ (a) 既存手順の標準化（推奨） (b) 新しい作業の自動化 (c) 既存スキルの境界修正」。答えがなければ仮置きを明記して草案まで進め、未確定を残す。
