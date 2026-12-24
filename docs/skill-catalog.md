@@ -24,6 +24,10 @@
 | schnee-question | 早期相談の判断・質問文・待機中の安全な作業 | **新規** |
 | schnee-retrospective | セッションの時間分析・ボトルネック・次回の改善実験 | **新規** |
 | schnee-test | テスト設計・境界値・回帰・検出力の評価 | **新規** |
+| schnee-research | 技術調査・OSS探索・一次情報からの比較 | **新規** |
+| schnee-decision | 判断基準・代替案・推奨・反証条件・決定記録 | **新規** |
+| schnee-handoff | 作業の引き継ぎ・受け取り・再開（現在地/決定/担当/次の行動） | **新規** |
+| schnee-knowledge | 再利用可能な学びの知識候補（根拠・適用範囲・鮮度） | **新規** |
 
 ## 統合・作成しなかったスキル
 
@@ -32,10 +36,7 @@
 | schnee-code-reader | **schnee-learn に統合** | 目的が重複。learn を拡張して構文解説・既存差分を含めた |
 | schnee-artifact-check | **schnee-finish に統合** | 完了判定と成果物確認は一体。finish に Before/After 項目を追加 |
 | schnee-context | **P2 保留** | schnee-task の中断メモ機能で代替可能。必要なら後続で検討 |
-| schnee-decision | **P1 保留** | 判断支援。common.md の方針で大部分をカバー |
 | schnee-timebox | **P1 保留** | schnee-task の時間枠機能で代替 |
-| schnee-research | **P1 保留** | 一次情報の扱いを common.md に追加検討 |
-| schnee-knowledge | **P2 保留** | 再利用可能な知識の整理。CLAUDE.md / memory の運用と調整 |
 
 ## description 統一ルール
 

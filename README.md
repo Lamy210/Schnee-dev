@@ -30,6 +30,10 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | 処理経路を図にする |　[schnee-code-map](skills/schnee-code-map/SKILL.md)　検索ボタンからDBまでの流れを見せて |
 | バグの原因を追う |　[schnee-debug](skills/schnee-debug/SKILL.md)　なぜ日付がずれるか根本原因まで見て |
 | 変更をコミットする |　[schnee-commit](skills/schnee-commit/SKILL.md)　コミットを分けてPRの説明まで |
+| 技術を調べて比較する |　[schnee-research](skills/schnee-research/SKILL.md)　公式ドキュメントと現物から比較材料を集めて |
+| どちらにするか決める |　[schnee-decision](skills/schnee-decision/SKILL.md)　選択肢と反証条件つきで推奨を出して |
+| 作業を引き継ぐ |　[schnee-handoff](skills/schnee-handoff/SKILL.md)　次の担当者に渡せる形で現在地と決定をまとめて |
+| 学びを残す |　[schnee-knowledge](skills/schnee-knowledge/SKILL.md)　同じ調査を繰り返さないように根拠つきで記録して |
 統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 
 ## 個人環境に導入する

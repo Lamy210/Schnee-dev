@@ -61,5 +61,10 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **schnee-debug 拡充**: 症状とゴール、再現、切り分け、仮説と反証条件、根本原因の連鎖、修正案の比較（一時停止を含む緩和策）、回帰の境界値。references は `evidence-and-hypotheses.md` / `root-cause-and-fixes.md` / `examples.md`。既存の検索バグ fixture と例は別ドメインに整理。
 - **schnee-code-map 拡充**: Mermaid の安全ルールと引用符・エンティティコード、図パターン11種と選択表、経路検証、出力テンプレート、テキスト/表フォールバック。references は `diagram-patterns.md` / `path-verification.md` / `output-templates.md`。
 - **独立 QA と再レビュー**: 拡充した各スキルを独立サブエージェントが MUST / SHOULD / OPTIONAL でレビュー。fixture の答え漏れ、期待指摘と fixture の不一致、用語・判定語の漂流、境界例と発動例の重複、安全ルールの弱化を是正し、修正後に再確認。
+- **新規 schnee-research**: 調査計画、一次情報の優先と取得記録（URL・取得日・版）、事実/主張/推論/古い情報の区別、比較表と推奨・反証条件、終了条件。references は `research-plan.md` / `sources-and-evidence.md` / `comparison-and-report.md`。架空の PDF ライブラリ比較 fixture 付き。
+- **新規 schnee-decision**: 問いの固定、可逆/不可逆の見極め、基準先行の候補表、推奨と反証条件・見直しトリガー、人間に聞く境界、決定記録。references は `decision-patterns.md` / `decision-record.md`。架空の検索基盤選定 fixture 付き。
+- **新規 schnee-handoff**: 引き継ぎに載せる9項目、短いチャット/詳細メモ/差分ベースの3形式、受け取り側の照合と再開、秘密情報の扱い。references は `handoff-formats.md` / `trust-and-resume.md`。架空のシフト表・経費・請求書 fixture 付き。
+- **新規 schnee-knowledge**: 再利用する学びの候補スキーマ（根拠・適用範囲・鮮度・確度）、採用/保留/置換のゲート、自動でルールを書き換えない原則、矛盾の更新。references は `schema-and-gate.md` / `storage-and-lifecycle.md` / `worked-examples.md`。架空の障害メモ fixture 付き。
+- **発動スモーク実測**: `scripts/trigger_eval.py` で question / test / code-map を各2ケース・runs=1 で実測し、`result-2026-12-24.md` に記録。code-map の near_miss で review が発動しない例と、test の CLI モデル未認識エラーを記録（1回観測のため再現性は未確認）。
 
 検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`
