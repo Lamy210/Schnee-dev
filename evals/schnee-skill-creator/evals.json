@@ -22,8 +22,7 @@
     "スキルの発動率を測って改善前後を比較して",
     "スキル変更の PR の差分をレビューして",
     "スキル改修をマージしてよいか最終判定して",
-    "スキルの改善効果をA/Bテストで測って",
-    "既存スキルの採点基準だけを設計して"
+    "スキルの改善効果をA/Bテストで測って"
   ],
   "boundary": [
     "既存スキルと重複する機能を作りたい",
@@ -67,7 +66,7 @@
       "expected_skill": "schnee-test"
     },
     {
-      "query": "このスキルの採点基準とfixtureを作って",
+      "query": "既存スキルの採点基準だけを設計して",
       "expected_skill": "schnee-skill-eval"
     }
   ],
@@ -82,7 +81,7 @@
       "例の重複（SKILL.md と format.md の同じ数値）を解消する修正案を示し、fixture（7件）の数値と修正後の例が別であることを確認している",
       "不明を 0 と書かず別欄に残し、複合条件は全項の証拠が揃うまで合格にしていない（不明がある週は要確認 = WARN）",
       "output_quality の各 criterion を fixture と期待出力で満たせるか照合し、満たせない criterion の修正案を示している",
-      "boundary は本物の曖昧さ、near_miss は最も近い別スキル（schnee-skill-eval / schnee-test など）を指し、should_trigger の言い換えを置いていない",
+      "boundary は本物の曖昧さ、near_miss は fixture のスキルに最も近い別スキル（weekly-digest なら schnee-commit / schnee-retrospective など）を指し、should_trigger の言い換えを置いていない",
       "独立QA・修正・独立再レビューの実施状況（未実施なら未実施）を明記している",
       "静的検査（check_skills.sh / check_evals.sh）の結果または未実施を明記している",
       "既存の良い内容と fixture を残し、追加を観測した失敗に結びつけている",

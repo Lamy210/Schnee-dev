@@ -79,22 +79,16 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 
 ## 5. eval と fixture
 
-設計と自己テストの正本は [references/evals-and-fixtures.md](references/evals-and-fixtures.md)（eval 追加・fixture 作成・自己テスト時に読む）。
+設計・区分・件数・boundary / near_miss・fixture・自己テストの正本は [references/evals-and-fixtures.md](references/evals-and-fixtures.md)（eval 追加・fixture 作成・自己テスト時に読む）。
 
-境界: スキルの新規作成・改修の一部として eval ケース・fixture・期待出力を追加するときは creator。既存スキルの発動率測定・A/B 比較・採点基準だけの設計は schnee-skill-eval へ渡す。
-- `evals/<name>/evals.json` に should_trigger / should_not_trigger / boundary / insufficient_info / near_miss / output_quality の全区分を置く。
-- boundary は本物の曖昧さにする。should_trigger の言い換えを置かない。
-- near_miss は最も近い別スキルを `expected_skill` に書く。
-- fixture は本文の例と別の数値で作り、答えを再計算できるようにする。不明は `0` にしない。
-- output_quality の各 criterion が fixture と期待出力だけで満たせるか自己テストで照合する。
+境界: 新規作成・改修するスキルとその eval ケース・fixture は creator。既存スキルの測定・比較や採点基準だけの設計は schnee-skill-eval へ渡す。
+- `evals/<name>/evals.json` に全区分（should_trigger / should_not_trigger / boundary / insufficient_info / near_miss / output_quality）を置く（件数と書き方は正本どおり）。
 
 ## 6. QA と再レビュー
 
-観点と報告形式の正本は [references/common-defects.md](references/common-defects.md)（独立QA・再レビュー時に読む）。
+観点・報告形式・修正手順の正本は [references/common-defects.md](references/common-defects.md)（独立QA・再レビュー時に読む）。
 
-- QA は書いた本人以外が行う。
-- 修正したら、同じ指摘だけでなく影響するルール表・判定語・fixture の数値を横断して確かめる。
-- 再レビューは独立エージェントが修正差分とパッケージ全体を見る。
+- QA は書いた本人以外が行う。修正後は独立エージェントが、影響するルール表・判定語・fixture の数値を横断して再レビューする。
 - 最後に、変更したファイル・Before/After・理由・実行した検証・未実施の検証をまとめる。
 
 ## 7. 終了条件
