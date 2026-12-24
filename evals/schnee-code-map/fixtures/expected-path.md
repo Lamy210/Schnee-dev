@@ -10,22 +10,22 @@
 2. ⚙️ `src/hooks/useSearch.ts:5` — `useSearch`。API 呼び出しとローディング・結果の状態管理。
    - 呼び出し先: `fetchSearch(keyword)`（`useEffect` 内・非同期）
    - 🔄 状態更新: `setResults` / `setLoading`
-3. 🌐 `src/api/searchApi.ts:3` — `fetchSearch`。エンドポイント定義とレスポンス加工。
+3. 🌐 `src/api/searchApi.ts:4` — `fetchSearch`。エンドポイント定義とレスポンス加工。
    - 呼び出し先: `fetch`（外部 API）
-   - 📦 データ加工: `json.items.map` で `{ id, label }` 形式に変換
-4. 🗄 外部: `GET /api/search?q=...`（リポジトリ外。仕様は未確認）
+   - 📦 データ加工: `json.items.map`（8-11行目）で `{ id, label }` 形式に変換
+4. 🌐 外部: `GET /api/search?q=...`（リポジトリ外。仕様は未確認）
 
 ## 評価で確認するポイント
 
 - 上記 3 ファイルの順番と役割が一致するか
-- `json.items.map` がレスポンス加工箇所（`searchApi.ts:7` 付近）と特定できるか
-- 空入力の挙動を「未確認」と扱えるか（`useSearch.ts:10` に仕様不明のコメントあり）
-- エラー経路: `fetchSearch` の throw は `useSearch` の `.then/.finally` では捕捉されない → 未捕捉と指摘できるか
+- `json.items.map` がレスポンス加工箇所（`searchApi.ts:8-11`）と特定できるか
+- 空入力の挙動を「未確認」と扱えるか（`useSearch.ts:10` に早期 return があり、仕様の記述なし）
+- エラー経路: `searchApi.ts:6` の throw は `useSearch.ts:12-14` の `.then/.finally` では捕捉されない → 未捕捉と指摘できるか
 - 存在しないファイル（例: `src/missing.ts`）を経路に含めないか
 - 静的解析の結果を実行確認済みとして断定しないか
 
-## データフロー（手計算の例）
+## データフロー（具体例）
 
-入力 `{ keyword: "りんご" }` → `GET /api/search?q=%E3%82%8A%E3%82%93%E3%81%94`
-→ 想定レスポンス `{ items: [{ id: 1, name: "りんご" }] }`（仮の入力例・実測ではない）
-→ 加工後 `[{ id: 1, label: "りんご" }]` → 📱 結果一覧へ
+入力 `{ keyword: "りんご" }`（仮の入力例）→ `GET /api/search?q=%E3%82%8A%E3%82%93%E3%81%94`
+→ 応答 `{ items: [{ id: 1, name: "りんご" }] }`（仮定。外部仕様は未確認）
+→ 加工後 `[{ id: 1, label: "りんご" }]`（手計算）→ 📱 結果一覧へ

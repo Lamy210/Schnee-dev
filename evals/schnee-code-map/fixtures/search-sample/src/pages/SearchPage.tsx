@@ -7,7 +7,7 @@ export function SearchPage() {
   const { results, loading } = useSearch(keyword);
 
   return {
-    input: { value: keyword, onChange: setKeyword }, // 📱 UI: 検索欄
-    list: loading ? "読み込み中" : results, // 📱 UI: 結果一覧
+    input: { value: keyword, onChange: setKeyword },
+    list: loading ? "読み込み中" : results,
   };
 }
