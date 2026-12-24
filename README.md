@@ -35,7 +35,7 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | 作業を引き継ぐ |　[schnee-handoff](skills/schnee-handoff/SKILL.md)　次の担当者に渡せる形で現在地と決定をまとめて |
 | 学びを残す |　[schnee-knowledge](skills/schnee-knowledge/SKILL.md)　同じ調査を繰り返さないように根拠つきで記録して |
 
-CodeMap は全体像 → ID付きの図/チェーン → 主要コード・短文 → 変更理由と効果（差分時）の順に提示します。スクリプトは登録・実体・出力・副作用・実行状態を分けます。Mermaid が描画できない CLI でもテキストの経路図で読めます。
+CodeMap は全体像（PR全体なら全変更一覧）→ ID付きの図/チェーン → 主要コード・短文 → 変更理由と効果（差分時）の順に提示します。スクリプトは登録・実体・出力・副作用・実行状態を分けます。Mermaid が描画できない CLI でもテキストの経路図で読めます。
 
 統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 

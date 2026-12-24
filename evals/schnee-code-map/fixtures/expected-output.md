@@ -33,7 +33,7 @@
 ## 経路: 検索の実行
 目的: 検索語から表示用の検索結果を作る。対象: 画面の入力から外部APIまで。
 [01 UI: SearchPage] --[keyword]--> [02 関数: useSearch] --[fetchSearch(keyword)]--> [03 関数: fetchSearch] --[GET /api/search?q=...]--> [04 API: 外部（未確認）]
-図の要点: 入力された検索語を使ってAPIへ問い合わせ、結果を表示用に加工する。
+図の要点: 確認できた起点は keyword の変更。検索ボタンのハンドラは fixture にないため未確認（確認方法: 画面のイベント登録を確認）。検索語でAPIへ問い合わせ、結果を表示用に加工する。
 01 `src/pages/SearchPage.tsx:7` — `const { results, loading } = useSearch(keyword);`。何を: 検索結果を取得する。どう: 検索語をフックに渡す。
 02 `src/hooks/useSearch.ts:12-14` — `fetchSearch(keyword).then((data) => setResults(data)).finally(() => setLoading(false))`（改行を省略した抜粋）。何を: API要求と状態更新。どう: 応答で結果を更新し、最後にloadingを解除する。
 03 `src/api/searchApi.ts:9-10` — `id: item.id, label: item.name,`（改行を省略した抜粋）。何を: 表示用への加工。どう: map（8-11行目）で項目名をlabelへ移す。
