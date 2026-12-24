@@ -70,6 +70,20 @@ for path in eval_files:
         for target in targets:
             if not os.path.exists(target):
                 errors.append(f"{path}: output_quality.{key} の参照先 {target} が存在しない")
+    # 実行役に fixture 一式を渡しても採点用の正解が混ざらないようにする。
+    def paths_for(key):
+        targets = quality.get(key) or []
+        return [targets] if isinstance(targets, str) else targets
+
+    for fixture in paths_for("fixture"):
+        fixture_path = os.path.realpath(fixture)
+        for key in ("expected_findings", "expected_path", "expected_output"):
+            for answer in paths_for(key):
+                answer_path = os.path.realpath(answer)
+                if (answer_path == fixture_path or
+                    (os.path.isdir(fixture_path) and
+                     os.path.commonpath([fixture_path, answer_path]) == fixture_path)):
+                    errors.append(f"{path}: 採点用 {key} {answer} が入力 fixture {fixture} に含まれる")
     # 同じプロンプトが複数スキルの正例になると、どちらが正解か決められない。
     for query in data.get("should_trigger", []):
         owner = positive_owner.get(query)

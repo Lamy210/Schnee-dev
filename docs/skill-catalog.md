@@ -18,7 +18,7 @@
 | schnee-consistency | 既存コードとの一貫性検証（6分類と影響） | **拡充** |
 | schnee-skill-creator | スキル作成・改善支援（10段階ワークフローと QA チェックリスト） | **拡充** |
 | schnee-skill-eval | 既存スキルの発動率・出力品質の測定・A/B・採点基準設計 | **拡充** |
-| schnee-code-map | 複数ファイル間の呼び出し関係・データフローの可視化（3階層開示、図パターン11種） | **拡充** |
+| schnee-code-map | 複数ファイル・CLI の動作を図＋実コード＋短文で理解。変更前後・理由・効果・副作用・根拠（3階層開示、図パターン11種） | **拡充** |
 | schnee-debug | バグ調査・根本原因の特定・修正案の比較 | **拡充** |
 | schnee-commit | コミット分割・メッセージ・PR本文（規約とテンプレートに準拠） | **拡充** |
 | schnee-question | 早期相談の判断・質問文・待機中の安全な作業 | **新規** |
@@ -37,6 +37,7 @@
 | schnee-artifact-check | **schnee-finish に統合** | 完了判定と成果物確認は一体。finish に Before/After 項目を追加 |
 | schnee-context | **P2 保留** | schnee-task の中断メモ機能で代替可能。必要なら後続で検討 |
 | schnee-timebox | **P1 保留** | schnee-task の時間枠機能で代替 |
+| schnee-visual-explain / schnee-change-map | **共通指示・schnee-code-map に統合** | 既存の説明・経路・変更の責務と重複するため。別スキルを増やさず、図・短文の説明規約と CodeMap の差分出力を強化 |
 
 ## description 統一ルール
 
