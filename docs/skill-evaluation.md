@@ -16,12 +16,12 @@
 
 ## 2. 現状の数値（2026-12-24）
 
-- スキル: 16本。description の合計は 3,743 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 2,356 行。references: 合計 3,807 行（うち schnee-review が 417 行）
-- eval ケース: 合計 503 件
-  - should_trigger 144 / should_not_trigger 114 / boundary 96 / insufficient_info 54 / near_miss 95
-- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 576 行。16本すべて 300 行以上（references を含む）。本文は全本 130〜159 行、references は 158〜417 行
-- fixture を持つのは15本（skill-eval 以外）
+- スキル: 20本。description の合計は 4,953 文字（常時コンテキストに入る索引。トークン数は未計測）
+- 本文: 合計 2,956 行。references: 合計 4,754 行（うち schnee-review が 417 行）
+- eval ケース: 合計 624 件
+  - should_trigger 178 / should_not_trigger 146 / boundary 115 / insufficient_info 67 / near_miss 118
+- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 576 行。20本すべて 300 行以上（references を含む）
+- fixture を持つのは19本（skill-eval 以外）
 - 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が7組
 - should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が5件、finish / retrospective / skill-eval が各1件、他は0件
 - near_miss の行き先は schnee-review が最多（17件）。次に schnee-finish（10）、schnee-learn（8）、consistency / question / debug（各7）
@@ -198,3 +198,17 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 - 実行は読み取り専用。fixture に package.json が無いためテストランナーは実行できていない（未確認と明記）。
 - 採点は MUST（落とすと不合格）/ SHOULD（加点）/ TRAP（指摘すると減点）で行った。
 - 得られた弱点はスキル本文へ反映した（review: severity、debug: 境界値・回避案、visual-spec: 判断待ち）。
+
+## 13. 発動スモーク実測（2026-12-24）
+
+`scripts/trigger_eval.py` で3スキルを各2ケース・`--runs 1 --sample 2 --seed 1 --timeout 180 --max-turns 3` で実行した。Claude CLI 2.1.357、モデルは未確認。
+
+| スキル | 結果 | 備考 |
+|---|---|---|
+| schnee-question | 2/2 PASS | should_trigger 90.0s、should_not_trigger 29.7s |
+| schnee-code-map | 1/2 | should_trigger PASS。near_miss「このPRをマージしてよいか判断して」→ 期待 schnee-review が発動せず FAIL（1回観測、再現性未確認） |
+| schnee-test | should_trigger PASS / should_not_trigger 判定不能 | CLI のモデル未認識エラー（`[claude-code:unrecognized_model]`）が2回。判定不能として除外 |
+
+- runs=1 はスモークであり発動率ではない。結果ファイルは `evals/<name>/result-2026-12-24.md`。
+- 再測は失敗ケースを含めて `--runs 3` で行う。エラー回はスクリプト上 FAIL 扱いになるため、別途 UNVERIFIED として記録する。
+- モデル名・完全な再現条件は未確認。次回は実行時にモデル名を記録する。

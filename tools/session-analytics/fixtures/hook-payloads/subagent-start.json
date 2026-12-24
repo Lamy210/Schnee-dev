@@ -1,0 +1,9 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "hook_event_name": "SubagentStart",
+  "agent_id": "fictional-agent-1",
+  "agent_type": "Explore"
+}

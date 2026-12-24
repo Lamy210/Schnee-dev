@@ -1,0 +1,11 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": { "skill": "schnee-review", "args": "secret token=ghp_FICTIONALsecret1234567890" },
+  "tool_use_id": "toolu_fictional_skill_1"
+}

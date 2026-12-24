@@ -1,0 +1,13 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": { "skill": "schnee-review" },
+  "tool_response": { "skill": "schnee-review", "status": "completed" },
+  "tool_use_id": "toolu_fictional_skill_1",
+  "duration_ms": 5000
+}

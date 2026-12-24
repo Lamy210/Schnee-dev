@@ -1,0 +1,13 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-2",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": { "command": "node --test tools/fictional/*.test.ts" },
+  "tool_response": { "stdout": "# tests 3\n# pass 3\n# fail 0\n", "stderr": "", "interrupted": false },
+  "tool_use_id": "toolu_fictional_test_2",
+  "duration_ms": 3000
+}

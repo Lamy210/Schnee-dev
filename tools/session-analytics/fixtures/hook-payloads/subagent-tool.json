@@ -1,0 +1,14 @@
+{
+  "session_id": "fictional-hook-session",
+  "prompt_id": "fictional-prompt-1",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Grep",
+  "tool_input": { "pattern": "fictional", "path": "." },
+  "tool_response": { "numFiles": 2 },
+  "tool_use_id": "toolu_fictional_grep_1",
+  "duration_ms": 800,
+  "agent_id": "fictional-agent-1",
+  "agent_type": "Explore"
+}

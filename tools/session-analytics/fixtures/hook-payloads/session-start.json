@@ -1,0 +1,8 @@
+{
+  "session_id": "fictional-hook-session",
+  "transcript_path": "/home/fictional/.claude/projects/fictional-transcript.jsonl",
+  "cwd": "/home/fictional/projects/fictional-repo",
+  "hook_event_name": "SessionStart",
+  "source": "startup",
+  "model": "claude-fictional"
+}
