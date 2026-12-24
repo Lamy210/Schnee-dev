@@ -39,5 +39,9 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **schnee-commit 新規**: リポジトリの commit 規約と履歴を読み、変更の把握 → 検証 → コミット計画 → 実行報告 → PR本文まで扱う。push・PR作成・マージは明示依頼時だけ。eval と output_quality を追加。
 - **リポジトリ情報の確認**: `common.md` の実装前確認に、README / CONTRIBUTING / AGENTS.md / CLAUDE.md / docs / ADR / lint・test・commit 規約を読む項目を追加。
 - **CLAUDE.md / AGENTS.md を無視しない**: 両ファイルは必ず確認し、矛盾する指示は具体的な方を優先して理由を1行残すルールを `common.md` と `schnee-commit` に追加。
+- **説明の型**: 結論 → ゴール → 既存の状態 → 既出/対応済み → 根拠 → 検討 → 図 → 未確認 → 次の1手、を `common.md` に追加。裏付けのない主張をしない。
+- **schnee-review を300行級へ拡張**: 本文を25→134行にし、対象確定・意図・周辺・観点表・検証・分類/Severity/Confidence・指摘形式・テストレビュー・出力・証拠ルール・Gotchas・深掘り参照を自己完結で整理。references は protocol 304 + TS 113 のまま。
+- **schnee-visual-spec を300行級へ拡張**: 本文を15→約100行にし、入力確定・実物/仮案・操作→処理→結果・受入条件・判断待ち・矛盾の扱い・出力型を整理。`references/screen-sketch.md`（状態の描き方）、`ambiguity-questions.md`（質問雛形）、`antipatterns.md`（罠と直し方）を追加。
+- **動作検証（サブエージェント）**: review / debug / visual-spec を fixture に対して実行し、正解リストと採点役で照合（MUST は 10/10・6/6・6/6、TRAP は全て回避）。弱点を反映: review の severity に「未処理 async エラーは Blocker / High」、debug に境界値（Infinity など）と回避案の指針。スコアは `docs/skill-evaluation.md` §12。
 
 検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`
