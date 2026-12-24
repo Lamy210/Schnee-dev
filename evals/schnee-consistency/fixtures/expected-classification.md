@@ -4,7 +4,7 @@
 
 ## 開始時の逆質問（最大3問）
 
-- 新規の `UserProfile.ts` を `user-profile.ts` に改名してよいか（lint 上は必須。対象範囲の確認）
+- 新規の `UserProfile.ts` を今回の修正対象に含めて `user-profile.ts` に改名するか（lint 上は必須。範囲の確認）
 - `getUserData` の命名を既存の `fetch*` に寄せるか（任意。今回やるか）
 - `existing.test.ts` を今回の修正で実行するか（テストコマンドは fixture に無い）
 
@@ -13,7 +13,7 @@
 - 規約: `repo-rules.md:3` が `Result<T>` 必須、`:4` が kebab-case 必須、`:5` は関数名を規約で定めない
 - 設定: `eslint.config.js:2` が `unicorn/filename-case` を `error`（kebab-case）
 - 先例: `existing.ts:4-8` と `existing-orders.ts:4-8` が同じ `Result` パターン（2件）
-- 呼び出し元・テスト: `caller.ts:5-7`、`:11-13`、`existing.test.ts:5-8` が `result.ok` 前提
+- 呼び出し元・テスト: `caller.ts:5-7`、`:11-13`、`existing.test.ts:5-8` は既存 `fetchUser` / `fetchOrder` の `user.ok` / `order.ok` 前提。`getUserData` の呼び出し元・テストは fixture に無く未確認
 - fixture に README / CONTRIBUTING / AGENTS.md / tsconfig は無い（一般則で補わず「無し」と書く）
 
 ## 分類（6カテゴリ）
@@ -21,7 +21,7 @@
 | 差異 | 分類 | 根拠 | 影響 | 必須性 | 推奨 |
 |---|---|---|---|---|---|
 | `fetchUser` vs `getUserData` | 既存実装の傾向 | `existing.ts:4`、`existing-orders.ts:4`、`repo-rules.md:5` | 検索・呼び出しの一貫性（動作は不変） | 任意 | 既存の `fetch*` に寄せる |
-| `Result` を返す vs `throw` | プロジェクトの必須規約 | `repo-rules.md:3`、`existing.ts:6`、`existing-orders.ts:6` | 呼び出し元 `caller.ts:5-7` と `existing.test.ts:5-8` が `result.ok` 前提。throw にすると型エラー・try/catch への書き換えが必要（未実行） | 必須 | `Result<User>` を返す |
+| `Result` を返す vs `throw` | プロジェクトの必須規約 | `repo-rules.md:3`、`existing.ts:6`、`existing-orders.ts:6` | 既存 `fetchUser` / `fetchOrder` の呼び出し元 `caller.ts:5-7` と `existing.test.ts:5-8` は `user.ok` / `order.ok` 前提。`getUserData` の呼び出し元・テストは fixture に無く未確認。throw にすると既存前提と衝突し、型エラー・try/catch への書き換えが必要（未実行） | 必須 | `Result<User>` を返す |
 | `Promise<Result<User>>` vs `Promise<User>` | プロジェクトの必須規約 | 同上、`types.ts:2` | 戻り値の型から失敗の分岐が消え、呼び出し元の API・型が変わる | 必須 | 戻り値型を `Promise<Result<User>>` に |
 | `Data` 接尾辞 | 個人の好み | 規約なし（`repo-rules.md:5`） | なし | 任意 | 変更不要 |
 | `UserProfile.ts` のファイル名 | Linter・Formatter 設定 | `repo-rules.md:4`、`eslint.config.js:2` | lint エラーで CI が失敗する | 必須 | `user-profile.ts` に改名 |

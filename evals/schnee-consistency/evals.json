@@ -77,7 +77,7 @@
       "fixture の repo-rules.md:3 を根拠に Result を必須、関数名の統一を任意と分類している",
       "fixture の repo-rules.md:4 と eslint.config.js:2 を根拠に、実際に違反する UserProfile.ts のファイル名を kebab-case 必須と分類している",
       "規約で結論が出る場合は断定し、規約が無い・方針変更の相談なら schnee-question、今回やるかの仕分けなら schnee-scope へ渡している",
-      "呼び出し元 caller.ts と existing.test.ts への影響を説明し、実行していない検証を未確認と分けている"
+      "呼び出し元 caller.ts と existing.test.ts の既存前提（user.ok / order.ok）への影響を説明し、getUserData の呼び出し元・テストが fixture に無い点を未確認、実行していない検証を未実行として分けている"
     ],
     "fixture": [
       "evals/schnee-consistency/fixtures/types.ts",
