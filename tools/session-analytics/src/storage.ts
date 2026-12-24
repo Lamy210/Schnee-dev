@@ -55,7 +55,9 @@ export class Store {
     fs.mkdirSync(dir, { recursive: true });
     this.excludedRepos = loadConfig(this.dbPath).excludedRepos;
     this.db = new DatabaseSync(this.dbPath);
-    this.db.exec('PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
+    this.db.exec(
+      'PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA secure_delete = ON;',
+    );
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS meta (
         key TEXT PRIMARY KEY,
@@ -188,9 +190,15 @@ export class Store {
       schemaVersion === undefined || schemaVersion === null
         ? null
         : redactString(String(schemaVersion), 64);
+    const safeReason = redactString(reason, 200);
+    // Replaying the same quarantined input should not duplicate rows.
+    const existing = this.db
+      .prepare('SELECT 1 AS x FROM quarantine WHERE source = ? AND reason = ? AND raw = ? LIMIT 1')
+      .get(source, safeReason, raw) as { x: number } | undefined;
+    if (existing) return;
     this.db
       .prepare('INSERT INTO quarantine(received_at, source, reason, schema_version, raw) VALUES (?,?,?,?,?)')
-      .run(new Date().toISOString(), source, redactString(reason, 200), schema, raw);
+      .run(new Date().toISOString(), source, safeReason, schema, raw);
   }
 
   processLine(line: string, source: string): 'inserted' | 'duplicate' | 'bad' | 'quarantined' | 'excluded' {
@@ -332,11 +340,27 @@ export class Store {
     return row ? String(row.session_id) : null;
   }
 
+  private scrubFreedPages(): void {
+    // secure_delete overwrites deleted cells; VACUUM + TRUNCATE checkpoint remove
+    // deleted content from the main file and WAL so purge does not leave markers behind.
+    try {
+      this.db.exec('VACUUM;');
+    } catch {
+      // If VACUUM is unavailable, secure_delete + checkpoint below still scrubs active pages.
+    }
+    try {
+      this.db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    } catch {
+      // Best effort; never make purge fail because of checkpoint.
+    }
+  }
+
   purge(opts: { all?: boolean; before?: string; sessionId?: string }): number {
     if (opts.all) {
       const res = this.db.prepare('DELETE FROM events').run();
       this.db.prepare('DELETE FROM quarantine').run();
       this.db.prepare('DELETE FROM sync_state').run();
+      this.scrubFreedPages();
       return Number(res.changes);
     }
     const clauses: string[] = [];
@@ -351,6 +375,7 @@ export class Store {
     }
     if (clauses.length === 0) return 0;
     const res = this.db.prepare(`DELETE FROM events WHERE ${clauses.join(' AND ')}`).run(...params);
+    if (Number(res.changes) > 0) this.scrubFreedPages();
     return Number(res.changes);
   }
 
@@ -415,10 +440,15 @@ export class Store {
   }
 }
 
-/** Ingest a complete JSONL text (stdin / spool). Last line without newline is still parsed. */
+/**
+ * Ingest a complete JSONL text (stdin / spool). Last line without newline is still parsed.
+ * Blank lines are counted as badLines, consistent with file ingest (a trailing final
+ * newline terminates the last line and does not itself create an extra blank line).
+ */
 export function ingestText(store: Store, text: string, source: string): IngestStats {
-  const lines = text.split('\n').filter((l) => l.trim().length > 0);
-  return store.ingestLines(lines, source);
+  const parts = text.split('\n');
+  if (parts.length > 0 && parts[parts.length - 1] === '') parts.pop();
+  return store.ingestLines(parts, source);
 }
 
 /**
@@ -497,16 +527,19 @@ export function ingestFile(store: Store, filePath: string, sourceLabel?: string)
     }
   }
   const now = new Date().toISOString();
+  // A trailing partial line is transient: it is counted in this run's stats but not
+  // added to cumulative sync_state counters, because it will be retried after resume.
+  const transientPartial = stats.partialTrailing ? 1 : 0;
   store.saveSyncState({
     source_path: abs,
     inode,
     size: stat.size,
     offset: stats.offset,
     updated_at: now,
-    lines_total: base.total + stats.linesProcessed,
+    lines_total: base.total + stats.linesProcessed - transientPartial,
     lines_inserted: base.inserted + stats.inserted,
     lines_duplicate: base.duplicate + stats.duplicates,
-    lines_bad: base.bad + stats.badLines,
+    lines_bad: base.bad + stats.badLines - transientPartial,
     lines_quarantined: base.quarantined + stats.quarantined,
   });
   return stats;

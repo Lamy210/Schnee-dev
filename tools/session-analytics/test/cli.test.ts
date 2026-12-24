@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import {
   CLI_BIN,
   FIXTURES,
@@ -129,10 +130,73 @@ test('CLI install/uninstall hooks on temp settings with --apply and backup', (t)
   assert.equal(Object.keys(final.hooks).length, 1);
 });
 
-test('wrapper script works and executable bits are set', () => {
+test('value flags reject missing/empty values without touching default settings or DB', (t) => {
+  const dir = makeTmpDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const fakeHome = path.join(dir, 'home');
+  const configDir = path.join(dir, 'claude');
+  fs.mkdirSync(path.join(fakeHome, '.claude'), { recursive: true });
+  fs.mkdirSync(configDir, { recursive: true });
+  const homeSettings = path.join(fakeHome, '.claude', 'settings.json');
+  const configSettings = path.join(configDir, 'settings.json');
+  const original = JSON.stringify({ hooks: {} }, null, 2) + '\n';
+  fs.writeFileSync(homeSettings, original, 'utf8');
+  fs.writeFileSync(configSettings, original, 'utf8');
+  const env = cleanEnv({ HOME: fakeHome, CLAUDE_CONFIG_DIR: configDir });
+
+  const badInvocations: string[][] = [
+    ['install-hooks', '--settings', '', '--apply'],
+    ['install-hooks', '--settings=', '--apply'],
+    ['install-hooks', '--settings'],
+    ['install-hooks', '--apply', '--settings', ''],
+    ['uninstall-hooks', '--settings', '', '--apply'],
+    ['uninstall-hooks', '--settings=', '--apply'],
+    ['ingest', FIXTURE_EVENTS, '--db', ''],
+    ['ingest', FIXTURE_EVENTS, '--db='],
+    ['ingest', FIXTURE_EVENTS, '--db'],
+    ['report', '--db', '', '--all'],
+    ['report', '--db=', '--all'],
+    ['report', '--all', '--format', ''],
+    ['report', '--all', '--format'],
+    ['report', '--session=', '--db', path.join(dir, 'x.sqlite')],
+    ['export', '--db', path.join(dir, 'missing.sqlite'), '--out', ''],
+    ['purge', '--before', '', '--all'],
+    ['purge', '--before', '--all'],
+  ];
+  for (const args of badInvocations) {
+    const r = runCli(args, { env });
+    assert.equal(r.status, 1, `expected exit 1 for: ${args.join(' ')} (stdout=${r.stdout})`);
+  }
+  // Neither default nor CLAUDE_CONFIG_DIR settings were modified/created.
+  assert.equal(fs.readFileSync(homeSettings, 'utf8'), original);
+  assert.equal(fs.readFileSync(configSettings, 'utf8'), original);
+  assert.equal(fs.existsSync(path.join(dir, 'x.sqlite')), false);
+  assert.equal(fs.existsSync(path.join(fakeHome, '.local')), false);
+});
+
+test('report --session without a value still targets the latest session', (t) => {
+  const { db } = withDb(t);
+  assert.equal(runCli(['ingest', FIXTURE_EVENTS, '--db', db]).status, 0);
+  const r = runCli(['report', '--session', '--db', db]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /セッション FICTIONAL-C/);
+});
+
+test('wrapper script actually executes CLI commands', (t) => {
+  const { dir, db } = withDb(t);
   const wrapper = path.join(TOOL_ROOT, '..', '..', 'scripts', 'session_analytics.sh');
   const st = fs.statSync(wrapper);
   assert.ok((st.mode & 0o111) !== 0);
   const cliSt = fs.statSync(CLI_BIN);
   assert.ok((cliSt.mode & 0o111) !== 0);
+  const env = cleanEnv();
+  const help = spawnSync(wrapper, ['help'], { encoding: 'utf8', env });
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /schnee session-analytics/);
+  const ingest = spawnSync(wrapper, ['ingest', FIXTURE_EVENTS, '--db', db], { encoding: 'utf8', env });
+  assert.equal(ingest.status, 0, ingest.stderr);
+  assert.match(ingest.stdout, /inserted=51/);
+  const report = spawnSync(wrapper, ['report', '--session', 'FICTIONAL-A', '--db', db], { encoding: 'utf8', env });
+  assert.equal(report.status, 0, report.stderr);
+  assert.match(report.stdout, /実測 elapsed/);
 });

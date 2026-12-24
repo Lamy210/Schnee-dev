@@ -126,6 +126,14 @@ test('skill Pre/Post/PostToolUseFailure mapping and test result classification',
   assert.equal(testPass?.confidence, 'estimated');
   assert.equal(testPass?.durationMs, 3000);
 
+  const readPre = mapHookPayload(readPayload('pre-read.json'), { now });
+  assert.deepEqual(readPre.map((e) => e.type), ['tool.start']);
+  assert.equal(readPre[0].tool, 'Read');
+  assert.equal(readPre[0].result, 'started');
+  assert.equal(readPre[0].evidenceRef, 'toolu_fictional_read_1');
+  assert.equal(JSON.stringify(readPre).includes('secret-file.txt'), false);
+  assert.equal(JSON.stringify(readPre).includes('file_path'), false);
+
   const read = mapHookPayload(readPayload('post-read.json'), { now });
   assert.deepEqual(read.map((e) => e.type), ['tool.end']);
   assert.equal(JSON.stringify(read).includes('FILE CONTENT'), false);

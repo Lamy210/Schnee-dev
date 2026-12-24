@@ -42,10 +42,11 @@ session_analytics.sh export [--db <path>] [--out <file>]
 ```
 
 - 終了コード: `0` 成功 / `1` エラー（不正引数、ファイル不在、設定 JSON 不正、対象セッションなし 等）。
+- 値が必要なフラグ（`--db`, `--settings`, `--format`, `--before`, `--session`, `--out`）は空文字・値なしを exit 1 で拒否し、既定 DB や既定 settings へフォールバックしない。唯一の例外は `report --session`（値なし = 最新セッション）。
 - `report` は `--session` / `--all` を省略すると最新セッションを対象にする。`--session` に値を付けない場合も最新。
 - `--db` / 環境変数 `SCHNEE_ANALYTICS_DB` で DB を上書き。既定は `$HOME/.local/share/schnee-dev/session-analytics/events.sqlite`。spool（`incoming.jsonl`）・`config.json`・`errors.log` は DB と同じディレクトリ。
-- `ingest` は eventId で冪等（重複は無視して件数表示）。壊れた JSON 行はスキップして件数表示、未知 `schemaVersion` は隔離。ファイル取り込みは offset を `sync_state` に記録し、末尾の途中行は offset を進めず次回に回す。
-- `purge` は `--before` / `--session` / `--all` のいずれかが必須。`--all` は events・quarantine・sync_state を全削除する。
+- `ingest` は eventId で冪等（重複は無視して件数表示）。壊れた JSON 行・空行はスキップして件数表示、未知 `schemaVersion` は隔離（同じ入力の再取り込みで隔離行は重複しない）。ファイル取り込みは offset を `sync_state` に記録し、末尾の途中行は offset を進めず次回に回す（途中行は累計カウンタに加算しない）。
+- `purge` は `--before` / `--session` / `--all` のいずれかが必須。`--all` は events・quarantine・sync_state を全削除する。削除時は `secure_delete` + `VACUUM` + WAL truncate checkpoint で WAL・メインファイルから内容をスクラブする。
 
 ## Claude Code hooks の導入
 
@@ -60,8 +61,8 @@ session_analytics.sh export [--db <path>] [--out <file>]
 ./scripts/session_analytics.sh uninstall-hooks --apply
 ```
 
-- settings の解決順: `--settings` → `$CLAUDE_CONFIG_DIR/settings.json` → `~/.claude/settings.json`。
-- `--apply` は既存ファイルを `settings.json.bak-<UTC時刻>` にコピーしてから一時ファイル経由で書き換える。既存のトップレベルキー・既存 hooks は保持し、`--tag schnee-session-analytics` を持つこのツールの handler だけを追加する。再実行は冪等（変更なし）。`uninstall-hooks --apply` も自分の handler だけを除き、空になった group / event / `hooks` キーだけを片付ける。
+- settings の解決順: `--settings` → `$CLAUDE_CONFIG_DIR/settings.json` → `~/.claude/settings.json`。`--settings` の空値・値なしは exit 1。
+- `--apply` は既存ファイルを `settings.json.bak-<UTC時刻>` にコピーしてから一時ファイル経由で書き換える。既存のトップレベルキー・既存 hooks・既存のファイルパーミッションを保持し、新規作成する settings ファイルは `0600`。このツールの handler は正確なタグ token `schnee-session-analytics` または正規のレコーダーパス完全一致で判定する（無関係な `hook-recorder.ts` は触らない）。再実行は冪等（変更なし）。`uninstall-hooks --apply` は自分の handler だけを除き、空になった group / event / `hooks` キーだけを片付ける。settings が無い、または自分の handler が無い場合は何も書かず「変更なし」で終了する。
 - レコーダー `bin/hook-recorder.ts` は stdin の hook JSON を契約 v1 イベントに変換し、`incoming.jsonl` 追記 → SQLite 挿入を行う。常に exit 0、stdout/stderr なし。失敗時は `errors.log` に伏字済みの短い行を残して退避する（SQLite 失敗時も JSONL spool が残る）。
 - 導入する公式 hook イベント: `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop`, `StopFailure`, `Interrupt`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `SubagentStop`, `TaskCompleted`（公式 hooks reference で確認、2026-12-24 取得）。
 
@@ -75,17 +76,18 @@ session_analytics.sh export [--db <path>] [--out <file>]
   { "disabled": false, "excludedRepos": ["secret-repo", "/abs/path/to/repo"] }
   ```
   無効時はレコーダーが何も書かず、CLI `ingest` もスキップする。`excludedRepos` はリポジトリ名（cwd の basename）または絶対パス prefix に一致するリポジトリを記録しない。
-- 既定 DB・エクスポート JSONL は同じメタデータを含む。共有端末ではデータディレクトリの権限を利用者側で確認する。
+- 既定 DB・エクスポート JSONL は同じメタデータを含む。共有端末ではデータディレクトリの権限を利用者側で確認する。`purge` は削除内容を WAL・メインファイルからスクラブする（ベストエフォート）。
 
 ## 分析の見方（要点）
 
-- `elapsed` = 観測区間（turn / agent / tool / skill / test / hook-failure）の **UNION**。並列サブエージェントや重複ツールは二重計上しない。
-- `agent busy` = エージェントごとの区間 UNION（合計は並列を各エージェントで計上、elapsed とは別物）。ツール実行時間も UNION で別集計。
+- `elapsed` = 観測区間（turn / agent / tool / skill / test / hook-failure）の **UNION**。並列サブエージェントや重複ツールは二重計上しない。データ期間は `durationMs` から導出した区間の端点も含むため、elapsed は壁時計幅を超えない（超えた場合は警告）。
+- ターン対応付け: `turn.start` を出すプロデューサーは `turn.start`→`turn.end` を厳密対応（`turnId` 不一致を位置で補わない）。`user.prompt` フォールバックは `turn.start` を出さないプロデューサーだけ。対応のない `turn.end` は未完了スパンとして記録する。
+- `agent busy` = エージェントごとの区間 UNION（合計は並列を各エージェントで計上、elapsed とは別物）。ツール実行時間も UNION で別集計。重複の内訳は turn の包含を除いた「ツール実行の重複」と「サブエージェント並列の重複」を分けて表示する。
 - カテゴリは investigation / implementation / review / test / wait / hook-failure / other。重複区間は優先度順に一度だけ配分し、合計 = elapsed UNION。
-- 未観測区間・終了イベント欠落後の時間は「不明」として列挙し、0 にしない。`session.end` やターン終了が無い場合は未完了スパンとして明示する。
+- 未観測区間・終了イベント欠落後の時間は「不明」として列挙し、0 にしない。`session.end` やターン終了が無い場合は未完了スパンとして明示する。`--all` の複数セッション横断タイムラインは省略し、個別 `--session` で表示する。
 - 見積もり（`estimate.set`）・推定原因・反実仮想・次回の実験は「推定」と明記。反実仮想は観測区間を除いた UNION の単純計算で、因果効果の実測ではない。
 - tokens / costUsd はイベントに含まれる場合だけ集計し、無ければ「不明」。
-- 週別・タスク別比較は2週以上または2タスク以上あるときだけ表示し、難易度の異なるタスクの優劣は順位付けしない。
+- 週別・タスク別比較は2週以上または2タスク以上あるときだけ表示し、難易度の異なるタスクの優劣は順位付けしない。見積もりのないセッションを含む集計は「一部不明／不明」と表示する。
 - スキル提案（`proposal.shown`）は発動（`skill.invoke`）に数えない。
 
 詳細な契約・式・制約は `docs/session-analytics.md` を参照。
@@ -98,7 +100,7 @@ node --test tools/session-analytics/test/*.test.ts
 cd tools/session-analytics && npm test
 ```
 
-カバー範囲: 区間 UNION（重複・並列）、不明を 0 にしないこと、重複排除・冪等性、壊れた行の耐性、未知 schemaVersion の隔離、伏字（保存・エクスポート・SQLite に秘密文字列が残らないこと）、install/uninstall の dry-run / apply / 冪等性 / バックアップ / 既存 hooks 保持、架空 hook payload でのレコーダー（失敗時 exit 0・spool・errors.log・無効化・除外）、レポートの必須セクション、CLI 終了コード、期待レポートとの一致。
+カバー範囲: 区間 UNION（重複・並列）、不明を 0 にしないこと、ターン対応付け（stale prompt・turnId 不一致・重複 Stop）、導出区間を含むデータ期間、重複排除・冪等性、壊れた行・空行の耐性、未知 schemaVersion の隔離と重複防止、伏字（保存・エクスポート・SQLite の main/WAL/SHM に秘密文字列が残らないこと）、purge の WAL/DB スクラブ、install/uninstall の dry-run / apply / 冪等性 / バックアップ / パーミッション保持 / 既存 hooks 保持 / 混在 group、値フラグの空・欠落拒否、架空 hook payload でのレコーダー（失敗時 exit 0・spool・errors.log・無効化・除外）、レポートの必須セクション、CLI 終了コード、ラッパー実行、期待レポートとの一致。
 
 fixture はすべて架空: `fixtures/fictional-events.jsonl`（並列サブエージェント、8分の未観測区間、`session.end` が無い `FICTIONAL-B`、別週の `FICTIONAL-C`）と `fixtures/hook-payloads/*.json`。期待レポートは `fixtures/expected-report.md`（FICTIONAL-A）、`expected-report-missing-end.md`（FICTIONAL-B）、`expected-report-all.md`（--all、週別・タスク別比較あり）。実在の会話ログ・個人情報は含まない。
 
@@ -113,6 +115,8 @@ fixture はすべて架空: `fixtures/fictional-events.jsonl`（並列サブエ�
 - `cliVersion` は hook から取れないため環境変数 `SCHNEE_ANALYTICS_CLI_VERSION` が無ければ `unknown`。`async: true` 等の新しい hook 設定フィールドは古い Claude Code で無視・拒否される可能性がある。
 - SQLite 書き込み失敗時は JSONL spool に退避するが自動再取り込みはしない（`ingest <data-dir>/incoming.jsonl` で復旧）。
 - カテゴリ分類は機械的で、`Bash` の通常実行は `other`、モデルの思考時間は turn 区間の `other` に含まれる。反実仮想・原因仮説・実験は推定であり因果を実測したものではない。
+- `purge` のスクラブ（`secure_delete` + `VACUUM` + WAL truncate）はベストエフォート。バックアップ・OS スナップショット・外部コピーに残った過去データは消さない。
+- スキル提案の表示・却下、実ホストの hook 発火、tokens/cost の実値は引き続き未検証（上記）。
 
 ## 変更ファイル
 

@@ -175,6 +175,78 @@ test('fixture FICTIONAL-A metrics: union elapsed, categories, parallel dedupe, p
   assert.equal(r.tokens.available, false);
   assert.equal(r.tokens.total, null);
   assert.equal(r.cost.totalUsd, null);
+  // overlap metrics exclude turn containment
+  assert.equal(r.overlap.executionOverlapMs, 420000);
+  assert.equal(r.overlap.parallelAgentOverlapMs, 360000);
+  assert.ok(r.wentWell.some((w) => w.includes('ツール実行の重複')));
+  assert.ok(r.wentWell.some((w) => w.includes('サブエージェント並列の重複')));
+  assert.equal(r.wentWell.some((w) => w.includes('47分40秒')), false);
+});
+
+test('stale user.prompt never invents a turn interval; unmatched turn.end becomes unclosed span', () => {
+  const baseTs = '2030-02-02T00:00:00.000Z';
+  const t = (min: number, sec = 0) =>
+    new Date(new Date(baseTs).getTime() + min * 60000 + sec * 1000).toISOString();
+  const events: SessionEvent[] = [
+    ev({ eventId: 'p1', ts: t(0), sessionId: 'S', type: 'user.prompt', turnId: 't1' }),
+    ev({ eventId: 's1', ts: t(0), sessionId: 'S', type: 'turn.start', turnId: 't1' }),
+    ev({ eventId: 'e1', ts: t(1), sessionId: 'S', type: 'turn.end', turnId: 't1', result: 'completed' }),
+    ev({ eventId: 'p2', ts: t(10), sessionId: 'S', type: 'user.prompt', turnId: 't2' }),
+    ev({ eventId: 's2', ts: t(10), sessionId: 'S', type: 'turn.start', turnId: 't2' }),
+    ev({ eventId: 'e2', ts: t(11), sessionId: 'S', type: 'turn.end', turnId: 't2', result: 'completed' }),
+    // Stray/duplicate Stop at 00:20 with no matching turn.start.
+    ev({ eventId: 'e3', ts: t(20), sessionId: 'S', type: 'turn.end', turnId: 't1', result: 'completed' }),
+    ev({ eventId: 'se', ts: t(20), sessionId: 'S', type: 'session.end' }),
+  ];
+  const r = buildReport(events, { scope: 'session', sessionId: 'S' });
+  assert.equal(r.elapsed.unionMs, 120000); // 2 minutes, NOT 20 minutes
+  assert.equal(r.elapsed.wallSpanMs, 1200000); // 20 minutes
+  assert.equal(r.elapsed.gapMs, 1080000); // 18 minutes outside elapsed
+  assert.equal(r.unobserved.userWaitGapsMs, 540000); // 9m turn end -> next prompt (derived wait)
+  assert.equal(r.unobserved.unknownGapsMs, 540000); // 9m tail after stray turn.end (unknown)
+  const stray = r.unobserved.unclosedSpans.filter((u) => u.kind === 'turn.end-without-start');
+  assert.equal(stray.length, 1);
+  assert.equal(stray[0].startEventId, 'e3');
+  assert.equal(r.unobserved.gaps.some((g) => g.ms === 540000), true); // 9m between turns or tail
+  assert.equal(r.categories.reduce((a, c) => a + c.ms, 0), r.elapsed.unionMs);
+});
+
+test('turnId mismatch is never paired by position; fallback works only without turn.start', () => {
+  const events: SessionEvent[] = [
+    ev({ eventId: 's1', ts: '2030-02-03T00:00:00.000Z', sessionId: 'S', type: 'turn.start', turnId: 't1' }),
+    ev({ eventId: 'e2', ts: '2030-02-03T00:05:00.000Z', sessionId: 'S', type: 'turn.end', turnId: 't2' }),
+  ];
+  const r = buildReport(events, { scope: 'session', sessionId: 'S' });
+  assert.equal(r.elapsed.unionMs, 0);
+  assert.ok(r.unobserved.unclosedSpans.some((u) => u.kind === 'turn.end-without-start' && u.startEventId === 'e2'));
+  assert.ok(r.unobserved.unclosedSpans.some((u) => u.kind === 'turn.start' && u.startEventId === 's1'));
+
+  // Producer that never emits turn.start: user.prompt fallback still works and is consumed.
+  const events2: SessionEvent[] = [
+    ev({ eventId: 'p1', ts: '2030-02-03T00:00:00.000Z', sessionId: 'P', type: 'user.prompt', turnId: 'a' }),
+    ev({ eventId: 'e1', ts: '2030-02-03T00:01:00.000Z', sessionId: 'P', type: 'turn.end', turnId: 'a' }),
+    ev({ eventId: 'e2', ts: '2030-02-03T00:02:00.000Z', sessionId: 'P', type: 'turn.end', turnId: 'a' }),
+  ];
+  const r2 = buildReport(events2, { scope: 'session', sessionId: 'P' });
+  assert.equal(r2.elapsed.unionMs, 60000);
+  assert.equal(r2.unobserved.unclosedSpans.filter((u) => u.kind === 'turn.end-without-start').length, 1);
+});
+
+test('duration-derived interval extends data-period domain and keeps elapsed <= wallSpan', () => {
+  const sameTs = '2030-02-04T12:00:00.000Z';
+  const events: SessionEvent[] = [
+    ev({ eventId: 'a', ts: sameTs, sessionId: 'D', type: 'session.start' }),
+    ev({ eventId: 'b', ts: sameTs, sessionId: 'D', type: 'tool.end', tool: 'Bash', evidenceRef: 'toolu_derived', durationMs: 60000 }),
+    ev({ eventId: 'c', ts: sameTs, sessionId: 'D', type: 'session.end' }),
+  ];
+  const r = buildReport(events, { scope: 'session', sessionId: 'D' });
+  assert.equal(r.elapsed.unionMs, 60000);
+  assert.equal(r.elapsed.wallSpanMs, 60000);
+  assert.equal(r.elapsed.gapMs, 0);
+  assert.equal(r.unobserved.gaps.length, 0);
+  assert.equal(r.dataPeriod.firstTs, '2030-02-04T11:59:00.000Z');
+  assert.equal(r.dataPeriod.lastTs, sameTs);
+  assert.equal(r.elapsed.spanWarning, undefined);
 });
 
 test('report markdown contains all required sections; JSON round-trips', () => {
@@ -203,8 +275,22 @@ test('report markdown contains all required sections; JSON round-trips', () => {
   assert.equal(rAll.comparisons.weeks.length, 2);
   assert.deepEqual(rAll.comparisons.weeks.map((w) => w.week), ['2030-W02', '2030-W03']);
   assert.deepEqual(rAll.comparisons.tasks.map((t) => t.taskId), ['task-fictional-a', 'task-fictional-b', 'task-fictional-c']);
+  // Aggregate estimate totals are partial/unknown when a constituent session lacks an estimate.
+  const w02 = rAll.comparisons.weeks.find((w) => w.week === '2030-W02');
+  const w03 = rAll.comparisons.weeks.find((w) => w.week === '2030-W03');
+  assert.equal(w02?.estimateMs, null);
+  assert.equal(w02?.estimatePartial, true);
+  assert.equal(w02?.estimateKnownMs, 1800000);
+  assert.equal(w02?.missingEstimateSessions, 1);
+  assert.equal(w03?.estimateMs, 600000);
+  assert.equal(w03?.estimatePartial, false);
+  const taskB = rAll.comparisons.tasks.find((t) => t.taskId === 'task-fictional-b');
+  assert.equal(taskB?.estimateMs, null);
+  assert.equal(taskB?.estimatePartial, false);
   assert.match(rAll.comparisons.note, /優劣を順位付けしない/);
   assert.match(md, /難易度は異なるため、時間の長短で優劣を順位付けしない/);
+  assert.match(md, /一部不明（既知分 30分）/);
+  assert.match(md, /全セッション横断では省略/);
   // tokens/cost unknown in --all too
   assert.match(md, /tokens: 不明/);
   assert.match(md, /コスト: 不明/);
@@ -228,6 +314,9 @@ test('expected report fixture matches generated markdown exactly (fictional data
     const expected = fs.readFileSync(path.join(path.dirname(FIXTURE_EVENTS), file), 'utf8');
     assert.equal(md, expected, `report differs from ${file}`);
     assert.equal(expected.includes('FICTIONAL'), true);
-    assert.equal(expected.includes('claude-code'), false); // no real host data or version assumed
+    // Real host paths / raw prompts / secrets must never appear in expected reports.
+    for (const forbidden of ['/Users/', '/home/', 'FICTIONSECRET', 'hunter2', 'FILE CONTENT', 'FICTIONAL PROMPT']) {
+      assert.equal(expected.includes(forbidden), false, `${file} leaked ${forbidden}`);
+    }
   }
 });

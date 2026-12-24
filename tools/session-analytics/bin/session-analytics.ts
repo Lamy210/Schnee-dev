@@ -60,7 +60,7 @@ const VALUE_FLAGS = new Set([
   'out',
 ]);
 
-function parseArgs(argv: string[]): ParsedArgs {
+function parseArgs(argv: string[], command: string): ParsedArgs {
   const positional: string[] = [];
   const flags = new Map<string, string | true>();
   for (let i = 0; i < argv.length; i++) {
@@ -72,18 +72,35 @@ function parseArgs(argv: string[]): ParsedArgs {
     if (a.startsWith('--')) {
       const eq = a.indexOf('=');
       if (eq > 2) {
-        flags.set(a.slice(2, eq), a.slice(eq + 1));
+        const name = a.slice(2, eq);
+        const val = a.slice(eq + 1);
+        if (VALUE_FLAGS.has(name)) {
+          if (val.trim() === '') {
+            throw new Error(`--${name} には空でない値が必要です`);
+          }
+          flags.set(name, val);
+        } else {
+          flags.set(name, val);
+        }
         continue;
       }
       const name = a.slice(2);
       if (VALUE_FLAGS.has(name)) {
         const next = argv[i + 1];
-        if (next !== undefined && !next.startsWith('--')) {
-          flags.set(name, next);
-          i += 1;
-        } else {
-          flags.set(name, true);
+        const hasValue = next !== undefined && !next.startsWith('--');
+        if (!hasValue) {
+          // Only the documented `report --session` (no value = latest) exception is allowed.
+          if (name === 'session' && command === 'report') {
+            flags.set(name, true);
+            continue;
+          }
+          throw new Error(`--${name} には値が必要です`);
         }
+        if (next.trim() === '') {
+          throw new Error(`--${name} には空でない値が必要です`);
+        }
+        flags.set(name, next);
+        i += 1;
       } else {
         flags.set(name, true);
       }
@@ -305,12 +322,22 @@ function cmdInstallHooks(p: ParsedArgs): number {
 function cmdUninstallHooks(p: ParsedArgs): number {
   const settingsPath = resolveSettingsPath(getStr(p, 'settings'));
   const apply = p.flags.has('apply');
+  if (!fs.existsSync(settingsPath)) {
+    process.stdout.write(`settings: ${path.resolve(settingsPath)}\n`);
+    process.stdout.write('uninstall-hooks: 変更なし（設定ファイルがありません。このツールの hooks は未導入）\n');
+    return 0;
+  }
   const { raw, settings } = loadSettingsForEdit(settingsPath);
   let result;
   try {
     result = uninstallHooksFromSettings(settings);
   } catch (err) {
     die(`uninstall-hooks: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (result.removedHandlers === 0) {
+    process.stdout.write(`settings: ${path.resolve(settingsPath)}\n`);
+    process.stdout.write('uninstall-hooks: 変更なし（このツールの hooks は未導入）\n');
+    return 0;
   }
   const semanticallySame = raw !== null && JSON.stringify(settings) === JSON.stringify(result.next);
   if (semanticallySame) {
@@ -392,7 +419,7 @@ function main(argv: string[]): number {
   }
   const command = argv[0];
   if (command === 'help' || command === '--help' || command === '-h') return cmdHelp();
-  const p = parseArgs(argv.slice(1));
+  const p = parseArgs(argv.slice(1), command);
   if (p.flags.has('help')) return cmdHelp();
   switch (command) {
     case 'ingest':

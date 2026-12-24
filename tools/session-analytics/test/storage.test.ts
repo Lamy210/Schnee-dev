@@ -84,10 +84,16 @@ test('unknown schemaVersion is quarantined, not crashed or inserted', (t) => {
   const rows = store.quarantineRows();
   assert.ok(rows.some((r) => r.reason === 'unsupported_schema_version:99' && r.schema_version === '99'));
   assert.ok(rows.some((r) => r.reason.startsWith('invalid_event')));
-  // Quarantined raw is redacted too.
+  // Quarantined raw is redacted too and does not keep arbitrary prompt content.
   const rawRows = store.db.prepare('SELECT raw FROM quarantine').all() as Array<{ raw: string }>;
   const allRaw = rawRows.map((r) => r.raw).join('\n');
   assert.equal(allRaw.includes('FUTURESECRET'), false);
+  assert.equal(allRaw.includes('FUTURE PROMPT'), false);
+  assert.equal(allRaw.includes('"prompt"'), false);
+  // Replaying the same quarantined lines does not duplicate quarantine rows.
+  const replay = ingestText(store, [future, invalid].join('\n'), 'stdin');
+  assert.equal(replay.quarantined, 2);
+  assert.equal(store.counts().quarantine, 2);
   store.close();
 });
 
@@ -120,6 +126,9 @@ test('file ingest records offset/sync state, tolerates partial trailing line, an
   assert.ok(sync);
   assert.equal(sync?.offset, first.offset);
   assert.equal(sync?.lines_inserted, 2);
+  // Transient partial line is not added to cumulative persisted counters.
+  assert.equal(sync?.lines_total, 2);
+  assert.equal(sync?.lines_bad, 0);
   assert.ok((sync?.size ?? 0) > first.offset);
 
   // Complete the partial line + append a new one; offset resumes at the partial line.
@@ -130,6 +139,10 @@ test('file ingest records offset/sync state, tolerates partial trailing line, an
   assert.equal(second.partialTrailing, false);
   assert.equal(second.offset, fs.statSync(file).size);
   assert.equal(store.counts().events, 4);
+  const sync2 = store.getSyncState(path.resolve(file));
+  assert.equal(sync2?.lines_total, 4);
+  assert.equal(sync2?.lines_inserted, 4);
+  assert.equal(sync2?.lines_bad, 0);
 
   // No growth → nothing re-processed.
   const third = ingestFile(store, file);
@@ -170,8 +183,15 @@ test('redaction: secret-like strings never reach sqlite or export', (t) => {
   const stats = ingestText(store, line, 'stdin');
   assert.equal(stats.inserted, 1);
   const exported = exportJsonlText(store);
-  const rawDb = fs.readFileSync(db).toString('latin1');
+  // Query stored rows directly while open to assert redaction (not just export).
+  const row = store.db.prepare('SELECT * FROM events WHERE event_id = ?').get('sec-1') as Record<string, unknown>;
+  assert.match(String(row.result), /\[REDACTED/);
+  assert.match(String(row.error_class), /\[REDACTED/);
+  assert.match(String(row.evidence_ref), /\[REDACTED/);
+  // Close first so WAL is flushed/checkpointed; inspect main DB and any WAL/SHM files.
   store.close();
+  const dbFiles = [db, `${db}-wal`, `${db}-shm`].filter((f) => fs.existsSync(f));
+  const rawBytes = dbFiles.map((f) => fs.readFileSync(f).toString('latin1')).join('\n');
   for (const secret of [
     'SUPERSECRET',
     'topsecret-fictional',
@@ -180,9 +200,77 @@ test('redaction: secret-like strings never reach sqlite or export', (t) => {
     'RAW FILE CONTENT',
   ]) {
     assert.equal(exported.includes(secret), false, `export leaked ${secret}`);
-    assert.equal(rawDb.includes(secret), false, `sqlite leaked ${secret}`);
+    assert.equal(rawBytes.includes(secret), false, `sqlite files leaked ${secret}`);
+    assert.equal(JSON.stringify(row).includes(secret), false, `stored row leaked ${secret}`);
   }
   assert.match(exported, /\[REDACTED/);
+});
+
+test('blank lines are counted as badLines in both text/stdin and file ingest', (t) => {
+  const { dir, db } = setup(t);
+  const mk = (id: string) =>
+    JSON.stringify({
+      schemaVersion: 1,
+      eventId: id,
+      ts: '2030-01-01T00:00:00.000Z',
+      sessionId: 's1',
+      cli: 'claude-code',
+      cliVersion: '0.0.0-fictional',
+      type: 'session.start',
+      confidence: 'measured',
+    });
+  const text = `${mk('a')}\n\n${mk('b')}\n   \n`;
+  const store = new Store(db);
+  const stats = ingestText(store, text, 'stdin');
+  assert.equal(stats.inserted, 2);
+  assert.equal(stats.badLines, 2); // one empty line + one whitespace-only line
+  assert.equal(stats.linesProcessed, 4);
+  store.close();
+
+  const db2 = path.join(dir, 'file.sqlite');
+  const file = path.join(dir, 'blank.jsonl');
+  fs.writeFileSync(file, text, 'utf8');
+  const store2 = new Store(db2);
+  const stats2 = ingestFile(store2, file);
+  assert.equal(stats2.inserted, 2);
+  assert.equal(stats2.badLines, 2);
+  assert.equal(stats2.linesProcessed, 4);
+  store2.close();
+});
+
+test('purge removes deleted content from WAL and main DB (secure_delete + checkpoint/VACUUM)', (t) => {
+  const { db } = setup(t);
+  const mk = (id: string, sessionId: string, marker: string) =>
+    JSON.stringify({
+      schemaVersion: 1,
+      eventId: id,
+      ts: '2030-01-01T00:00:00.000Z',
+      sessionId,
+      cli: 'claude-code',
+      cliVersion: '0.0.0-fictional',
+      type: 'session.start',
+      result: marker,
+      confidence: 'measured',
+    });
+  const markerKeep = 'PURGE_KEEP_MARKER_XYZ';
+  const markerGone = 'PURGE_DELETE_MARKER_ABC';
+  const store = new Store(db);
+  ingestText(store, `${mk('k', 'keep', markerKeep)}\n${mk('d', 'gone', markerGone)}\n`, 'stdin');
+  const filesText = () =>
+    [db, `${db}-wal`, `${db}-shm`]
+      .filter((f) => fs.existsSync(f))
+      .map((f) => fs.readFileSync(f).toString('latin1'))
+      .join('\n');
+  assert.ok(filesText().includes(markerGone)); // present before purge
+  const deleted = store.purge({ sessionId: 'gone' });
+  assert.equal(deleted, 1);
+  assert.equal(filesText().includes(markerGone), false, 'marker still present right after purge');
+  assert.ok(filesText().includes(markerKeep));
+  store.close();
+  assert.equal(filesText().includes(markerGone), false, 'marker present after close');
+  const store2 = new Store(db);
+  assert.equal(store2.counts().events, 1);
+  store2.close();
 });
 
 test('purge by before/session/all and export JSONL round-trip', (t) => {

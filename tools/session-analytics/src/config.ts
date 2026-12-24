@@ -19,7 +19,10 @@ export function defaultDbPath(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 export function resolveDbPath(explicit?: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (explicit && explicit.trim()) return path.resolve(explicit);
+  if (explicit !== undefined) {
+    if (!explicit.trim()) throw new Error('DB path must be a non-empty string');
+    return path.resolve(explicit);
+  }
   if (env.SCHNEE_ANALYTICS_DB && env.SCHNEE_ANALYTICS_DB.trim()) {
     return path.resolve(env.SCHNEE_ANALYTICS_DB);
   }

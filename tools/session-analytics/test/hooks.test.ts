@@ -5,7 +5,9 @@ import path from 'node:path';
 import {
   HOOK_TAG,
   INSTALLED_EVENTS,
+  buildHandler,
   installHooksIntoSettings,
+  isOwnHandler,
   resolveSettingsPath,
   uninstallHooksFromSettings,
 } from '../src/hooks.ts';
@@ -190,7 +192,7 @@ test('invalid or non-object settings JSON fails with exit 1 and leaves the file 
   assert.equal(fs.readFileSync(settings, 'utf8'), '[]');
 });
 
-test('install-hooks creates a new settings file on --apply (no backup needed)', (t) => {
+test('install-hooks creates a new settings file on --apply (no backup needed, mode 0600)', (t) => {
   const dir = makeTmpDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const settings = path.join(dir, 'nested', 'settings.json');
@@ -198,6 +200,104 @@ test('install-hooks creates a new settings file on --apply (no backup needed)', 
   assert.equal(res.status, 0, res.stderr);
   assert.equal(fs.existsSync(settings), true);
   assert.equal(backups(settings).length, 0);
+  assert.equal(fs.statSync(settings).mode & 0o777, 0o600);
   const parsed = JSON.parse(fs.readFileSync(settings, 'utf8'));
   assert.equal(Object.keys(parsed.hooks).length, INSTALLED_EVENTS.length);
+});
+
+test('install/uninstall preserves existing settings file permissions (and backups)', (t) => {
+  const { settings, original } = setupSettings(t);
+  fs.chmodSync(settings, 0o600);
+  const applied = runCli(['install-hooks', '--settings', settings, '--apply']);
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.equal(fs.statSync(settings).mode & 0o777, 0o600);
+  const baks = backups(settings);
+  assert.equal(baks.length, 1);
+  assert.equal(fs.statSync(path.join(path.dirname(settings), baks[0])).mode & 0o777, 0o600);
+  const un = runCli(['uninstall-hooks', '--settings', settings, '--apply']);
+  assert.equal(un.status, 0, un.stderr);
+  assert.equal(fs.statSync(settings).mode & 0o777, 0o600);
+  assert.equal(fs.readFileSync(settings, 'utf8'), original);
+});
+
+test('uninstall-hooks --apply is a no-op when settings file is missing or nothing of ours is installed', (t) => {
+  const dir = makeTmpDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  // Missing file: must not create anything.
+  const missing = path.join(dir, 'missing-settings.json');
+  const r1 = runCli(['uninstall-hooks', '--settings', missing, '--apply']);
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.match(r1.stdout, /変更なし/);
+  assert.equal(fs.existsSync(missing), false);
+
+  // Unrelated empty hooks object: must not be mutated or rewritten.
+  const unrelated = path.join(dir, 'unrelated.json');
+  const originalUnrelated = JSON.stringify({ hooks: {} }, null, 2) + '\n';
+  fs.writeFileSync(unrelated, originalUnrelated, 'utf8');
+  const r2 = runCli(['uninstall-hooks', '--settings', unrelated, '--apply']);
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /変更なし/);
+  assert.equal(fs.readFileSync(unrelated, 'utf8'), originalUnrelated);
+  assert.equal(backups(unrelated).length, 0);
+  const lib = uninstallHooksFromSettings({ hooks: {} });
+  assert.equal(lib.removedHandlers, 0);
+  assert.deepEqual(lib.next, { hooks: {} });
+
+  // Existing unrelated hooks: untouched, no backup, no write.
+  const other = path.join(dir, 'other.json');
+  const otherOriginal = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo x' }] }] } }, null, 2) + '\n';
+  fs.writeFileSync(other, otherOriginal, 'utf8');
+  const r3 = runCli(['uninstall-hooks', '--settings', other, '--apply']);
+  assert.equal(r3.status, 0, r3.stderr);
+  assert.match(r3.stdout, /変更なし/);
+  assert.equal(fs.readFileSync(other, 'utf8'), otherOriginal);
+  assert.equal(backups(other).length, 0);
+});
+
+test('own-handler detection uses exact tag or canonical recorder path; unrelated hook-recorder.ts is preserved', () => {
+  const own = buildHandler();
+  assert.equal(isOwnHandler(own), true);
+  assert.equal(isOwnHandler({ type: 'command', command: 'node /tmp/unrelated/hook-recorder.ts --other' }), false);
+  assert.equal(isOwnHandler({ type: 'command', command: 'echo hook-recorder.ts' }), false);
+  assert.equal(isOwnHandler({ type: 'command', command: 'echo not-schnee-session-analytics-extra' }), false);
+  assert.equal(
+    isOwnHandler({ type: 'command', command: 'echo schnee-session-analytics' }),
+    true,
+  );
+  const unrelated = { type: 'command', command: 'node /tmp/unrelated/hook-recorder.ts --other' };
+  const settings = {
+    hooks: {
+      Stop: [{ hooks: [unrelated, own] }],
+      PreToolUse: [{ matcher: 'Bash', hooks: [unrelated] }],
+    },
+  };
+  const res = uninstallHooksFromSettings(settings);
+  assert.equal(res.removedHandlers, 1);
+  assert.deepEqual(res.changedEvents, ['Stop']);
+  assert.deepEqual(res.next.hooks, {
+    Stop: [{ hooks: [unrelated] }],
+    PreToolUse: [{ matcher: 'Bash', hooks: [unrelated] }],
+  });
+});
+
+test('uninstall removes only our handler from a mixed matcher group (keeps unrelated co-located handler)', () => {
+  const own = buildHandler();
+  const unrelated = { type: 'command', command: 'echo unrelated-colocated' };
+  const settings = {
+    hooks: {
+      PreToolUse: [
+        { matcher: 'Bash', hooks: [unrelated, own] },
+        { matcher: '*', hooks: [own] },
+        { matcher: 'Read', hooks: [unrelated] },
+      ],
+    },
+  };
+  const res = uninstallHooksFromSettings(settings);
+  assert.equal(res.removedHandlers, 2);
+  const groups = res.next.hooks as Record<string, unknown[]>;
+  assert.deepEqual(groups.PreToolUse, [
+    { matcher: 'Bash', hooks: [unrelated] },
+    { matcher: 'Read', hooks: [unrelated] },
+  ]);
 });

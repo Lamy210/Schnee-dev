@@ -291,6 +291,7 @@ export interface ReportModel {
     gapMs: number;
     confidence: 'measured';
     note: string;
+    spanWarning?: string;
   };
   estimate: {
     available: boolean;
@@ -323,6 +324,16 @@ export interface ReportModel {
     unionMs: number;
     byTool: Array<{ tool: string; unionMs: number; count: number; label: string }>;
     label: string;
+  };
+  overlap: {
+    executionSumMs: number;
+    executionUnionMs: number;
+    executionOverlapMs: number;
+    parallelAgentSumMs: number;
+    parallelAgentUnionMs: number;
+    parallelAgentOverlapMs: number;
+    allIntervalOverlapMs: number;
+    note: string;
   };
   waiting: {
     questionLatency: { count: number; totalMs: number; maxMs: number; intervals: EvidenceRef[]; label: string };
@@ -373,6 +384,9 @@ export interface ReportModel {
       sessions: number;
       elapsedMs: number;
       estimateMs: number | null;
+      estimatePartial: boolean;
+      estimateKnownMs: number;
+      missingEstimateSessions: number;
       testsPassed: number;
       testsFailed: number;
       hookFailures: number;
@@ -383,6 +397,9 @@ export interface ReportModel {
       sessions: number;
       elapsedMs: number;
       estimateMs: number | null;
+      estimatePartial: boolean;
+      estimateKnownMs: number;
+      missingEstimateSessions: number;
       testsPassed: number;
       testsFailed: number;
       hookFailures: number;
@@ -409,6 +426,12 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
   });
   const ms = (e: SessionEvent): number => new Date(e.ts).getTime();
   const sessionIds = Array.from(new Set(events.map((e) => e.sessionId)));
+  // Producers that emit turn.start are paired strictly by turn.start/turn.end.
+  // user.prompt fallback is only for producers that never emit turn.start.
+  const hasTurnStartBySession = new Set<string>();
+  for (const e of events) {
+    if (e.type === 'turn.start') hasTurnStartBySession.add(e.sessionId);
+  }
 
   const intervals: AnalysisInterval[] = [];
   const unclosedSpans: UnclosedSpan[] = [];
@@ -430,9 +453,10 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
   const eventsBySession = new Map<string, SessionEvent[]>();
 
   const pushInterval = (
-    partial: Omit<AnalysisInterval, 'id' | 'category' | 'evidenceRef' | 'startMs' | 'endMs'> & {
+    partial: Omit<AnalysisInterval, 'id' | 'category' | 'startMs' | 'endMs'> & {
       startMs: number;
       endMs: number;
+      evidenceRef?: string;
     },
   ): void => {
     if (!(partial.endMs > partial.startMs)) {
@@ -450,9 +474,7 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
       ...partial,
       id: `${partial.kind}:${partial.startEventId}:${partial.endEventId ?? 'end'}:${intervals.length}`,
       category: 'other',
-      evidenceRef: undefined,
     };
-    if (partial.kind === 'tool' || partial.kind === 'skill') iv.evidenceRef = partial.evidenceRef;
     iv.category = intervalCategory(iv, testResultRefs);
     intervals.push(iv);
   };
@@ -472,12 +494,24 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
         sessionHasEnd.add(e.sessionId);
         break;
       case 'user.prompt': {
+        if (hasTurnStartBySession.has(e.sessionId)) {
+          // This producer emits turn.start; user.prompt must never become a stale turn fallback.
+          break;
+        }
         const q = openPrompts.get(e.sessionId) ?? [];
         q.push({ ev: e, key: e.eventId });
         openPrompts.set(e.sessionId, q);
         break;
       }
       case 'turn.start': {
+        // Clear a matching user.prompt so it cannot be reused by a later unmatched turn.end.
+        const pq = openPrompts.get(e.sessionId);
+        if (pq && pq.length > 0) {
+          let pidx = -1;
+          if (e.turnId) pidx = pq.findIndex((p) => p.ev.turnId === e.turnId);
+          if (pidx < 0) pidx = pq.findIndex((p) => p.ev.ts === e.ts);
+          if (pidx >= 0) pq.splice(pidx, 1);
+        }
         const q = openTurns.get(e.sessionId) ?? [];
         q.push({ ev: e, key: e.eventId });
         openTurns.set(e.sessionId, q);
@@ -485,23 +519,30 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
       }
       case 'turn.end': {
         const q = openTurns.get(e.sessionId) ?? [];
-        let idx = -1;
-        if (e.turnId) idx = q.findIndex((x) => x.ev.turnId === e.turnId);
-        if (idx < 0) idx = 0;
         let start: SessionEvent | undefined;
-        if (q.length > 0 && idx >= 0) {
-          start = q.splice(idx, 1)[0].ev;
-        } else {
-          // Fallback for producers that do not emit turn.start: pair with earliest open user.prompt.
+        if (e.turnId) {
+          // Never pair a mismatched turnId by position.
+          const idx = q.findIndex((x) => x.ev.turnId === e.turnId);
+          if (idx >= 0) start = q.splice(idx, 1)[0].ev;
+        } else if (q.length > 0) {
+          start = q.shift()!.ev;
+        }
+        if (!start && !hasTurnStartBySession.has(e.sessionId)) {
+          // Fallback ONLY for producers that never emit turn.start.
           const pq = openPrompts.get(e.sessionId) ?? [];
-          if (pq.length > 0) start = pq.shift()!.ev;
+          let pidx = -1;
+          if (e.turnId) pidx = pq.findIndex((p) => p.ev.turnId === e.turnId);
+          else pidx = pq.length > 0 ? 0 : -1;
+          if (pidx >= 0) start = pq.splice(pidx, 1)[0].ev;
         }
         if (!start) {
           unclosedSpans.push({
             kind: 'turn.end-without-start',
             startEventId: e.eventId,
             startTs: e.ts,
-            detail: 'turn.end に対応する turn.start / user.prompt がないため区間を算出できない',
+            detail: e.turnId
+              ? `turn.end (turnId=${e.turnId}) に対応する turn.start / user.prompt がないため区間を算出できない`
+              : 'turn.end に対応する turn.start / user.prompt がないため区間を算出できない（重複 Stop 等）',
           });
           break;
         }
@@ -836,22 +877,33 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
   }
   missingEndSessions.sort((a, b) => a.sessionId.localeCompare(b.sessionId));
 
-  const firstTs = events.length > 0 ? events[0].ts : null;
-  const lastTs = events.length > 0 ? events[events.length - 1].ts : null;
-  const firstMs = events.length > 0 ? ms(events[0]) : 0;
-  const lastMs = events.length > 0 ? ms(events[events.length - 1]) : 0;
-  const wallSpanMs = Math.max(0, lastMs - firstMs);
+  // Data-period domain includes both event timestamps and derived interval bounds
+  // (e.g. tool.end with durationMs but no tool.start). Gaps are computed over the
+  // same domain so elapsed UNION <= wall span and gap lists stay consistent.
+  const eventFirstMs = events.length > 0 ? ms(events[0]) : 0;
+  const eventLastMs = events.length > 0 ? ms(events[events.length - 1]) : 0;
+  let domainFirstMs = eventFirstMs;
+  let domainLastMs = eventLastMs;
+  for (const iv of intervals) {
+    if (iv.startMs < domainFirstMs) domainFirstMs = iv.startMs;
+    if (iv.endMs > domainLastMs) domainLastMs = iv.endMs;
+  }
+  const firstTs = events.length > 0 ? new Date(domainFirstMs).toISOString() : null;
+  const lastTs = events.length > 0 ? new Date(domainLastMs).toISOString() : null;
+  const firstMs = domainFirstMs;
+  const lastMs = domainLastMs;
+  const wallSpanMs = events.length > 0 ? Math.max(0, domainLastMs - domainFirstMs) : 0;
   const elapsedUnionMs = unionMs(intervals);
   const merged = mergeIntervals(intervals);
 
-  // Unobserved gaps inside [firstMs, lastMs].
+  // Unobserved gaps inside [domainFirstMs, domainLastMs].
   const gaps: GapInfo[] = [];
-  let cursor = firstMs;
+  let cursor = domainFirstMs;
   for (const m of merged) {
     if (m.startMs > cursor) gaps.push(makeGap(cursor, m.startMs, events, ms));
     if (m.endMs > cursor) cursor = m.endMs;
   }
-  if (cursor < lastMs) gaps.push(makeGap(cursor, lastMs, events, ms));
+  if (cursor < domainLastMs) gaps.push(makeGap(cursor, domainLastMs, events, ms));
 
   function makeGap(s: number, e: number, evs: SessionEvent[], toMs: (x: SessionEvent) => number): GapInfo {
     let prevMax = -Infinity;
@@ -968,6 +1020,39 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
   // Tool time (tool + skill + test intervals), union and per-tool union.
   const executionIntervals = intervals.filter((i) => i.kind === 'tool' || i.kind === 'skill' || i.kind === 'test');
   const toolTimeUnion = unionMs(executionIntervals);
+  // Parallel/sibling overlap excluding containment by turn spans:
+  // tool/skill intervals plus test intervals that do not merely annotate a tool interval.
+  const overlapExecutionIntervals = intervals.filter((iv) => {
+    if (iv.kind === 'tool' || iv.kind === 'skill') return true;
+    if (iv.kind === 'test') {
+      return !intervals.some(
+        (t) =>
+          t.kind === 'tool' &&
+          t.sessionId === iv.sessionId &&
+          !!t.evidenceRef &&
+          t.evidenceRef === iv.evidenceRef,
+      );
+    }
+    return false;
+  });
+  const executionSumMs = sumMs(overlapExecutionIntervals);
+  const executionUnionMs = unionMs(overlapExecutionIntervals);
+  const executionOverlapMs = Math.max(0, executionSumMs - executionUnionMs);
+  const parallelAgentIntervals = intervals.filter((iv) => iv.kind === 'agent' && iv.agentLabel !== 'main');
+  const parallelAgentSumMs = sumMs(parallelAgentIntervals);
+  const parallelAgentUnionMs = unionMs(parallelAgentIntervals);
+  const parallelAgentOverlapMs = Math.max(0, parallelAgentSumMs - parallelAgentUnionMs);
+  const allIntervalOverlapMs = Math.max(0, sumMs(intervals) - elapsedUnionMs);
+  const overlap = {
+    executionSumMs,
+    executionUnionMs,
+    executionOverlapMs,
+    parallelAgentSumMs,
+    parallelAgentUnionMs,
+    parallelAgentOverlapMs,
+    allIntervalOverlapMs,
+    note: 'ツール実行とサブエージェント並列の重複（turn による包含は除外）。allIntervalOverlapMs は包含も含む全 interval の単純和−UNION（参考値）。',
+  };
   const byToolMap = new Map<string, AnalysisInterval[]>();
   for (const iv of executionIntervals) {
     const name = iv.skill ? `Skill:${iv.skill}` : (iv.tool ?? 'unknown');
@@ -1367,10 +1452,14 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
 
   // What went well (max 3).
   const wentWell: string[] = [];
-  const overlapSaved = sumMs(intervals) - elapsedUnionMs;
-  if (overlapSaved > 0) {
+  if (executionOverlapMs > 0) {
     wentWell.push(
-      `並列実行の重複を UNION で除外できた（区間の単純和 ${fmtDurationJa(sumMs(intervals))} → UNION ${fmtDurationJa(elapsedUnionMs)}、二重計上回避 ${fmtDurationJa(overlapSaved)}）。`,
+      `ツール実行の重複を UNION で除外できた（単純和 ${fmtDurationJa(executionSumMs)} → UNION ${fmtDurationJa(executionUnionMs)}、重複 ${fmtDurationJa(executionOverlapMs)}。ターンの内側の包含は含めない）。`,
+    );
+  }
+  if (parallelAgentOverlapMs > 0 && wentWell.length < 3) {
+    wentWell.push(
+      `サブエージェント並列の重複を二重計上しなかった（単純和 ${fmtDurationJa(parallelAgentSumMs)} → UNION ${fmtDurationJa(parallelAgentUnionMs)}、重複 ${fmtDurationJa(parallelAgentOverlapMs)}）。`,
     );
   }
   if (revisions.testPassed > 0) {
@@ -1482,7 +1571,8 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
   const width = 60;
   let categoryRow = '';
   const agentRows: Array<{ agent: string; row: string }> = [];
-  if (events.length > 0 && wallSpanMs > 0) {
+  const suppressAggregateTimeline = scope === 'all' && sessionIds.length > 1;
+  if (!suppressAggregateTimeline && events.length > 0 && wallSpanMs > 0) {
     for (let c = 0; c < width; c++) {
       const t = firstMs + ((c + 0.5) / width) * wallSpanMs;
       let best: Category | null = null;
@@ -1540,9 +1630,14 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
     elapsed: {
       unionMs: elapsedUnionMs,
       wallSpanMs,
-      gapMs: Math.max(0, wallSpanMs - elapsedUnionMs),
+      gapMs: gaps.reduce((a, g) => a + g.ms, 0),
       confidence: 'measured',
-      note: '観測された区間（turn / agent / tool / skill / test / hook-failure）の UNION。並列実行は重複計上しない。',
+      note: '観測された区間（turn / agent / tool / skill / test / hook-failure）の UNION。並列実行は重複計上しない。データ期間は導出区間の端点も含む。',
+      ...(elapsedUnionMs > wallSpanMs
+        ? {
+            spanWarning: `警告: elapsed UNION (${elapsedUnionMs}ms) がデータ期間の壁時計幅 (${wallSpanMs}ms) を超えている`,
+          }
+        : {}),
     },
     estimate: {
       available: estimateAvailable,
@@ -1570,6 +1665,7 @@ export function analyzeCore(eventsInput: SessionEvent[], scope: 'session' | 'all
       byTool,
       label: 'ツール実行時間（tool / skill / test 区間の UNION。agent busy とは別集計）',
     },
+    overlap,
     waiting: {
       questionLatency,
       userWaitMs: userWaitGapsMs,
@@ -1644,14 +1740,26 @@ export function buildReport(
     });
   }
 
-  const weeksMap = new Map<string, ReportModel['comparisons']['weeks'][number]>();
+  interface WeekAcc {
+    week: string;
+    sessions: number;
+    elapsedMs: number;
+    estimateKnownMs: number;
+    missingEstimateSessions: number;
+    testsPassed: number;
+    testsFailed: number;
+    hookFailures: number;
+    missingEndSessions: number;
+  }
+  const weeksMap = new Map<string, WeekAcc>();
   for (const s of summaries) {
     const week = s.firstTs ? isoWeekKey(s.firstTs) : '不明';
     const w = weeksMap.get(week) ?? {
       week,
       sessions: 0,
       elapsedMs: 0,
-      estimateMs: 0,
+      estimateKnownMs: 0,
+      missingEstimateSessions: 0,
       testsPassed: 0,
       testsFailed: 0,
       hookFailures: 0,
@@ -1659,7 +1767,8 @@ export function buildReport(
     };
     w.sessions += 1;
     w.elapsedMs += s.elapsedMs;
-    if (s.estimateMs !== null) w.estimateMs = (w.estimateMs ?? 0) + s.estimateMs;
+    if (s.estimateMs !== null) w.estimateKnownMs += s.estimateMs;
+    else w.missingEstimateSessions += 1;
     w.testsPassed += s.testsPassed;
     w.testsFailed += s.testsFailed;
     w.hookFailures += s.hookFailures;
@@ -1667,31 +1776,51 @@ export function buildReport(
     weeksMap.set(week, w);
   }
   const weeks = Array.from(weeksMap.values())
-    .map((w) => ({ ...w, estimateMs: w.estimateMs === 0 ? null : w.estimateMs }))
+    .map((w) => ({
+      ...w,
+      estimateMs: w.missingEstimateSessions === 0 && w.estimateKnownMs > 0 ? w.estimateKnownMs : null,
+      estimatePartial: w.missingEstimateSessions > 0 && w.estimateKnownMs > 0,
+    }))
     .sort((a, b) => a.week.localeCompare(b.week));
 
-  const tasksMap = new Map<string, ReportModel['comparisons']['tasks'][number]>();
+  interface TaskAcc {
+    taskId: string;
+    sessions: number;
+    elapsedMs: number;
+    estimateKnownMs: number;
+    missingEstimateSessions: number;
+    testsPassed: number;
+    testsFailed: number;
+    hookFailures: number;
+  }
+  const tasksMap = new Map<string, TaskAcc>();
   for (const s of summaries) {
     const taskId = s.taskId ?? '未設定';
     const t = tasksMap.get(taskId) ?? {
       taskId,
       sessions: 0,
       elapsedMs: 0,
-      estimateMs: 0,
+      estimateKnownMs: 0,
+      missingEstimateSessions: 0,
       testsPassed: 0,
       testsFailed: 0,
       hookFailures: 0,
     };
     t.sessions += 1;
     t.elapsedMs += s.elapsedMs;
-    if (s.estimateMs !== null) t.estimateMs = (t.estimateMs ?? 0) + s.estimateMs;
+    if (s.estimateMs !== null) t.estimateKnownMs += s.estimateMs;
+    else t.missingEstimateSessions += 1;
     t.testsPassed += s.testsPassed;
     t.testsFailed += s.testsFailed;
     t.hookFailures += s.hookFailures;
     tasksMap.set(taskId, t);
   }
   const tasks = Array.from(tasksMap.values())
-    .map((t) => ({ ...t, estimateMs: t.estimateMs === 0 ? null : t.estimateMs }))
+    .map((t) => ({
+      ...t,
+      estimateMs: t.missingEstimateSessions === 0 && t.estimateKnownMs > 0 ? t.estimateKnownMs : null,
+      estimatePartial: t.missingEstimateSessions > 0 && t.estimateKnownMs > 0,
+    }))
     .sort((a, b) => a.taskId.localeCompare(b.taskId));
 
   const comparisonAvailable = weeks.length >= 2 || tasks.length >= 2;
@@ -1749,6 +1878,7 @@ export function renderMarkdown(r: ReportModel): string {
     `- 未観測の合計: ${fmtDurationJa(r.elapsed.gapMs)}（うちユーザー待ち（推定）: ${fmtDurationJa(r.unobserved.userWaitGapsMs)} / 不明: ${fmtDurationJa(r.unobserved.unknownGapsMs)}）`,
   );
   lines.push('- 未観測区間は 0 分として扱わず、下に「不明」として明示する。');
+  if (r.elapsed.spanWarning) lines.push(`- ${r.elapsed.spanWarning}`);
   lines.push('');
   lines.push('### 未観測区間（不明・0扱いしない）');
   lines.push('');
@@ -1809,10 +1939,8 @@ export function renderMarkdown(r: ReportModel): string {
     }
     lines.push(`凡例: ${r.timeline.legend}`);
     lines.push('```');
-    if (r.target.scope === 'all') {
-      lines.push('');
-      lines.push('注: 全セッション横断のタイムラインはセッション間の空白（日単位など）を含む。個別セッションの詳細なタイムラインは `--session <id>` で確認する。');
-    }
+  } else if (r.target.scope === 'all' && r.target.sessionIds.length > 1) {
+    lines.push('タイムライン: 全セッション横断では省略（期間が離れていると点だけになるため）。個別セッションは `--session <id>` で表示する。');
   } else {
     lines.push('タイムライン: 不明（イベントがデータ期間を持たない）');
   }
@@ -1842,6 +1970,9 @@ export function renderMarkdown(r: ReportModel): string {
   for (const t of r.toolTime.byTool) {
     lines.push(`  - ${t.tool}: ${fmtDurationJa(t.unionMs)}（${t.count} 区間）`);
   }
+  lines.push(
+    `- 重複の内訳（ターンによる包含を除く）: ツール実行の重複 ${fmtDurationJa(r.overlap.executionOverlapMs)}（単純和 ${fmtDurationJa(r.overlap.executionSumMs)} → UNION ${fmtDurationJa(r.overlap.executionUnionMs)}） / サブエージェント並列の重複 ${fmtDurationJa(r.overlap.parallelAgentOverlapMs)}（単純和 ${fmtDurationJa(r.overlap.parallelAgentSumMs)} → UNION ${fmtDurationJa(r.overlap.parallelAgentUnionMs)}）`,
+  );
   lines.push('');
   lines.push('### その他の指標');
   lines.push('');
@@ -1935,8 +2066,14 @@ export function renderMarkdown(r: ReportModel): string {
     lines.push('| 週 (ISO) | セッション | elapsed 合計 | 見積もり合計 | テスト成功/失敗 | hook 失敗 | 終了欠落 |');
     lines.push('|---|---|---|---|---|---|---|');
     for (const w of r.comparisons.weeks) {
+      const est =
+        w.estimateMs !== null
+          ? fmtDurationJa(w.estimateMs)
+          : w.estimatePartial
+            ? `一部不明（既知分 ${fmtDurationJa(w.estimateKnownMs)}）`
+            : '不明';
       lines.push(
-        `| ${w.week} | ${w.sessions} | ${fmtDurationJa(w.elapsedMs)} | ${w.estimateMs !== null ? fmtDurationJa(w.estimateMs) : '不明'} | ${w.testsPassed}/${w.testsFailed} | ${w.hookFailures} | ${w.missingEndSessions} |`,
+        `| ${w.week} | ${w.sessions} | ${fmtDurationJa(w.elapsedMs)} | ${est} | ${w.testsPassed}/${w.testsFailed} | ${w.hookFailures} | ${w.missingEndSessions} |`,
       );
     }
     lines.push('');
@@ -1945,8 +2082,14 @@ export function renderMarkdown(r: ReportModel): string {
     lines.push('| タスク | セッション | elapsed 合計 | 見積もり合計 | テスト成功/失敗 | hook 失敗 |');
     lines.push('|---|---|---|---|---|---|');
     for (const t of r.comparisons.tasks) {
+      const est =
+        t.estimateMs !== null
+          ? fmtDurationJa(t.estimateMs)
+          : t.estimatePartial
+            ? `一部不明（既知分 ${fmtDurationJa(t.estimateKnownMs)}）`
+            : '不明';
       lines.push(
-        `| ${t.taskId} | ${t.sessions} | ${fmtDurationJa(t.elapsedMs)} | ${t.estimateMs !== null ? fmtDurationJa(t.estimateMs) : '不明'} | ${t.testsPassed}/${t.testsFailed} | ${t.hookFailures} |`,
+        `| ${t.taskId} | ${t.sessions} | ${fmtDurationJa(t.elapsedMs)} | ${est} | ${t.testsPassed}/${t.testsFailed} | ${t.hookFailures} |`,
       );
     }
     lines.push('');

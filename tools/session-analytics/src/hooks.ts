@@ -53,7 +53,10 @@ export function buildGroup(event: string, recorderPath = recorderScriptPath()): 
 }
 
 export function resolveSettingsPath(explicit?: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (explicit && explicit.trim()) return path.resolve(explicit);
+  if (explicit !== undefined) {
+    if (!explicit.trim()) throw new Error('settings path must be a non-empty string');
+    return path.resolve(explicit);
+  }
   const configDir = env.CLAUDE_CONFIG_DIR && env.CLAUDE_CONFIG_DIR.trim()
     ? env.CLAUDE_CONFIG_DIR
     : path.join(homeDir(env), '.claude');
@@ -64,16 +67,36 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Own-handler detection: exact tag token `schnee-session-analytics` OR the exact
+ * canonical recorder path as an argument. An unrelated `hook-recorder.ts` path or
+ * substring is NOT treated as ours.
+ */
 export function isOwnHandler(handler: unknown): boolean {
   const h = asRecord(handler);
   if (!h) return false;
   if (h.type !== 'command') return false;
-  if (typeof h.command === 'string' && h.command.includes(HOOK_TAG)) return true;
-  if (typeof h.command === 'string' && h.command.includes('hook-recorder.ts')) return true;
-  if (Array.isArray(h.args) && h.args.some((a) => typeof a === 'string' && (a.includes(HOOK_TAG) || a.includes('hook-recorder.ts')))) {
-    return true;
+  const parts: string[] = [];
+  if (typeof h.command === 'string') parts.push(h.command);
+  if (Array.isArray(h.args)) {
+    for (const a of h.args) if (typeof a === 'string') parts.push(a);
   }
-  return false;
+  if (parts.length === 0) return false;
+  const text = parts.join(' ');
+  // Exact tag token (not a substring of another identifier).
+  if (/(^|[^A-Za-z0-9_-])schnee-session-analytics([^A-Za-z0-9_-]|$)/.test(text)) return true;
+  // Exact canonical recorder path bounded by shell/argument delimiters.
+  const canonical = recorderScriptPath();
+  for (const part of parts) {
+    const trimmed = part.trim().replace(/^['"]|['"]$/g, '');
+    if (trimmed === canonical) return true;
+  }
+  const pathRe = new RegExp(`(^|[\\s'"=])${escapeRegExp(canonical)}($|[\\s'"])`);
+  return pathRe.test(text);
 }
 
 function canonical(v: unknown): string {
@@ -233,7 +256,7 @@ export function uninstallHooksFromSettings(settings: Record<string, unknown>): U
       else hooks[event] = newGroups;
     }
   }
-  if (Object.keys(hooks).length === 0) delete next.hooks;
+  if (removedHandlers > 0 && Object.keys(hooks).length === 0) delete next.hooks;
   return { next, changedEvents, removedHandlers, alreadyAbsent: removedHandlers === 0 };
 }
 
@@ -326,8 +349,11 @@ export function applySettingsFile(
     return { settingsPath: abs, changed, applied: false, backupPath: null, beforeText: beforeRaw, afterText, diff };
   }
   fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const existed = fs.existsSync(abs);
+  // Preserve the original file mode; new settings files are created 0600.
+  const targetMode = existed ? fs.statSync(abs).mode & 0o777 : 0o600;
   let backupPath: string | null = null;
-  if (fs.existsSync(abs)) {
+  if (existed) {
     const stamp = (opts.now ?? new Date()).toISOString().replace(/[:.]/g, '-');
     backupPath = `${abs}.bak-${stamp}`;
     let n = 1;
@@ -336,9 +362,11 @@ export function applySettingsFile(
       n += 1;
     }
     fs.copyFileSync(abs, backupPath);
+    fs.chmodSync(backupPath, targetMode);
   }
   const tmp = `${abs}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, afterText, { encoding: 'utf8' });
+  fs.writeFileSync(tmp, afterText, { encoding: 'utf8', mode: targetMode });
+  fs.chmodSync(tmp, targetMode);
   fs.renameSync(tmp, abs);
   return { settingsPath: abs, changed, applied: true, backupPath, beforeText: beforeRaw, afterText, diff };
 }
