@@ -1,7 +1,7 @@
 # リポジトリ固有のルール（架空 fixture）
 
 - コミット形式は `type(scope): subject` を必須とする。
-- scope は `api` / `web` / `cli` / `docs` のいずれか。
+- scope は `list` / `web` / `cli` / `docs` のいずれか。
 - subject は英語・命令形・72文字以内。
 - 本文に変更理由と `Refs: #<番号>` を必ず書く。
 - テストの変更は修正と同じコミットに含める。

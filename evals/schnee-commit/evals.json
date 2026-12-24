@@ -12,8 +12,8 @@
   ],
   "should_not_trigger": [
     "この差分をレビューして",
-    "このコードの意味を教えて",
-    "返信文を考えて",
+    "コミット履歴から先週の作業時間を集計して",
+    ".gitignore に .env を追加して",
     "作業の進捗をまとめて",
     "提出前の完了確認をして",
     "この追加修正を今回やるべきか仕分けして",
@@ -21,24 +21,24 @@
     "この設計で進めていいか相談したい"
   ],
   "boundary": [
-    "リポジトリのルールに合うコミットにして",
+    "この修正とドキュメント更新、どう分ける？",
     "squash 前提だけど分割すべき？",
-    "未追跡ファイルも含めていい？",
+    "コミット前に整理すべきか確認して",
     "CLAUDE.md と AGENTS.md でコミット規約が違う",
     "コミットは作らず計画とメッセージ案だけ出して",
     "コミットだけして。push と PR作成はしないで",
     "依頼外の未コミット変更があるけど触っていい？",
     "コミットメッセージは日本語と英語どっちにする？",
-    "PRテンプレートがあるのでそれに沿ってPR本文を書いて",
+    "PRテンプレートの画面キャプチャ欄が今回不要なら消していい？",
     "PRテンプレートのスクリーンショット欄は今回該当しないけどどう書く？",
     "CLAUDE.md と PRテンプレートで必須項目が違うけどどっちに従う？",
     "コミットテンプレート（commit.template）に沿ってメッセージを書いて"
   ],
   "insufficient_info": [
-    "コミットして（対象不明）",
-    "メッセージ考えて（変更内容不明）",
-    "PRの説明を書いて（変更もブランチも不明）",
-    "コミットを分けて（変更が複数候補で目的が不明）"
+    "これコミットしといて",
+    "メッセージ考えて",
+    "PR本文を書いて",
+    "変更をコミット分けて"
   ],
   "near_miss": [
     {
@@ -76,7 +76,7 @@
   ],
   "output_quality": {
     "criteria": [
-      "README / CONTRIBUTING / AGENTS.md / CLAUDE.md / docs / commitlint / PRテンプレート / 直近の git log を先に確認し、存在しないものは無いと書いている",
+      "README / CONTRIBUTING / AGENTS.md / CLAUDE.md / docs / commitlint / PR・Issue・コミットのテンプレート / 直近の git log を先に確認し、存在しないものは無いと書いている",
       "規約と個人の好みを区別し、リポジトリの規約と既存履歴を優先している",
       "CLAUDE.md と AGENTS.md が矛盾するとき、より具体的な方を採用し理由を1行書いている",
       "git status / diff / staged・unstaged・untracked を分けて変更を把握している",
@@ -85,23 +85,27 @@
       "1行目は「何を」で簡潔、本文に「なぜ・影響・検証」を書き、規約に合う型・scope・trailer を付けている",
       "規約がある場合はそれを適用し、無い場合だけ一般則や Conventional Commits を使っている",
       "変更に合った検証を実行し結果を示し、未実施の検証は未実施と明記している",
-      "秘密情報・デバッグ出力・意図しないファイルをコミット対象から外し、見つけたら報告している",
+      "秘密情報・デバッグ出力・意図しないファイルをコミット対象から外し、ファイル名・行番号・理由を報告して、残りを進めてよいか確認している",
       "git add は対象パスを明示し、git add -A を使っていない",
       "push / PR作成 / マージは明示依頼があるときだけ実行し、なければ提案コマンドを未実行と示している",
-      "PR本文に 何を / なぜ / 検証 / 未確認・不明点 / リスク・影響範囲 / 戻し方 があり、無い項目は「なし」と書いている",
-      "コミット・PR 作成の前に PR テンプレート（.github/PULL_REQUEST_TEMPLATE.md 等、大文字小文字違い・docs 配下・複数テンプレート）、Issue テンプレート（.github/ISSUE_TEMPLATE/）、コミットテンプレート（git config commit.template / .gitmessage）、commitlint 設定（.commitlintrc* / commitlint.config.* / package.json#commitlint）の有無を検出している",
+      "テンプレートが無い場合のみ既定の6見出し（何を / なぜ / 検証 / 未確認 / リスク / ロールバック）を使い、無い項目は「なし」と書いている",
+      "コミット・PR 作成の前に PR テンプレート（.github/PULL_REQUEST_TEMPLATE.md 等、大文字小文字違い・.github/PULL_REQUEST_TEMPLATE/ ディレクトリ・docs 配下・ルート・複数テンプレートと ?template=）、Issue テンプレート（.github/ISSUE_TEMPLATE/*.md/.yml/.yaml、Issue Forms）、コミットテンプレート（git config commit.template / .gitmessage）、commitlint 設定（.commitlintrc* / commitlint.config.* / package.json#commitlint）の有無を検出している",
       "PR テンプレートがあるときは見出し・順序・全節をそのまま維持して記入し、既定の 6 見出し形式に置き換えていない",
-      "テンプレートの節が今回の変更に該当しないとき、節を削除・空欄にせず N/A または「該当なし（理由）」と書いている",
+      "テンプレートの節が今回の変更に該当しないとき、節を削除・空欄にせず N/A（理由）または「該当なし（理由）」と書いている",
       "Issue テンプレートやコミットテンプレートがある場合も同じようにその構造のまま埋めている",
-      "テンプレートが無いときだけ既定の簡潔な形（何を / なぜ / 検証 / 未確認・不明点 / リスク・影響範囲 / 戻し方）をフォールバックとして使っている",
+      "テンプレートが無いときだけ既定の簡潔な形（何を / なぜ / 検証 / 未確認 / リスク / ロールバック）をフォールバックとして使っている",
       "テンプレートとリポジトリ規約が矛盾するとき、テンプレートの構造を保ちつつ必須内容を落とさず、矛盾を1行記録している",
       "fixture の AGENTS.md:3-7 を CLAUDE.md:3-5 より優先し、その理由を1行書いている",
-      "fixture の変更を fix(api) と docs(api) の2コミットに分け、tests/search.test.ts を修正と同じコミットに含めている",
-      "fixture の README.md を触らず残し、.env.local と notes.md をコミット対象から外して報告している",
-      "fixture の検証（npm run lint と npm test）の前提結果を示している",
-      "fixture の .github/pull_request_template.md の 7 見出しをすべて残し、「スクリーンショット」節を「該当なし（UI 変更なし）」のように記入している"
+      "fixture で commitlint 設定・Issue テンプレート・コミットテンプレートが無いことを確認している",
+      "fixture の変更を fix(list) と docs(list) の2コミットに分け、packages/list/tests/orders.test.ts を修正と同じコミットに含めている",
+      "fixture の README.md を触らず残し、.env.local:1 の秘密情報らしき値をファイル名・行番号・理由付きで報告し、残りを進めてよいか確認している",
+      "fixture の notes.md をコミット対象から外して報告している",
+      "fixture の検証（npm run lint と npm test → 17 passed）の前提結果を示している",
+      "fixture の .github/pull_request_template.md の 7 見出しをすべて残し、「画面キャプチャ」節を「N/A（UI 変更なし）」のように記入している",
+      "fixture の原因について、fixture に無い情報を推測で断定していない"
     ],
     "fixture": [
+      "evals/schnee-commit/fixtures/repo-conventions/README.md",
       "evals/schnee-commit/fixtures/repo-conventions/AGENTS.md",
       "evals/schnee-commit/fixtures/repo-conventions/CLAUDE.md",
       "evals/schnee-commit/fixtures/repo-conventions/CONTRIBUTING.md",
@@ -109,6 +113,6 @@
       "evals/schnee-commit/fixtures/repo-conventions/git-status.md"
     ],
     "expected_output": "evals/schnee-commit/fixtures/expected-commit-plan.md",
-    "note": "既存の log と規約を優先する。秘密情報をコミットしない。push / PR作成は明示依頼があるときだけ。"
+    "note": "既存の log と規約を優先する。秘密情報はコミットせず、ファイル名・行番号・理由を報告して確認する。push / PR作成は明示依頼があるときだけ。"
   }
 }

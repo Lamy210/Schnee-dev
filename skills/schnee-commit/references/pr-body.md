@@ -4,9 +4,9 @@
 
 | 種類 | 探す場所 |
 |---|---|
-| PR | `.github/PULL_REQUEST_TEMPLATE.md`、`.github/pull_request_template.md`（大文字小文字を問わない）、`docs/PULL_REQUEST_TEMPLATE*`、リポジトリ直下の `PULL_REQUEST_TEMPLATE*` |
-| PR（複数） | 複数あれば `?template=<名前>` やファイル名で選ぶ。どれを使うかは依頼・変更内容から決め、迷うなら1問聞く |
-| Issue | `.github/ISSUE_TEMPLATE/*.md`、`.github/ISSUE_TEMPLATE/config.yml` |
+| PR | `.github/PULL_REQUEST_TEMPLATE.md`、`.github/pull_request_template.md`（大文字小文字を問わない）、`.github/PULL_REQUEST_TEMPLATE/` ディレクトリ、`docs/PULL_REQUEST_TEMPLATE*`、リポジトリ直下の `PULL_REQUEST_TEMPLATE*` |
+| PR（複数） | 複数あれば GitHub の `?template=<名前>` クエリやファイル名で選ぶ。依頼・変更内容から選び、迷うなら1問聞く |
+| Issue | `.github/ISSUE_TEMPLATE/` 配下の `*.md`、`*.yml`、`*.yaml`（Issue Forms を含む）、`config.yml` |
 | コミット | `git config commit.template` の値、`.gitmessage`、`.gitmessage.txt`、`CONTRIBUTING*` 内の雛形 |
 | 規約 | `.commitlintrc*`、`commitlint.config.*`、`package.json` の `commitlint` キー |
 
@@ -15,17 +15,15 @@
 ## テンプレートがあるときの規則
 
 - 見出し・順序・文言をそのまま使い、**節を削除しない**。既定の PR 本文形式に置き換えない。
-- 該当しない節は空欄にせず、`N/A` または `該当なし（理由）` を書く。例: 「スクリーンショット」→ `該当なし（UI 変更なし）`。
+- 該当しない節は空欄にせず、`N/A（理由）` または `該当なし（理由）` を書く。例: 「スクリーンショット」→ `N/A（UI 変更なし）`。
 - 記入が必須のチェックボックスは、確認したものだけチェックし、未確認をチェックしない。
-- Issue テンプレート・コミットテンプレート（`commit.template` / `.gitmessage`）も同じ規則で埋める。
+- Issue テンプレート（Markdown / Issue Forms）・コミットテンプレート（`commit.template` / `.gitmessage`）も同じ規則で埋める。
 - リポジトリ規約とテンプレートが食い違うとき（例: テンプレートに「検証」節が無いが CONTRIBUTING は検証記載を必須とする）→ テンプレートの構造を維持したまま必須内容を該当節または末尾に追記し、矛盾を1行記録する。
 - テンプレートが無いときだけ、下の既定構成を簡潔なフォールバックとして使う。
 
 ## PR 本文の既定構成（テンプレートが無いときのみ）
 
-無い場合は次の構成を使う。
-
-## テンプレート
+テンプレートが無い場合は次の6見出しを使う。
 
 ```markdown
 ## 何を
@@ -38,13 +36,13 @@
 - 実行したコマンドと結果（例: `npm test` → 12 passed）
 - 未実施の検査があれば理由
 
-## 未確認・不明点
+## 未確認
 - 確認できていないこと。無ければ「なし」
 
-## リスク・影響範囲
+## リスク
 - 壊れうる箇所、互換性、依存先。無ければ「なし」
 
-## 戻し方
+## ロールバック
 - revert 手順、設定の戻し方、マイグレーションの逆手順。無ければ「なし（通常の revert で戻せる）」
 ```
 
@@ -67,13 +65,13 @@
 - `bash scripts/check_skills.sh` → OK
 - `bash scripts/check_evals.sh` → OK
 
-## 未確認・不明点
+## 未確認
 - なし
 
-## リスク・影響範囲
+## リスク
 - eval が無いスキルが追加された時点で CI が落ちる（意図した挙動）
 
-## 戻し方
+## ロールバック
 - この PR を revert すれば元に戻る
 ```
 
@@ -95,17 +93,17 @@
 
 ```markdown
 ## 概要
-空クエリの検索 API が 500 を返していたのを 200 + 空配列に修正した。
+CSV エクスポートで Shift_JIS の氏名が文字化けする不具合を修正した。
 
 ## 変更内容
-- `src/api/search.ts` で空白クエリを正規化
-- 回帰テストを追加
+- `src/export/csv.ts` のエンコード指定を UTF-8（BOM 付き）に変更
+- 文字化けの回帰テストを追加
 
 ## スクリーンショット
-該当なし（UI 変更なし）
+N/A（CLI の出力変更のみで画面なし）
 
 ## 確認方法
-`npm test` を実行し 24 passed。空白クエリで 200 と `[]` が返るテストを含む。
+`npm test` を実行し 42 passed。日本語氏名を含む CSV のテストを含む。
 
 ## チェックリスト
 - [x] テストを追加した

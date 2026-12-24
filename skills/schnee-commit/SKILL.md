@@ -23,7 +23,7 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 | 依頼 | 必要なもの | 足りないとき |
 |---|---|---|
 | 計画・メッセージだけ | 対象の変更（作業ツリー・ブランチ） | 「どの変更を対象にしますか？ (a) 未コミットの変更すべて (b) 指定ファイル (c) 直近のコミット」と1問 |
-| コミット実行 | 対象変更、検証手段、コミット権限 | 対象が1つに決まるなら聞かずに進む。複数候補で迷うなら1問 |
+| コミット実行 | 対象変更、検証手段、コミットの明示依頼 | 対象が1つに決まるなら聞かずに進む。複数候補で迷うなら1問。**コミットの明示依頼が無ければ実行せず、計画とメッセージ案だけ出す** |
 | PR本文 | 変更の目的・検証結果・未確認事項 | 目的が差分から読めなければ「何のための変更ですか？」と1問。仮置きを添える |
 | 対象が git リポジトリ外 | — | コミットできないと伝え、計画だけ出す |
 
@@ -34,14 +34,14 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 存在するものを必要な範囲だけ読む。無いものは「無いので一般則に従った」と書く。
 
 1. `README` / `CONTRIBUTING*` / `AGENTS.md` / `CLAUDE.md` / `docs/` / ADR
-2. テンプレート: `.github/PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`docs/PULL_REQUEST_TEMPLATE*`（複数あればクエリ指定で選ぶ）、`.github/ISSUE_TEMPLATE/`、`git config commit.template`、`.gitmessage`
+2. テンプレート: `.github/PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` ディレクトリ・`docs/PULL_REQUEST_TEMPLATE*`・ルートの `PULL_REQUEST_TEMPLATE*`（複数あれば `?template=<名前>` やファイル名で選ぶ）、Issue テンプレート `.github/ISSUE_TEMPLATE/*.{md,yml,yaml}`（Issue Forms 含む）、`git config commit.template`、`.gitmessage`
 3. ツール設定: `.commitlintrc*`・`commitlint.config.*`・`package.json#commitlint`、`CODEOWNERS`、ブランチ規約
 4. 直近の `git log`（実際の型・言語・粒度・trailer）
 5. どれも無ければ一般則（命令形、1行目50〜72文字、本文に理由）
 
 - 矛盾する指示は**より対象が具体的な方**を優先し、採用しなかった理由を1行残す。
   - 例: `CLAUDE.md` は一般的な Conventional Commits、`AGENTS.md` は scope 必須と `Refs:` を指定 → `AGENTS.md` を採用（このリポジトリ向けに具体的なため）。
-- **テンプレートがあればその構造をそのまま使う。** 見出し・節を保ち、適用外の節は理由付きで `N/A` または「該当なし」と書く（節を削除しない）。無いときだけ既定の簡潔な形を使う。
+- **テンプレートがあればその構造をそのまま使う。** 見出し・節を保ち、適用外の節は理由付きで `N/A（理由）` または「該当なし（理由）」と書く（節を削除しない）。無いときだけ既定の簡潔な形を使う。
 - テンプレートとリポジトリ規約が食い違うときは、テンプレートの構造に従いつつ必須内容は落とさず、矛盾を1行記録する。
 - 詳細は [references/commit-conventions.md](references/commit-conventions.md) と [references/pr-body.md](references/pr-body.md) を読む。
 
@@ -51,7 +51,7 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 - staged / unstaged / untracked を分けて把握し、**依頼外の変更を混ぜない**。
 - 依頼外の変更は `git stash`・`git checkout`・`git reset` で消さない。触らず残し、最後に報告する。
 - 依頼がない限り含めないもの: 秘密情報（`.env`、鍵、トークン、認証情報）、デバッグ出力、生成物、個人的メモ。
-- 秘密情報らしきものが差分や未追跡ファイルにあれば、コミットせず該当ファイルと行を報告して停止する。
+- 秘密情報らしきものが差分や未追跡ファイルにあれば、そのファイルはコミット対象から外し、ファイル名・行番号・理由を報告する。残りのコミットを進めてよいか、依頼全体を止めるかを依頼者に確認し、確認が取れるまでコミットを実行しない。
 
 ## 3. 検証する
 
@@ -78,10 +78,10 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 
 ## 6. PR本文
 
-- PR テンプレートがあれば**見出しと全節をそのまま埋める**。別形式に置き換えたり節を消したりしない。該当しない節は `N/A` または「該当なし（理由）」。
-- Issue 本文も `.github/ISSUE_TEMPLATE/` があれば同じくそのまま埋める。
-- テンプレートが無いときだけ既定の見出し: **何を / なぜ / 検証 / 未確認・不明点 / リスク・影響範囲 / 戻し方**。Before/After や再現手順があれば添え、無い項目は「なし」と書く。
-- 規約がテンプレートに無い必須項目（例: 戻し方）を求めるなら、節を消さず追記し矛盾を1行書く。
+- PR テンプレートがあれば**見出しと全節をそのまま埋める**。別形式に置き換えたり節を消したりしない。該当しない節は `N/A（理由）` または「該当なし（理由）」。
+- Issue 本文も `.github/ISSUE_TEMPLATE/*.{md,yml,yaml}` があれば同じくそのまま埋める。
+- テンプレートが無いときだけ既定の見出し: **何を / なぜ / 検証 / 未確認 / リスク / ロールバック**。Before/After や再現手順があれば添え、無い項目は「なし」と書く。
+- 規約がテンプレートに無い必須項目（例: ロールバック）を求めるなら、節を消さず追記し矛盾を1行書く。
 - テンプレートの検出方法・記入例は [references/pr-body.md](references/pr-body.md)。
 
 ## 7. 出力の形
@@ -97,7 +97,7 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 次: push / PR作成は未実行（依頼があれば実行）
 ```
 
-詳細が必要なときだけ、本文案、PR本文全文、リスク・戻し方、分割の判断理由を足す。
+詳細が必要なときだけ、本文案、PR本文全文、リスク・ロールバック、分割の判断理由を足す。
 
 ## 8. 終了条件
 
@@ -113,8 +113,8 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 
 ## 10. 連携先と references
 
-- 規約の読み方・メッセージ形式・分割の判断 → [references/commit-conventions.md](references/commit-conventions.md)
-- PR 本文のテンプレート・リスクと戻し方の書き方 → [references/pr-body.md](references/pr-body.md)
+- 規約の読み方・メッセージ形式・分割の判断 → 規約や履歴が無い/矛盾するとき、分割に迷うときだけ [references/commit-conventions.md](references/commit-conventions.md)
+- PR 本文のテンプレート検出・記入例・リスクとロールバック → PR 本文を書くときだけ [references/pr-body.md](references/pr-body.md)
 - 差分の欠陥・マージ可否 → schnee-review
 - 受入条件を満たしたかの完了判定 → schnee-finish
 - 依頼外の改善を今回やるか仕分け → schnee-scope
@@ -143,7 +143,7 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 
 **正常**: 「check スクリプト追加をコミットして」→ 規約確認 → `bash scripts/check_*.sh` 実行 → 1コミット `ci: add eval structure check`、本文に目的と検証結果。
 
-**境界**: staged の修正と、unstaged の README 修正・未追跡の `.env.local` がある。→ 修正だけを対象に1コミット、README は触らず残す、`.env.local` は秘密情報の疑いで対象外と報告。push は未実行。PR テンプレートがあり「スクリーンショット」節が今回該当しなければ節を残して「該当なし（UI 変更なし）」。
+**境界**: staged の修正と、unstaged の README 修正・未追跡の `.env.local` がある。→ 修正だけを対象に1コミット、README は触らず残す。`.env.local:1` に秘密情報らしき値があるため対象から外し、ファイル名・行番号・理由を報告して、残りを進めてよいか依頼者に確認する。push は未実行。PR テンプレートの「画面キャプチャ」節が該当しなければ節を残して `N/A（UI 変更なし）`。
 
 **情報不足**: 「コミットして」（対象不明・変更なし）→「コミットする変更が見当たりません。対象はどれですか？ (a) 現在のブランチの未コミット変更 (b) 対象ファイルを指定 (c) 直近コミットの amend」と1問返す。
 
