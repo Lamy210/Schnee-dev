@@ -22,9 +22,9 @@
 ## 短い答えの例（通常出力）
 
 ```
-計画: 問い=2候補を4観点で比較 / 受入条件=4観点に一次情報の根拠 / 終了予定=4観点が揃った時点（1時間は目安）
+計画: 問い=2候補を4観点で比較 / 受入条件=4観点に一次情報の根拠 / 情報源の優先順位=公式対応表・リリースノート・LICENSE / 終了予定=4観点が揃った時点（1時間は目安）
 結論: Node.js 20 と商用利用は両方可。日本語フォント同梱は Shirasagi、保守の新しさは KumoPDF が優位。
-根拠: KumoPDF 対応表 v2.1（2026-12-24 取得）/ Apache-2.0 LICENSE / releases 直近1年3件・最終 2026-11-10、Shirasagi 1.4.2 リリースノート / MIT / フォント同梱 docs 1.4
+根拠: KumoPDF 対応表 https://docs.kumopdf.example/2.1/support（2026-12-24 取得・v2.1）/ Apache-2.0 LICENSE https://code.example/kumopdf/blob/v2.1.0/LICENSE / releases 直近1年3件・最終 2026-11-10 https://code.example/kumopdf/releases、Shirasagi 1.4.2 リリースノート https://shirasagi.example/releases#1.4.2 / MIT / フォント同梱 docs 1.4 https://shirasagi.example/docs/1.4/fonts
 未確認: 性能の実測、Shirasagi の今後の保守状況
 次の一手: 選定の決定は schnee-decision で。フォント同梱が必須か確認する。
 ```
