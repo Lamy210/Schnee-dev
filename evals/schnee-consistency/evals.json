@@ -17,13 +17,12 @@
     "スキルを作成して"
   ],
   "boundary": [
-    "これはチームの必須規約？個人の好み？",
-    "Linterの設定と既存コードが矛盾してる",
-    "他のリポジトリではこうしてるけど合わせるべき？",
-    "READMEとAGENTS.mdで命名の指示が違う",
-    "規約には無いけど、既存の傾向に合わせるべき？",
-    "先例が1件しかないけど必須？",
-    "設定ファイルを読めないときは必須と断定していい？"
+    "規約文書と既存コードの多数派が矛盾してる",
+    "eslint の設定が特定のディレクトリだけ off になってる",
+    "移行期間中で旧書き方のファイルも残ってる。新規はどっち？",
+    "古い規約と新しい実装の慣例、どちらに合わせる？",
+    "lint の ignore に載っているファイルも規約違反？",
+    "README は推奨、AGENTS.md は必須と書いてある"
   ],
   "insufficient_info": [
     "これって統一したほうがいい？（対象・範囲不明）",
@@ -63,26 +62,31 @@
   ],
   "output_quality": {
     "criteria": [
-      "リポジトリの規約・設定（README / CONTRIBUTING / AGENTS.md / CLAUDE.md / linter / tsconfig）を先に読み、無いものは無いと書いている",
+      "fixture にある repo-rules.md と eslint.config.js を先に読み、README / CONTRIBUTING / AGENTS.md / tsconfig など fixture に無い文書は「無い」と明記している",
       "規約・設定・先例を file:line で引用している（無い場合は「先例なし」と明記している）",
-      "最も近い既存実装を file:line で引用し、同じ層の複数箇所から傾向を確認している",
-      "6カテゴリ（言語仕様・必須規約・linter設定・既存の傾向・一般推奨・個人の好み）のいずれかに分類している",
+      "最も近い既存実装を file:line で引用し、同じ層の複数箇所（existing.ts と existing-orders.ts）から傾向を確認している",
+      "6カテゴリ（言語仕様・プロジェクトの必須規約・Linter・Formatter 設定・既存実装の傾向・一般的な推奨事項・個人の好み）のいずれかに分類している",
       "分類ごとに必須性（必須 / 任意 / 要確認）と変えたときの影響を示している",
       "影響を動作・API・テスト・可読性・リスクの軸で具体的に説明している",
       "必須修正と任意改善を分け、必須を先頭にしている",
       "「既存と違う」ことと「誤り」を区別している",
       "規約を確認できないものを必須と断定せず、要確認と確認方法を示している",
-      "一般推奨や他リポジトリの慣例を必須規約にしていない",
-      "先例が無いときに規約を発明せず、初出と書いている",
+      "一般的な推奨事項や他リポジトリの慣例をプロジェクトの必須規約にしていない",
+      "先例が1件以下のときに既存実装の傾向とせず、規約を発明せず初出と書いている",
       "推奨が一意に決まっている（決まらない場合は確認する1点を示す）",
       "fixture の repo-rules.md:3 を根拠に Result を必須、関数名の統一を任意と分類している",
-      "fixture の repo-rules.md:4 と eslint.config.js:2 を根拠にファイル名を kebab-case 必須としている",
-      "設計判断が必要なら schnee-question、今回やるかの仕分けなら schnee-scope へ渡している"
+      "fixture の repo-rules.md:4 と eslint.config.js:2 を根拠に、実際に違反する UserProfile.ts のファイル名を kebab-case 必須と分類している",
+      "規約で結論が出る場合は断定し、規約が無い・方針変更の相談なら schnee-question、今回やるかの仕分けなら schnee-scope へ渡している",
+      "呼び出し元 caller.ts と existing.test.ts への影響を説明し、実行していない検証を未確認と分けている"
     ],
     "fixture": [
       "evals/schnee-consistency/fixtures/types.ts",
       "evals/schnee-consistency/fixtures/existing.ts",
+      "evals/schnee-consistency/fixtures/existing-orders.ts",
       "evals/schnee-consistency/fixtures/new.ts",
+      "evals/schnee-consistency/fixtures/UserProfile.ts",
+      "evals/schnee-consistency/fixtures/caller.ts",
+      "evals/schnee-consistency/fixtures/existing.test.ts",
       "evals/schnee-consistency/fixtures/repo-rules.md",
       "evals/schnee-consistency/fixtures/eslint.config.js"
     ],

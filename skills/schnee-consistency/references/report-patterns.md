@@ -1,6 +1,7 @@
 # 報告テンプレートと例
 
 結論を先に、根拠は `file:line`、必須と任意を分ける。読んでいない規約を書かない。
+分類名は6つに固定する: 言語仕様 / プロジェクトの必須規約 / Linter・Formatter 設定 / 既存実装の傾向 / 一般的な推奨事項 / 個人の好み。
 
 ## 1. 短い出力（通常）
 
@@ -33,53 +34,52 @@
 - 確認する1点と確認方法
 ```
 
-詳細モードでも、先例が無いものを「既存の傾向」と書かない。
+詳細モードでも、先例が1件以下なら「既存実装の傾向」と書かない。
 
-## 3. 作業例（既存 fixture）
+## 3. 作業例（架空の注文 API）
 
-fixture: `evals/schnee-consistency/fixtures/`（`types.ts`, `existing.ts`, `new.ts`, `repo-rules.md`, `eslint.config.js`）。
-
-- `types.ts:2`: `Result<T> = { ok: true; value: T } | { ok: false; error: string }`
-- `existing.ts:4-8`: `fetchUser(id): Promise<Result<User>>` を返し、失敗は `{ ok: false, error }`。
-- `new.ts:4-8`: `getUserData(id): Promise<User>` が失敗時に `throw new Error(...)`。
-- `repo-rules.md:3`: 失敗を例外にせず `Result<T>` で返す（必須）。
-- `repo-rules.md:4` + `eslint.config.js:2`: ファイル名は kebab-case（必須）。
-- `repo-rules.md:5`: 関数名の動詞・接尾辞は規約で定めない（任意）。
+- `docs/api.md:12`: 「API 呼び出しを包む関数は失敗を例外にせず `Result<T>` で返す（必須）」。
+- `orders.ts:14`: `fetchOrder(id): Promise<Result<Order>>`。失敗は `{ ok: false, error }`。
+- `orders-history.ts:9`: `fetchOrderHistory(id): Promise<Result<Order[]>>`。同じ `Result` パターン（2件）。
+- `order-service.ts:8`: 新規の `loadOrder(id): Promise<Order>` が失敗時に `throw new Error(...)`。
+- `checkout.ts:22`: `const result = await fetchOrder(id); if (!result.ok) ...` と呼び出し元が `Result` を前提。
+- `lint.config.mjs:12`: ファイル名を kebab-case に強制（`error`）。新規 `OrderCard.ts` が違反。
+- 規約は関数名の動詞・接尾辞を定めていない。README / AGENTS.md / tsconfig はこの抜粋に無い。
 
 | 項目 | 分類 | 根拠 | 影響 | 必須性 | 推奨 |
 |---|---|---|---|---|---|
-| `Result` を返す vs `throw` | プロジェクトの必須規約 | `repo-rules.md:3`、`existing.ts:6` | 呼び出し元が `try/catch` を強制され、失敗が型から消える。`Result` 前提のテストが落ちる | 必須 | `Result<User>` を返す |
-| `Promise<Result<User>>` vs `Promise<User>` | 必須規約の帰結（API・型） | 同上、`types.ts:2` | 呼び出し元の型と分岐が変わる | 必須 | 戻り値型を `Promise<Result<User>>` に |
-| `fetchUser` vs `getUserData` | 既存実装の傾向（規約なし） | `existing.ts:4`、`repo-rules.md:5` | 検索性・一貫性。動作には影響しない | 任意 | `fetchUser` に寄せる |
-| `Data` 接尾辞 | 個人の好み | 規約なし | なし | 任意 | 変更不要 |
-| 新規ファイル名 | Linter 設定・必須規約 | `repo-rules.md:4`、`eslint.config.js:2` | lint エラーで CI が失敗しうる | 必須 | kebab-case |
+| `Result` を返す vs `throw` | プロジェクトの必須規約 | `docs/api.md:12`、`orders.ts:14` | 呼び出し元 `checkout.ts:22` が `result.ok` で分岐。throw に変えると型エラーと `try/catch` への書き換えが必要（型検査・テストは未実行） | 必須 | `Result<Order>` を返す |
+| `Promise<Result<Order>>` vs `Promise<Order>` | プロジェクトの必須規約 | 同上、`orders.ts:14` | 戻り値型から失敗の分岐が消え、呼び出し元の API・型が変わる | 必須 | 戻り値型を `Promise<Result<Order>>` に |
+| `fetchOrder` vs `loadOrder` | 既存実装の傾向 | `orders.ts:14`、`orders-history.ts:9` | 検索性・一貫性。動作・API・テストには影響しない | 任意 | `fetch*` に寄せる |
+| 新規ファイル名 `OrderCard.ts` | Linter・Formatter 設定 | `lint.config.mjs:12` | lint エラーで CI が失敗する | 必須 | `order-card.ts` に改名 |
 
 短縮すると:
 
 ```
 判定: 必須修正あり
-根拠: repo-rules.md:3（Result 必須）、repo-rules.md:4（kebab-case）
-推奨: Result<User> を返す形に直す（必須）。命名は任意で fetchUser に寄せる
+根拠: docs/api.md:12（Result 必須）、lint.config.mjs:12（kebab-case）
+推奨: Result<Order> を返す形に直す（必須）。命名は任意で fetch* に寄せる
 ```
 
 ## 4. 先例が無いとき
 
 「このリポジトリに同じ書き方は無い（初出）」と書き、規約を発明しない。
 
-- 規約にあるなら、その分類（必須規約・lint 設定）と原文を示す。
-- 規約にも無ければ、一般推奨か個人の好みに分類し、**任意**とする。
+- 規約にあるなら、その分類（プロジェクトの必須規約 / Linter・Formatter 設定）と原文を示す。
+- 規約にも無ければ、一般的な推奨事項か個人の好みに分類し、**任意**とする。
+- 類似実装が1件だけでも「既存実装の傾向」にしない。
 - 影響が読めない場合は「未確認」と書き、確認方法を1つ示す。
 
-例: 新しい `useFetch` フックの命名に前例が無く、規約にも関数名の規則が無い。
-→ 分類: 一般推奨または個人の好み。影響: 挙動・API・テストへの影響なし。推奨: 任意。
+例: 新しい `useOrder` フックの命名に前例が無く、規約にも関数名の規則が無い。
+→ 分類: 一般的な推奨事項または個人の好み。影響: 挙動・API・テストへの影響なし。推奨: 任意。
 
 ## 5. 境界の例
 
-- **必須規約 vs 既存多数**: README が kebab-case を必須にしているが、既存ファイルの多くが camelCase。新規は kebab-case（必須）。既存の修正は別件として範囲を分ける（schnee-scope）。
-- **Linter 設定 vs 既存コード**: `eslint.config.js:2` が kebab-case を `error` にしているが既存コードが違反。新規は設定に従う（必須）。既存の違反を「既存の傾向」として正当化しない。
+- **プロジェクトの必須規約 vs 既存多数**: README が kebab-case を必須にしているが、既存ファイルの多くが camelCase。新規は kebab-case（必須）。既存の修正は別件として範囲を分ける（schnee-scope）。
+- **Linter・Formatter 設定 vs 既存コード**: `lint.config.mjs:12` が kebab-case を `error` にしているが既存コードが違反。新規は設定に従う（必須）。既存の違反を「既存実装の傾向」として正当化しない。
 - **他リポジトリの慣例**: 別リポジトリでは `throw` が主流。このリポジトリの規約・先例を確認し、無ければ参考情報に留める。根拠にしない。
-- **規約と一般推奨の衝突**: 一般推奨は「throw が現代的」でも、`repo-rules.md:3` が `Result` を必須なら規約が優先。規約自体に重大な問題があるなら、影響を示して別に指摘する。
-- **設計判断に迷う**: `Result` と `throw` のどちらへ寄せるかチームで決める必要があるなら、既存分類で断定せず schnee-question に渡す。
+- **規約と一般的な推奨事項の衝突**: 一般的な推奨事項では「throw が現代的」でも、`docs/api.md:12` が `Result` を必須なら規約が優先。規約自体に重大な問題があるなら、影響を示して別に指摘する。
+- **設計判断に迷う**: `Result` と `throw` の方針を決める規約が無く、どちらへ寄せるかチームで決める必要があるなら、分類で断定せず schnee-question に渡す。
 
 ## 6. 連携先と渡し方
 
@@ -98,11 +98,12 @@ schnee-review に渡すときは、分類と影響の根拠（`file:line`）を�
 
 | 悪い | なぜ | 直す |
 |---|---|---|
-| 「throw の方が現代的」で既存規約を覆す | 一般推奨を必須規約より優先している | 規約・先例を先に読み、分類と根拠を示す |
-| 命名の差を全部「必須」にする | 既存の傾向と好みを必須に格上げしている | 規約の原文か設定値がなければ任意 |
+| 「throw の方が現代的」で既存規約を覆す | 一般的な推奨事項をプロジェクトの必須規約より優先している | 規約・先例を先に読み、分類と根拠を示す |
+| 命名の差を全部「必須」にする | 既存実装の傾向と個人の好みを必須に格上げしている | 規約の原文か設定値がなければ任意 |
 | 「統一すべき」とだけ書く | 影響が無く判断できない | 動作・API・テスト・可読性・リスクのどれに効くか書く |
-| 先例を確認せず「このリポジトリではこうする」 | 規約を発明している | 「先例なし（初出）」と書き、一般推奨か好みに分類 |
+| 先例を確認せず「このリポジトリではこうする」 | 規約を発明している | 「先例なし（初出）」と書き、一般的な推奨事項か個人の好みに分類 |
 | 規約を読まずに必須と断定する | 独断で必須性を決めている | 規約・設定を読み、無ければ「要確認」 |
+| 6分類以外のラベルを作る | 根拠の種類が曖昧になる | 必ず6分類のどれかに寄せ、影響は影響列に書く |
 | 他リポジトリの慣例を根拠にする | このリポジトリの規約ではない | 参考情報に留め、確認方法を示す |
 | 範囲外の改善まで直させる | 今回の目的と完了条件を広げる | 必須と任意を分け、今回やるかは schnee-scope |
 | 差分のバグレビューまで抱え込む | schnee-review の責務 | 一貫性の分類と影響に絞り、欠陥は review へ |
