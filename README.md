@@ -62,4 +62,20 @@ OpenCode は互換ディレクトリとして `~/.claude/skills/` と `~/.agents
 発動精度は `python3 scripts/trigger_eval.py --skill <name>` で実測できます（claude CLI と配置済みスキルが必要）。
 導入状況は `bash scripts/inventory.sh`（`--all` でマーケットプレイス全件）、変更の全体像は `bash scripts/change_report.sh` で確認できます。
 
+## セッションの時間を分析する
+
+`tools/session-analytics/` に、ローカルでセッションイベントを集め、時間配分と振り返りレポートを出すツールがあります（Node 24、依存なし、既定はメタデータのみ保存・ネットワーク送信なし）。
+
+```bash
+bash scripts/session_analytics.sh doctor
+bash scripts/session_analytics.sh install-hooks          # 差分の確認のみ（dry-run）
+bash scripts/session_analytics.sh install-hooks --apply  # バックアップを作成してから適用
+bash scripts/session_analytics.sh report --session
+node --test tools/session-analytics/test/*.test.ts
+```
+
+- 既定の保存先: `~/.local/share/schnee-dev/session-analytics/events.sqlite`
+- プライバシー・制限・アンインストールは [docs/session-analytics.md](docs/session-analytics.md)
+- 実機での Hooks 発火・ライブ取り込みは未確認（公式仕様に基づく単体テストと架空 payload でのみ検証）
+
 このリポジトリに実案件のコード、会話ログ、個人情報や認証情報を含めないでください。

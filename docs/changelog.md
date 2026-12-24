@@ -66,5 +66,6 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **新規 schnee-handoff**: 引き継ぎに載せる9項目、短いチャット/詳細メモ/差分ベースの3形式、受け取り側の照合と再開、秘密情報の扱い。references は `handoff-formats.md` / `trust-and-resume.md`。架空のシフト表・経費・請求書 fixture 付き。
 - **新規 schnee-knowledge**: 再利用する学びの候補スキーマ（根拠・適用範囲・鮮度・確度）、採用/保留/置換のゲート、自動でルールを書き換えない原則、矛盾の更新。references は `schema-and-gate.md` / `storage-and-lifecycle.md` / `worked-examples.md`。架空の障害メモ fixture 付き。
 - **発動スモーク実測**: `scripts/trigger_eval.py` で question / test / code-map を各2ケース・runs=1 で実測し、`result-2026-12-24.md` に記録。code-map の near_miss で review が発動しない例と、test の CLI モデル未認識エラーを記録（1回観測のため再現性は未確認）。
+- **session-analytics ツール**: ローカル優先のセッションイベント契約 v1（メタデータのみ・秘密情報を伏字）、SQLite + JSONL 取り込み（冪等・破損行スキップ・未知版の隔離）、Claude Code Hooks アダプター（dry-run 既定、バックアップ・冪等・既存フック保持、常に exit 0）、UNION による経過時間とカテゴリ内訳・未観測区間・反実仮想を含む Markdown/JSON レポート、`install/doctor/uninstall/purge/export`。`tools/session-analytics/` に37テスト、`docs/session-analytics.md` に設計と未確認事項。実機での Hooks 発火は未確認。
 
 検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`
