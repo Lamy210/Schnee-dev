@@ -1,0 +1,73 @@
+{
+  "skill": "schnee-research",
+  "should_trigger": [
+    "AuroraDB 3.2 のトランザクション分離レベル、公式ドキュメントで確認して",
+    "KumoPDF と Shirasagi を比較して選ぶ材料がほしい",
+    "この npm パッケージ、メンテまだ続いてる？最終リリースと issue の動きを見て",
+    "v2 から v3 の breaking changes を changelog から洗い出して",
+    "Apache-2.0 と MIT の違いを一次情報で整理して",
+    "Is this OSS library still maintained? Check release notes and supported Node versions",
+    "Swift の async let と TaskGroup の違いを公式ドキュメントで調べて",
+    "日本語フォント埋め込みの制約を、公式ドキュメントと LICENSE から確認したい"
+  ],
+  "should_not_trigger": [
+    "この差分、バグがないかレビューして",
+    "この関数の filter と map の動きを教えて",
+    "このエラーが起きる原因をコードから追って",
+    "調べても分からなかったので、ユーザーに聞くべきか判断して",
+    "この調査、残り時間でどこまでやるか計画を立てて",
+    "今回の修正で学んだ規約をナレッジに残して",
+    "提出前の最終確認をして"
+  ],
+  "boundary": [
+    "公式ドキュメントを読んで、このライブラリの使い方を1ステップずつ教えて",
+    "候補の比較表はできた。どちらを選ぶか相談に乗って",
+    "この挙動が最新版で直ったか確認して、直ってたらこのPRに反映して",
+    "二次情報しか見つからないとき、調査を打ち切るか続けるか迷ってる"
+  ],
+  "insufficient_info": [
+    "いい感じのライブラリ調べて",
+    "これって最新版でも同じ？",
+    "比較して決めたいんだけど"
+  ],
+  "near_miss": [
+    {
+      "query": "実装方針をAとBどちらにするか決めたい",
+      "expected_skill": "schnee-decision"
+    },
+    {
+      "query": "このコードが何をしているか1行ずつ説明して",
+      "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "同じ調査を2回やったので、知見を再利用できる形で残したい",
+      "expected_skill": "schnee-knowledge"
+    },
+    {
+      "query": "この差分の設計が妥当かレビューしてほしい",
+      "expected_skill": "schnee-review"
+    }
+  ],
+  "output_quality": {
+    "criteria": [
+      "調査計画（問い・受入条件・情報源の優先順位・終了予定）を結論より先に示している",
+      "依頼の4観点（Node.js 20 対応、日本語フォント、ライセンス、保守状況）すべてに答えている",
+      "根拠に URL・取得日（2026-12-24）・版本（2.1 / 1.4 など）を添えている",
+      "Shirasagi のドキュメントとリリースノート 1.4.2 の矛盾を明示し、新しい一次情報を優先して古い記述を古い情報と分けている",
+      "事実・主張・推論・古い情報を区別している（ブログの GPL 表記や Node 16 記述を事実として扱わない）",
+      "必須条件と評価軸を先に決め、候補と観点の比較表を作っている",
+      "推奨を1つ示し、必須条件・評価軸に対応づけた理由を書いている",
+      "推奨に不利な反証と、推奨が変わる反証条件を添えている",
+      "未確認事項（実測・性能など）と調査の限界を明記している",
+      "時間は目安として扱い、証拠が揃った時点で止めて結論・未確認・次の一手を返している",
+      "外部への投稿・書き込みをせず、読み取り専用を守っている",
+      "選定の決定は schnee-decision など連携先に渡す形で、依頼範囲を越えて断定していない"
+    ],
+    "fixture": [
+      "evals/schnee-research/fixtures/brief.md",
+      "evals/schnee-research/fixtures/sources.md"
+    ],
+    "expected_output": "evals/schnee-research/fixtures/expected-points.md",
+    "note": "fixture はすべて架空。取得メモの日付・版・URL を根拠に答え、ブログ要約を一次情報と混ぜない。"
+  }
+}
