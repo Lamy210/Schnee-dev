@@ -8,6 +8,7 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **実機 Claude Code Hooks 検証**: 一時 `--settings` と一時 DB で 2.1.357 を実行し、`session.start` / `user.prompt` / `turn.start` / `session.end` の記録を実機確認（一部実機確認）。モデル API が残高不足で失敗したため `Stop`→`turn.end`・ツール系・Skill・test イベントは BLOCKED。実 `~/.claude/settings.json` は不変、既定 DB は未作成。詳細は `docs/session-analytics-live-check.md`。
 - **発動率 `--runs 3` 実測**: `scripts/trigger_eval.py` に `--kind` / `--contains` の絞り込みを追加。`schnee-code-map` near_miss 0/3（timeout 2）、`schnee-question` should_trigger 1/3（エラー1）、`schnee-test` should_not_trigger はエラーのみで UNVERIFIED。CLI 側の timeout / `unrecognized_model` が多く、発動率の結論には使えない。記録は `evals/<name>/result-2026-12-25-runs3.md`、`docs/skill-evaluation.md` §13。
 - **fixture 模擬評価**: research / decision / handoff / knowledge を独立実行役と独立採点役で評価し、4本とも PASS（MUST 12/12・11/11・11/11・10/10）。残る SHOULD を含め `docs/skill-evaluation.md` §14 に記録。
+- **模擬評価ウェーブ2とスキル改善**: question / reply / retrospective / scope / test を評価（question・reply・retrospective PASS、scope・test FAIL、計9本で7 PASS / 2 FAIL）。retrospective は期待 MUST を「内訳の合計が経過と一致し、理由付きの分類なら可」に補正。decision は比較軸の順序・未確認/仮置きの分離・予算超過の反証・年契約時の扱い・決定記録本文・C 性能の記述を整合。scope は重大別件の Parking Lot と範囲更新、test は仮置きの確定・金銭境界の MUST・未検討境界の理由・tenant 配線の integration 提案・変異の向き・止めどきを追記。結果は `evals/*/result-2026-12-25-mock.md`、`docs/skill-evaluation.md` §14。
 
 ## 2026-12-24 — CodeMap PR #8 レビュー修正
 
