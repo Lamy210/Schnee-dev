@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — セッション分析アダプター・実機 Hooks 確認・発動/出力の追加評価
+
+- **Codex / OpenCode アダプター**: 公式ドキュメント（2026-12-25 取得）と OpenCode 2.3.2 の型に基づくイベント変換を追加。`tools/session-analytics/adapters/`（shared / codex / codex-hook-recorder / codex-install / opencode / opencode-plugin）、`docs/session-analytics-adapters.md` の比較表。Codex は `codex` 未導入のため公式記載のみ・実機未検証。OpenCode は per-event location で `repo`/`excludedRepos` を判定し、disabled/excluded を尊重。テストは 48→61件。
+- **実機 Claude Code Hooks 検証**: 一時 `--settings` と一時 DB で 2.1.357 を実行し、`session.start` / `user.prompt` / `turn.start` / `session.end` の記録を実機確認（一部実機確認）。モデル API が残高不足で失敗したため `Stop`→`turn.end`・ツール系・Skill・test イベントは BLOCKED。実 `~/.claude/settings.json` は不変、既定 DB は未作成。詳細は `docs/session-analytics-live-check.md`。
+- **発動率 `--runs 3` 実測**: `scripts/trigger_eval.py` に `--kind` / `--contains` の絞り込みを追加。`schnee-code-map` near_miss 0/3（timeout 2）、`schnee-question` should_trigger 1/3（エラー1）、`schnee-test` should_not_trigger はエラーのみで UNVERIFIED。CLI 側の timeout / `unrecognized_model` が多く、発動率の結論には使えない。記録は `evals/<name>/result-2026-12-25-runs3.md`、`docs/skill-evaluation.md` §13。
+- **fixture 模擬評価**: research / decision / handoff / knowledge を独立実行役と独立採点役で評価し、4本とも PASS（MUST 12/12・11/11・11/11・10/10）。残る SHOULD を含め `docs/skill-evaluation.md` §14 に記録。
+
 ## 2026-12-24 — CodeMap PR #8 レビュー修正
 
 - PR全体の説明に全変更ファイルの一覧（変更ID・状態・理由・効果・詳細図の有無）を追加。1図最大7ノードは維持し、分割図を共通の境界IDでつなぐ。未詳細化の変更を一覧から落とさない。

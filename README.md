@@ -79,6 +79,7 @@ node --test tools/session-analytics/test/*.test.ts
 
 - 既定の保存先: `~/.local/share/schnee-dev/session-analytics/events.sqlite`
 - プライバシー・制限・アンインストールは [docs/session-analytics.md](docs/session-analytics.md)
-- 実機での Hooks 発火・ライブ取り込みは未確認（公式仕様に基づく単体テストと架空 payload でのみ検証）
+- Claude Code は実 CLI 2.1.357・一時設定で 4イベント種別の記録を確認（一部実機確認。詳細は [docs/session-analytics-live-check.md](docs/session-analytics-live-check.md)）
+- Codex / OpenCode アダプターは [docs/session-analytics-adapters.md](docs/session-analytics-adapters.md)。Codex は未導入のため公式記載のみ、OpenCode は公式 v2.3.2 API に基づく実装で実機読み込みは未確認
 
 このリポジトリに実案件のコード、会話ログ、個人情報や認証情報を含めないでください。

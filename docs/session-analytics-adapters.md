@@ -1,0 +1,111 @@
+# session-analytics イベントアダプター比較（Claude Code / Codex / OpenCode）
+
+最終更新: 2026-12-25
+
+`tools/session-analytics` は、ホストごとのイベントを契約 v1 のメタデータイベントに変換するアダプターを持つ。Claude Code アダプターは既存の `src/recorder.ts` / `bin/hook-recorder.ts` 経路のまま変更しておらず、Codex と OpenCode は `tools/session-analytics/adapters/` に分離して実装している。
+
+> 個人の評価・責任追及には使わない。全アダプターともローカル完結（実行時ネットワークなし）で、プロンプト本文・ツール入力引数・ツール出力・ファイル内容・エラーメッセージ本文は保存しない。保存するのは契約 v1 の許可メタデータのみ。
+
+## 1. 比較表
+
+| 項目 | Claude Code（既存） | Codex | OpenCode |
+|---|---|---|---|
+| 実装場所 | `bin/hook-recorder.ts`, `src/recorder.ts`, `src/hooks.ts` | `adapters/codex.ts`, `adapters/codex-hook-recorder.ts`, `adapters/codex-install.ts` | `adapters/opencode.ts`, `adapters/opencode-plugin/index.ts` |
+| 実装状態 | 既存（変更なし） | 実装済み（公式記載のみ） | 実装済み（公式ドキュメント＋v2.3.2 型定義に基づく） |
+| 実機検証状態 | Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)） | **公式記載のみ・実機未検証**（Codex CLI はこのマシンに未導入） | **実サーバー未検証**。`opencode --version` = v2.3.2 を確認したが、実プラグインとしてのロード・発火は未確認。実ユーザー設定は未変更 |
+| 公式ドキュメント（取得日） | https://code.claude.com/docs/en/hooks 、https://code.claude.com/docs/en/tools-reference 、https://code.claude.com/docs/en/skills （2026-12-24） | https://developers.openai.com/codex/hooks 、https://developers.openai.com/codex/config-reference （2026-12-25） | https://opencode.ai/docs/plugins/ 、https://opencode.ai/docs/build/plugins/ 、https://opencode.ai/docs/build/plugins/server/ 、https://opencode.ai/docs/build/plugins/migrate-v1/ 、https://opencode.ai/docs/build/api/ （2026-12-25）。ペイロード型は `@opencode/plugin@2.3.2` / `@opencode/client@2.3.2` の公開型定義（`https://registry.npmjs.org/@opencode/plugin/-/plugin-2.3.2.tgz` 、`https://registry.npmjs.org/@opencode/client/-/client-2.3.2.tgz`、2026-12-25 取得）と照合 |
+| 公式イベント／フック名 | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop`, `StopFailure`, `Interrupt`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `SubagentStop`, `TaskCompleted` | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt` を導入・変換。公式には `PermissionRequest`, `PreCompact`, `PostCompact`, `PreModelRequest`, `PostModelRequest` もあるが未導入・未変換 | `ctx.event.subscribe` の `session.created`, `session.deleted`, `session.execution.started`, `session.execution.succeeded`, `session.execution.failed`, `session.execution.interrupted`, `session.skill.activated`。フックは `ctx.tool.hook("execute.before" / "execute.after")` と `ctx.session.hook("prompt")` |
+| 設定の置き場所 | `~/.claude/settings.json`（`CLAUDE_CONFIG_DIR` / `--settings` で上書き） | `$CODEX_HOME/hooks.json`（未設定時 `~/.codex/hooks.json`）。システム・信頼済みプロジェクト・`config.toml` の `[[hooks.*]]` も公式に記載 | `opencode.json(c)` の `plugins`。グローバルは `~/.config/opencode/opencode.jsonc`、プロジェクトは `./opencode.jsonc` / `./.opencode/opencode.jsonc`。`plugins/` ディレクトリ自動検出もある（`~/.config/opencode/plugins/`、`.opencode/plugins/`） |
+| セッション | `session.start` / `session.end` | `session.start`（`source`: startup/resume/clear/compact/fork） / `session.end`（`reason` は公式に `other` のみ） | `session.created` → `session.start`、`session.deleted` → `session.end`。通常の idle や archive はセッション終了にしない（未削除セッションは `session.end` 欠落） |
+| ターン | `user.prompt`, `turn.start`, `turn.end` | `UserPromptSubmit` → `user.prompt` + `turn.start`、`Stop` → `turn.end`(completed)、`Interrupt` → `turn.end`(interrupted) | `execute.before` ではなく `session.execution.started` → `turn.start`、`succeeded`/`failed`/`interrupted` → `turn.end`。`session.hook("prompt")` → `user.prompt` のみ |
+| ツール | `PreToolUse`/`PostToolUse`/`PostToolUseFailure` → `tool.start`/`tool.end`/`tool.failure` | `PreToolUse` → `tool.start`、`PostToolUse` → `tool.end`。**`PostToolUseFailure` は公式に無いため `tool.failure` は生成しない** | `execute.before` → `tool.start`、`execute.after` completed → `tool.end` / error → `tool.failure`。`durationMs` はプラグイン内メモリの開始時刻から算出 |
+| スキル発動 | `PreToolUse`(`Skill`) → `skill.invoke`、`PostToolUse` → `skill.executed` | **観測不能・生成しない**（公式フックにスキル発動イベントが無い） | `session.skill.activated` → `skill.invoke`（`name`, `id` のみ。`text` は読まない）。完了イベントは公式に無いため `skill.executed` は生成しない |
+| テスト結果（推定） | Bash コマンド + `tool_response` のヒューリスティック（`estimated`） | Bash `PostToolUse` の `tool_input.command` + `tool_response` のヒューリスティック（`estimated`） | `execute.after` の `input.command` + status のヒューリスティック（`estimated`）。tool 名は `bash`/`shell`/`exec_command` を対象 |
+| サブエージェント | `agent.start` / `agent.end` | `SubagentStart` / `SubagentStop` → `agent.start` / `agent.end` | 専用のサブエージェントライフサイクルは未変換（子セッションは `session.created.parentID` で `session.start` の `result: fork` になるのみ） |
+| スキル提案・却下 | 観測不能（`proposal.shown` を生成しない） | 観測不能（生成しない） | 観測不能（公式イベントに無い。生成しない） |
+| tokens / costUsd | 公式 hook 入力に無い（常に不明） | `PostModelRequest` に `token_usage` があると公式記載だがフィールド形状は hooks ページに無く、対応する契約イベント種別も無いため未変換（常に不明）。cost は記載なし | 公式イベントには `session.usage.updated`（`cost`, `tokens`）・`session.usage.recorded`・`session.step.ended` があるが、契約 v1 に usage イベントが無く二重計上を避けるため**未変換**（常に不明） |
+| hook.failure | 生成しない（内部エラーはローカル `errors.log`） | 生成しない（内部エラーはローカル `errors.log`） | 生成しない（内部エラーはローカル `errors.log`） |
+| task.end | `TaskCompleted` から生成 | 公式フックに `TaskCompleted` が無いため生成しない | 公式イベントに対応するものを未変換 |
+| 導入方法 | `scripts/session_analytics.sh install-hooks [--settings <path>] [--apply]` | `node tools/session-analytics/adapters/codex-install.ts install [--hooks <path>] [--apply]`。**既定 dry-run**、`--apply` でバックアップ後に書き込み。Codex 側で `/hooks` を開き review/trust が必要 | `opencode.json(c)` の `plugins` に `tools/session-analytics/adapters/opencode-plugin` の絶対ディレクトリパスを追加（ローカルパスはディレクトリ必須）。手動 opt-in。設定自動作成ツールは無し |
+| アンインストール | `uninstall-hooks [--apply]` が自分の handler だけ除去 | `codex-install.ts uninstall [--hooks <path>] [--apply]` が自分の handler だけ除去（他 handler・`description` は保持） | `opencode.json(c)` の `plugins` からエントリを削除（必要なら `purge --all` でデータ削除）。プラグインはユーザー設定を書き換えない |
+
+## 2. Codex アダプターの詳細（公式記載のみ・実機未検証）
+
+### 前提と仮定
+
+- 公式 hooks リファレンス（2026-12-25 取得）では、Codex は `hooks.json` を `$CODEX_HOME/hooks.json`（未設定時 `~/.codex/hooks.json`）、システム、信頼済みプロジェクトの `.codex/hooks.json`、または `config.toml` の `[hooks]` から読み込む。非 managed の hook は `/hooks` で review して trust するまで実行されない。`features.hooks` は既定で有効（`features.codex_hooks` は非推奨エイリアス）。
+- アダプターはユーザー単位の `hooks.json` に command hook を追加する。`async: true` を付けるのでセッションを待たせない（`SessionEnd` は公式に常に同期実行）。`timeout` は通常 5 秒、`SessionEnd` / `Interrupt` は公式上限に合わせ 3 秒。
+- hook 入力は stdin の JSON 1 個。共通フィールドは `session_id`, `transcript_path`, `cwd`, `hook_event_name`, `model`。ターン系は `turn_id`、ツール系は `tool_name`, `tool_use_id`, `tool_input`, `tool_response`。`transcript_path` は公式に「安定したインターフェースではない」と明記されているため読まない・保存しない。
+- **タイムスタンプ**: Codex hook 入力に公式のタイムスタンプフィールドは無いため、レコーダー実行時刻を `ts` に使う。`durationMs` は入力に無いため `tool.end` には入れず、start/end イベントの時刻境界から解析側で算出する（片方が無ければ不明）。
+- **`cliVersion`**: Codex hook 入力に公式のバージョンフィールドが無いため、環境変数 `SCHNEE_ANALYTICS_CLI_VERSION` が無ければ `unknown` になる。
+- **`PostToolUse` の失敗判定**: 公式に `PostToolUse` は Bash の非ゼロ終了でも実行されるとあるが、失敗を明示するフィールドは無い。`tool_response` はテスト結果推定のためメモリ内でだけ失敗らしさを判定し、本文は保存しない。`tool.failure` は生成しない。
+- **`Interrupt` の理由**: 公式入力に理由フィールドが無いため `errorClass: interrupt:unknown` とする。
+- **`SessionEnd` の理由**: 公式に現在は常に `reason: "other"`。
+- **未対応イベント**: `PermissionRequest`, `PreCompact`, `PostCompact`, `PreModelRequest`, `PostModelRequest` は公式にあるが変換先の契約イベントが無い、または `tool_usage` の形状が hooks ページに無いため未変換。`PostModelRequest` の `error` 本文も読まない。これら構造的に妥当な公式未対応イベント（`session_id` と `hook_event_name` があるもの）はレコーダーが正常にスキップし、`errors.log` を作成しない。壊れた JSON、`session_id`／`hook_event_name` 欠落、未知イベント名は従来どおりローカルにエラー記録する。
+
+### 導入・アンインストール
+
+`~/.codex` を触らずに一時ディレクトリで確認する例（このタスクでは実際の `~/.codex` は変更していない）:
+
+```bash
+# dry-run（何も書かない。差分だけ表示）
+node tools/session-analytics/adapters/codex-install.ts install --hooks /tmp/codex-hooks-demo/hooks.json
+
+# 一時ファイルへ適用（バックアップと 0600 の新規ファイル）
+mkdir -p /tmp/codex-hooks-demo
+node tools/session-analytics/adapters/codex-install.ts install --hooks /tmp/codex-hooks-demo/hooks.json --apply
+
+# アンインストール（dry-run → 適用）
+node tools/session-analytics/adapters/codex-install.ts uninstall --hooks /tmp/codex-hooks-demo/hooks.json
+node tools/session-analytics/adapters/codex-install.ts uninstall --hooks /tmp/codex-hooks-demo/hooks.json --apply
+```
+
+実ユーザーで opt-in する場合（未実行）: `--hooks` を省略すると `$CODEX_HOME/hooks.json`（未設定時 `~/.codex/hooks.json`）が対象になる。適用後に Codex CLI で `/hooks` を開き、`schnee-session-analytics-codex` の hook を確認・信頼する。解除は同じ `uninstall --apply` で、このツールの handler だけを除く。`--apply` は既存ファイルを `hooks.json.bak-<UTC時刻>` にコピーしてから一時ファイル経由で置き換え、既存のパーミッションを保持する。自分かどうかの判定は正確なタグ token `schnee-session-analytics-codex` または正規の `adapters/codex-hook-recorder.ts` パス完全一致のみ。
+
+## 3. OpenCode アダプターの詳細（実サーバー未検証）
+
+### 前提と仮定
+
+- インストール済み `opencode --version` は **v2.3.2**。公式ドキュメント（2026-12-25 取得）の V2 プラグイン形式 `Plugin.define({ id, async setup(ctx) })` に従う。V1 の `"tool.execute.before"` 形式は V2 では動かないと公式 migration ガイドに明記されている。
+- プラグインのエントリは `tools/session-analytics/adapters/opencode-plugin/index.ts`。ローカルプラグインはディレクトリ指定が必須（単一ファイル指定は無視される）と公式にあるため、`opencode.json(c)` の `plugins` には **`adapters/opencode-plugin` ディレクトリ**を指定する。
+- イベント購読は `ctx.event.subscribe({ types, signal })` の公開イベントストリーム。イベント封筒は `{ id, created, type, data }`（durable イベントは `durable` 付き）。`created` は数値。アダプターはミリ秒として解釈し、小さい値は秒として扱う防御も入れるが、公式ページに単位の明記は無いため実機未検証。解釈できない場合は `now()` にフォールバックする。
+- ツールフックは `ctx.tool.hook("execute.before", cb)` と `ctx.tool.hook("execute.after", cb)`。V2 型定義上のフィールドは `tool`, `sessionID`, `agent`, `messageID`, `id`, `input`、`after` は `status: "completed"` + `result` または `status: "error"` + `error`。プラグインは `tool`, `sessionID`, `id`, `status`（とテスト判定のため `input.command` をメモリ内だけ）を使い、`input` の他の値・`result`・`error` は保存しない。
+- プロンプト取得は `ctx.session.hook("prompt", cb)`。ドキュメントのフィールドは `sessionID`, `messageID`, `prompt.text`, `prompt.files`, `prompt.agents`, `prompt.skills`, `metadata`, `delivery`。アダプターは `sessionID` と `messageID` だけを使い、本文・添付・選択スキルは読まない・保存しない。このフックは prompt admission 時に走り、synthetic/shell/compaction/move では走らないと公式に記載。
+- `cliVersion` は公式ドキュメントの例にある `ctx.app.version` を実行時に使い、無ければ環境変数 `SCHNEE_ANALYTICS_CLI_VERSION`、無ければ `unknown`。
+- プラグインは OpenCode サーバープロセス内で動き、既存のローカル JSONL spool（`incoming.jsonl`）と SQLite（`events.sqlite`）へ書き込む。`SCHNEE_ANALYTICS_DB`、`SCHNEE_ANALYTICS_DISABLED`、data dir の `config.json`（`disabled` / `excludedRepos`）を尊重する。公式ドキュメントにあるとおり `ctx.location` はプラグインインスタンスの location であり、受け取る全セッション／イベントの location ではないため、リポジトリと `excludedRepos` の判定には **イベントごとの `location.directory`（`session.created` は `data.location.directory` も）を優先**し、セッション ID ごとのディレクトリを記録してイベント・ツールフック・プロンプトフックで使う。無い場合だけ `ctx.location.directory` にフォールバックする。保存する `repo` は basename のみで、除外判定のフルパスはメモリ内だけで使い保存しない。失敗時は `errors.log` に安全なエラー種別だけを残し、OpenCode へは例外を投げない（フックをブロックしない）。
+- イベント／フックのコールバックはすべて try/catch し、登録 API 自体が失敗しても他を続ける。プラグインの `setup` はクリーンアップ関数（`AbortController.abort()`）を返す。
+
+### 観測できるもの・できないもの（OpenCode）
+
+- **観測して変換する**: セッション作成・削除、実行（ターン）開始・成功・失敗・中断、ユーザープロンプト受理の有無（本文なし）、ツール開始・終了・失敗と前後時刻からの `durationMs`、スキル発動（`session.skill.activated` の名前と ID のみ）、Bash 系ツールのテスト実行の推定成否（`confidence: estimated`）。
+- **観測できるが未変換（意図的なギャップ）**: `session.usage.updated` / `session.usage.recorded` / `session.step.ended` の `cost` と `tokens`。契約 v1 に usage 専用イベントが無く、ターンやツールに付けると合計が二重計上になるため、現時点では tokens/costUsd を保存しない（レポートでは不明）。`session.status`、`session.idle`、`session.archived`、`session.forked`、`session.compaction.*`、`session.tool.*` API イベントも未変換。
+- **観測できない／生成しない**: スキル提案・却下（`proposal.shown`）、スキル実行完了（`skill.executed`。公式に完了イベントが無い）、`hook.failure`、`task.end`、サブエージェントの開始・終了（`agent.start`/`agent.end`）、`session.inbox/*` の詳細、ツール以外のテスト結果。
+
+### 導入・アンインストール（すべて opt-in、実ユーザー設定は変更しない）
+
+一時プロジェクト設定の例（**このタスクでは未実行**。パスはリポジトリの絶対パスに置き換える）:
+
+```bash
+mkdir -p /tmp/opencode-adapter-demo/.opencode
+cat > /tmp/opencode-adapter-demo/.opencode/opencode.jsonc <<'JSON'
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/Schnee-dev/tools/session-analytics/adapters/opencode-plugin"]
+}
+JSON
+```
+
+- **有効化**: 上記のようにプロジェクトまたはグローバルの `opencode.json(c)` の `plugins` 配列へ `adapters/opencode-plugin` の絶対ディレクトリパスを追加する（公式にローカルパスはディレクトリ必須）。グローバル検出を使う場合は `~/.config/opencode/plugins/` 配下に配置する方法も公式に記載されているが、このプラグインは親ディレクトリの `../opencode.ts` を import するため、単純コピーではなくリポジトリ内ディレクトリを指定する方が安全（配置方法は実機未検証）。
+- **無効化**: 設定の `plugins` からエントリを削除する（OpenCode を再起動またはリロード）。環境変数 `SCHNEE_ANALYTICS_DISABLED=1` または data dir の `config.json` の `disabled: true` でも記録を止められる。
+- **アンインストール**: `plugins` からエントリを削除し、必要なら `./scripts/session_analytics.sh purge --all` で保存済みイベントを削除する。OpenCode 側の設定以外にインストーラーが書き込むファイルは無い。実ユーザーの `~/.config/opencode` はこのタスクで変更・テストしていない。
+- **データ**: 既定 DB は `~/.local/share/schnee-dev/session-analytics/events.sqlite`。ローカルのみで、プラグイン実行時にネットワーク送信はしない。`errors.log` の内部エラーはエラー名／コードのみで、例外メッセージ本文（プロンプトやツール内容を含み得る）は書かない。
+
+## 4. 共通の制約・未検証事項
+
+- Codex は **公式記載のみ・実機未検証**。`codex` バイナリはこのマシンに存在せず、実セッションでのフック発火・`/hooks` の trust フロー・`hooks.json` の読み込みは確認していない。テストは公式スキーマに基づく架空 payload と一時ファイルのみ。
+- OpenCode はインストール済み v2.3.2 の型定義と公式ドキュメントに基づくが、**実サーバーでのプラグインロード・イベント発火・実セッション取り込みは未検証**。一時プロジェクト設定の例も実行していない。実ユーザー設定は変更していない。
+- Claude Code 既存アダプターの動作は変更していない。Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。提案の観測不能、tokens/cost 不明などは `docs/session-analytics.md` のまま。
+- 3 アダプターとも、保存前に契約 v1 の全文字列へ秘密情報の伏字（`[REDACTED...]`）・制御文字除去・長さ制限を適用し、未知の追加フィールドは破棄する。`eventId` はホスト・セッション・イベント種別・識別子（OpenCode はイベント ID／ツール呼び出し ID／messageID、Codex は `tool_use_id`／`turn_id` 等）の SHA-256 先頭で、再送時は SQLite の主キーで冪等に無視される（JSONL spool には重複行が残り得るが `ingest` で冪等）。
+- `PostToolUse` / `execute.after` のテスト成否推定はコマンド文字列の正規表現とステータス／出力の失敗らしさによるヒューリスティックであり、テストランナー以外の失敗や出力形式の違いを取りこぼす可能性がある。コマンド・出力本文は保存しない。
+- SQLite 書き込み失敗時は JSONL spool を残して exit 0 / 例外なしで退避する（Codex recorder は exit 0、OpenCode plugin は例外なし）。自動再取り込みはしない。必要なら `./scripts/session_analytics.sh ingest <data-dir>/incoming.jsonl` を実行する。
+- 既存の `ingest` は、どのホストでも契約 v1 JSONL を直接取り込める（Codex の transcript JSONL を変換するコンバーターは提供しない。`transcript_path` は公式に不安定な内部形式とされているため読まない）。

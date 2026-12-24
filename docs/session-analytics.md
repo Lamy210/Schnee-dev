@@ -1,10 +1,10 @@
 # セッション時間分析（session analytics）設計メモ
 
-最終更新: 2026-12-24
+最終更新: 2026-12-25
 
 ローカル優先でセッションのメタデータイベントを集め、elapsed（観測区間の UNION）・内訳・ボトルネック・推定原因・反実仮想を Markdown / JSON で出す仕組み。実装は `tools/session-analytics/`、薄いラッパーは `scripts/session_analytics.sh`。ネットワーク送信は一切しない。プロンプト本文・ツール入力引数・ファイル内容は保存しない。
 
-対象外: 個人の評価・責任追及、会話本文の保存、クラウド集計、実ホストでの自動テスト（未検証。後述）。
+対象外: 個人の評価・責任追及、会話本文の保存、クラウド集計、実ホストでの自動テスト。Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。Codex / OpenCode は未検証（後述）。
 
 ## 1. 構成
 
@@ -20,6 +20,7 @@ tools/session-analytics/
   src/hooks.ts                          # settings.json の install/uninstall/diff/backup
   src/report.ts                         # UNION 集計・カテゴリ分割・レポート（md/json）
   test/*.test.ts                        # node --test（外部依存なし）
+  adapters/                             # Codex / OpenCode 用の分離アダプター（Claude Code 本線とは別）
   fixtures/fictional-events.jsonl       # 架空イベントログ（実データなし）
   fixtures/hook-payloads/*.json         # 架空の Claude Code hook 入力
   fixtures/expected-report*.md          # 期待レポート（fictional）
@@ -142,9 +143,17 @@ JSONL の1行 = 1イベント。SQLite に保存するときも同じフィー�
 - **実スキル発動と実行**: `Skill` ツールの `PreToolUse` を `skill.invoke`、`PostToolUse` / `PostToolUseFailure` を `skill.executed` として記録する。Skill ツールは権限確認で承認待ちになることがあるが、`PreToolUse` 時点の発動要求を `skill.invoke` とし、結果は `skill.executed` を見る。
 - **tokens / costUsd**: 公式 hook 入力に無いためレコーダーは作らない。レポートでは「不明」。
 - **テスト成否**: `Bash` のコマンド文字列をメモリ上でテスト実行パターン（`npm test` / `node --test` / `pytest` / `go test` / `cargo test` / `vitest` / `jest` / `scripts/check_*.sh` 等）に照合し、`PostToolUse` / `PostToolUseFailure` と `tool_response` の失敗らしさから判定するヒューリスティック。`confidence: estimated` とし、コマンドや出力本文は保存しない。PostToolUseFailure は公式に「ツール失敗後」なので failed とする。
-- 実ホストでの発火・実セッション取り込みは未検証（後述）。
+- 実ホストでの発火・実セッション取り込み: Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。
 
-## 5. 分析（report）
+## 5. 他ホストのイベントアダプター（Codex / OpenCode）
+
+Claude Code アダプター（`src/recorder.ts` / `bin/hook-recorder.ts` / `src/hooks.ts`）の動作は変更せず、別ホスト向けのアダプターを `tools/session-analytics/adapters/` に分離している。
+
+- **Codex**: 公式 hooks（https://developers.openai.com/codex/hooks 、2026-12-25 取得）の `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt` を契約 v1 に変換する。`adapters/codex-hook-recorder.ts` は stdin JSON を読み常に exit 0。`adapters/codex-install.ts` は `$CODEX_HOME/hooks.json`（既定 `~/.codex/hooks.json`）への opt-in installer で、既定 dry-run、自分の handler だけを管理する。Codex CLI は未導入のため**公式記載のみ・実機未検証**。`PostToolUseFailure` やスキル発動イベントは公式に無いため `tool.failure` / `skill.invoke` は生成しない。
+- **OpenCode**: 公式 V2 プラグイン API（https://opencode.ai/docs/build/plugins/server/ 、https://opencode.ai/docs/build/api/ 、2026-12-25 取得）に基づく `adapters/opencode.ts` と `adapters/opencode-plugin/index.ts`。`ctx.event.subscribe` と `ctx.tool.hook("execute.before"/"execute.after")` / `ctx.session.hook("prompt")` から契約 v1 イベントを作り、既存の JSONL spool + SQLite に書く。例外を投げず、失敗はローカル `errors.log` に安全なエラー種別だけを残す。`opencode --version` v2.3.2 は確認したが実サーバーでのロード・発火は未検証。`tokens`/`costUsd` は公式イベントにあるが契約 v1 に対応種別が無く未変換、スキル提案・`skill.executed`・`hook.failure` は生成しない。
+- **共通の制約**: どちらもメタデータのみ（プロンプト本文・ツール入力/出力・ファイル内容・エラー本文を保存しない）、実行時ネットワークなし、`SCHNEE_ANALYTICS_DB` / `SCHNEE_ANALYTICS_DISABLED` / `config.json` の `excludedRepos` を尊重、`eventId` で冪等。詳細な比較表・導入手順・未観測ギャップは `docs/session-analytics-adapters.md` を参照。テストは架空 payload と一時ディレクトリのみで、実ユーザーの `~/.codex` / `~/.config/opencode` は変更していない。
+
+## 6. 分析（report）
 
 実装は `src/report.ts`。すべての時間はイベントから再計算し、保存時に集計値を固定しない。
 
@@ -159,7 +168,7 @@ JSONL の1行 = 1イベント。SQLite に保存するときも同じフィー�
 
 「elapsed = 観測区間の UNION」は、並列サブエージェントやツールの重なりを二重計上しないため。`--all` は全イベントの UNION なので、同時刻に重なる別セッションがあればその分も重複除去される。
 
-## 6. インストール・doctor・アンインストール
+## 7. インストール・doctor・アンインストール
 
 ```bash
 # 既定は dry-run（settings.json は変更しない。差分だけ表示）
@@ -182,7 +191,7 @@ bash scripts/session_analytics.sh uninstall-hooks --apply
 - 適用時は一時ファイルに書いて rename し、変更前ファイルを `${settings}.bak-<ISO時刻>` にコピーする（新規作成時はバックアップ不要）。既存ファイルのパーミッション（例: `0600`）は一時ファイルとバックアップに引き継いで保持し、新規作成する settings ファイルは `0600` で作る。
 - 実ユーザーの `~/.claude/settings.json` はテストで触らない。テストはすべて一時ディレクトリの settings を使う。
 
-## 7. プライバシーと安全性
+## 8. プライバシーと安全性
 
 - **保存しない**: プロンプト本文、ツール入力引数、ツール出力、ファイル内容、`last_assistant_message`、`transcript_path`、`cwd` のフルパス、エラー本文、タスク名・説明。hook 入力からは許可したメタデータだけを取り出す。`tool_input.command` はテスト判定のためメモリ内で正規表現照合するだけで、どこにも保存しない。`tool_response` は失敗らしさの真偽判定だけに使う。
 - **伏字**: 保存前に `redactString` を全文字列へ適用。契約違反イベントの隔離も許可メタデータだけの要約（伏字・切り詰め）にし、生の payload を残さない。
@@ -191,9 +200,9 @@ bash scripts/session_analytics.sh uninstall-hooks --apply
 - **データの置き場所**: 既定は `~/.local/share/schnee-dev/session-analytics/`。DB・エクスポートの権限は OS の umask に従う。共有端末ではディレクトリを `chmod 700` するなど利用者側で保護する。エクスポート JSONL も同じメタデータを含む。`purge` は `secure_delete` + `VACUUM` + WAL truncate checkpoint で削除内容をファイルからスクラブする（ベストエフォート）。
 - レポートは個人の評価・責任追及に使わない旨を先頭に明記し、断定できる事実と推定を分ける。
 
-## 8. 既知の制約・未検証
+## 9. 既知の制約・未検証
 
-- **実ホスト未検証**: Claude Code 実機でのフック発火・実セッションのライブ取り込みは実施していない。公式ドキュメント（2026-12-24 取得）のスキーマに基づく単体テストと fictional payload の記録テストのみ。`install-hooks` は一時ディレクトリの settings でテストした。
+- **実ホスト**: Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得）のスキーマに基づく単体テストと fictional payload の記録テスト、`install-hooks` の一時ディレクトリ settings テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。
 - **提案・却下は hooks で観測不能**: 公式 hooks に該当イベントが無いため、`proposal.shown` はレコーダーから生成しない。契約・レポートは他ホストからの取り込みを想定して対応するが、実データでは未確認。
 - **hook.failure**: 同様に公式 hooks からは生成しない。レコーダー内部エラーはローカルの `errors.log` に残す。
 - **tokens / cost**: 公式 hook 入力に無いため、そのままでは常に「不明」。イベントに `tokens` / `costUsd` を追加して取り込んだ場合のみ集計する。
@@ -205,7 +214,8 @@ bash scripts/session_analytics.sh uninstall-hooks --apply
 - **重複指標の定義**: `executionOverlapMs` は turn の包含を除いた tool/skill（および対応する tool 区間を持たない test）区間の単純和−UNION、`parallelAgentOverlapMs` はサブエージェントの agent 区間同士の単純和−UNION。`allIntervalOverlapMs` は turn 包含も含む全 interval の単純和−UNION で参考値。ターン内の tool/skill の入れ子は「並列重複」と呼ばない。
 - **反実仮想・改善実験**: 観測区間の除去計算や推定原因は因果効果の実測ではない。次回の実験は仮説であり、効果は次の計測で確認する。
 
-## 9. 変更履歴
+## 10. 変更履歴
 
 - 2026-12-24: 初版。契約 v1、SQLite/JSONL ingest、hook アダプター、install/uninstall/doctor、UNION ベースのレポート、架空 fixture とテスト（37件）を追加。
 - 2026-12-24: 独立 QA の指摘を修正。turn 対応付けの厳密化（stale `user.prompt` フォールバック廃止・turnId 不一致を位置で補わない）、値フラグの空/欠落を exit 1、settings のパーミッション保持と新規 0600、uninstall の不要な書き込み抑止、purge の `secure_delete` + `VACUUM` + WAL checkpoint、導出区間を含むデータ期間、空行の `badLines` 統一、途中行の累計カウンタ除外、隔離の重複防止、所有者判定の厳密化、重複指標の分離と `--all` タイムライン省略、週別/タスク別見積もりの一部不明表示、テスト追加（48件）。
+- 2026-12-25: Codex / OpenCode 用の分離アダプター（`tools/session-analytics/adapters/`）、架空 payload のテスト、比較・導入手順ドキュメント `docs/session-analytics-adapters.md` を追加。Claude Code アダプターの動作は変更なし。Codex は公式記載のみ・実機未検証、OpenCode は実サーバー未検証。
