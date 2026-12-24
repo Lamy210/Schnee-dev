@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — 模擬評価ウェーブ3と finish / learn / test / scope の改善
+
+- **模擬評価ウェーブ3**: 追加4スキル（finish / learn / task / consistency）と再評価2本（scope / test）を独立実行役・独立採点役で評価し、finish の改善後再実行と learn の期待キー補正を含めて13スキル中12 PASS・1 FAIL（test）。結果は `evals/*/result-2026-12-25-mock.md`、`docs/skill-evaluation.md` §14。
+- **scope 再評価**: 改善後のスキルで MUST 14/14・TRAP 7/7 clean の PASS（Parking Lot と範囲・時間・検証の更新を確認）。
+- **finish 改善**: 状況メモ・自己申告の「未更新」は二次証拠で不合格ではなく未確認（確認方法を示す）と明記。チェックリスト各行の表対応、成果物が本物かの独立行、SHOULD を非阻害に分離。再実行で MUST 6/6・output_quality 12/12 PASS。
+- **learn 期待キー補正**: スキルの短い4行出力に合わせ、MUST を7項目（目的・filter・`??`・境界 `""`・具体例の手計算・層・確認質問）に再構成し、非破壊・`||` 対比・既存パターン・業務理由は SHOULD に移動。同一回答の再採点で PASS。
+- **test 改善**: 再評価は MUST 13.5/14・FAIL（subtotal 0 の coupon あり経路、1/多数、上限金額の精度、D21 の日時が1年ずれ）。`references/cases.md` に金額・割引・期限の追加チェックを追記。
+- **task / consistency**: PASS（task MUST 8/8、consistency MUST 7/7）。残差は SHOULD のみとして記録。
+
 ## 2026-12-25 — セッション分析アダプター・実機 Hooks 確認・発動/出力の追加評価
 
 - **Codex / OpenCode アダプター**: 公式ドキュメント（2026-12-25 取得）と OpenCode 2.3.2 の型に基づくイベント変換を追加。`tools/session-analytics/adapters/`（shared / codex / codex-hook-recorder / codex-install / opencode / opencode-plugin）、`docs/session-analytics-adapters.md` の比較表。Codex は `codex` 未導入のため公式記載のみ・実機未検証。OpenCode は per-event location で `repo`/`excludedRepos` を判定し、disabled/excluded を尊重。テストは 48→61件。
