@@ -9,21 +9,21 @@
 | 層 | 問い | 主な指標 | 現在の証拠 |
 |---|---|---|---|
 | 発動 | 正しい場面で読み込まれるか | Trigger Precision / Recall、誤発動率、ケース別発動率 | eval 構造 + 1ケース実測（review PASS、132秒） |
-| 出力 | 使った結果、期待通りか | タスク成功率、事実誤認、不要な追加提案、長さ、時間 | 全11本に criteria。実行採点は未実施 |
+| 出力 | 使った結果、期待通りか | タスク成功率、事実誤認、不要な追加提案、長さ、時間 | 全16本に criteria。実行採点は一部のみ |
 | 利用者 | 結局、作業は楽になったか | 同じ説明の繰り返し、訂正回数、中断からの復帰、完了までの時間 | なし |
 
 発動率が高くても出力が悪ければ効果はない。出力が良くても発動しなければ意味がない。3層を混ぜて「良くなった」と言わない。
 
 ## 2. 現状の数値（2026-12-24）
 
-- スキル: 12本。description の合計は 1,976 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 418 行。references: 合計 530 行（うち schnee-review が 417 行）
-- eval ケース: 合計 246 件
-  - should_trigger 80 / should_not_trigger 63 / boundary 40 / insufficient_info 25 / near_miss 38
-- 深さの偏り: schnee-code-map 14/8/6/3/3、schnee-review 10/5/4/2/4、schnee-task 10/5/3/2/4、schnee-debug 6/5/3/2/3。他8本は最低ラインの 5/5/3/2/3
-- fixture を持つのは code-map・review・task・reply の4本
-- 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が6組（例「返信文を考えて」は8スキル、「コードの意味を教えて」は6スキル）
-- should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が4件、finish / skill-eval が各1件、他は0件
+- スキル: 16本。description の合計は 3,060 文字（常時コンテキストに入る索引。トークン数は未計測）
+- 本文: 合計 1,243 行。references: 合計 1,823 行（うち schnee-review が 417 行）
+- eval ケース: 合計 351 件
+  - should_trigger 110 / should_not_trigger 86 / boundary 61 / insufficient_info 36 / near_miss 58
+- 深さの偏り: schnee-task 13/5/6/3/7、schnee-code-map 14/8/6/3/3、schnee-review 10/5/4/2/4、schnee-learn 9/7/6/3/4、schnee-debug 6/5/3/2/3。拡充で差は縮んだが、まだ偏りは残る
+- fixture を持つのは12本（code-map, consistency, debug, finish, learn, question, reply, retrospective, review, task, test, visual-spec）
+- 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が8組
+- should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が5件、finish / retrospective / skill-eval が各1件、他は0件
 - near_miss の行き先は schnee-review が最多（10本から参照）。次に schnee-learn（5）、schnee-code-map（4）、schnee-finish / schnee-visual-spec（各3）
 - 結果ファイル `evals/<name>/result-YYYY-MM-DD.md` はまだ0件
 

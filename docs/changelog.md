@@ -39,5 +39,12 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **schnee-commit 新規**: リポジトリの commit 規約と履歴を読み、変更の把握 → 検証 → コミット計画 → 実行報告 → PR本文まで扱う。push・PR作成・マージは明示依頼時だけ。eval と output_quality を追加。
 - **リポジトリ情報の確認**: `common.md` の実装前確認に、README / CONTRIBUTING / AGENTS.md / CLAUDE.md / docs / ADR / lint・test・commit 規約を読む項目を追加。
 - **CLAUDE.md / AGENTS.md を無視しない**: 両ファイルは必ず確認し、矛盾する指示は具体的な方を優先して理由を1行残すルールを `common.md` と `schnee-commit` に追加。
+- **schnee-question 新規**: 早期相談の判断（10〜15分・同一エラー3回などは目安で、時間だけでは止めない）、質問の5点セット（目的・確認済みの事実・聞きたい1点・選択肢・仮置き）、待機中の安全な並行作業、アンチパターンを整理。references は質問パターンとブロック中の動き。
+- **schnee-finish 拡充**: 受入条件の抽出（暗黙条件含む）→ 証拠との対応 → 項目ごとの PASS/FAIL/UNVERIFIED → 提出/保留の判定まで自己完結化。references は `acceptance.md` と `evidence.md`。
+- **共通契約**: `docs/skill-system.md` にパッケージ構成・行数予算・description 規約・eval スキーマ・発動ルーティング・レーン分担・完了条件を定義。
+- **schnee-retrospective 新規**: セッションの事実と時間の分析（経過は区間の和集合・不明を0にしない）、ボトルネック上位3件と証拠イベント、反実仮想は推定と明記、次回の実験1〜3件まで扱う。references は `metrics.md` / `report-template.md` / `antipatterns.md`。架空ログ fixture 付き。
+- **schnee-test 新規**: 受入条件と失敗モードから優先順付きケース表、境界マトリクス、assert の強さ（mutation 思考）、flaky 回避、終了条件まで。references は `cases.md` / `assertions.md` / `antipatterns.md`。架空の割引コード fixture 付き。
+- **schnee-task 拡充**: ゴール契約、MVP 分割、楽観/標準/悲観の見積もりと実績の記録、進捗記号、50%/100%/進捗なしでの振り返りと3択の再交渉、中断メモと再開、Parking Lot まで。references は `estimation.md` / `progress-and-resume.md` / `overrun.md`。
+- **schnee-learn 拡充**: 最初に1問で目的と深さを確認し、入出力例で段階的に説明、言語仕様/ライブラリ/プロジェクト規約の3層を区別、既存コードへの接続と確認質問まで。references は `examples-typescript.md` / `explanation-patterns.md`。
 
 検証: `bash scripts/check_skills.sh` / `bash scripts/check_evals.sh`

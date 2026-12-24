@@ -21,6 +21,9 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | コードを理解する | [schnee-learn](skills/schnee-learn/SKILL.md)　このfilterを入力例で説明して |
 | 相談する | [schnee-reply](skills/schnee-reply/SKILL.md)　遅延の相談を3行で下書きして |
 | 提出を決める | [schnee-finish](skills/schnee-finish/SKILL.md)　前回から変わった証拠で提出可否を確認して |
+| 相談のタイミングに迷う | [schnee-question](skills/schnee-question/SKILL.md)　15分調べても分からない、何を聞くべき？ |
+| 作業を振り返る | [schnee-retrospective](skills/schnee-retrospective/SKILL.md)　今日の作業が長かった理由を時間と証拠で分析して |
+| テストを設計する | [schnee-test](skills/schnee-test/SKILL.md)　この変更を守るテストを優先順で設計して |
 | 一貫性を検証する |　[schnee-consistency](skills/schnee-consistency/SKILL.md)　既存と違う命名、チーム規約？個人の好み？ |
 | スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
 | スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |

@@ -21,6 +21,9 @@
 | schnee-code-map | 複数ファイル間の呼び出し関係・データフローの可視化（3階層開示） | **新規** |
 | schnee-debug | バグ調査・根本原因の特定・修正案の比較 | **新規** |
 | schnee-commit | コミット分割・メッセージ・PR本文（リポジトリ規約を確認） | **新規** |
+| schnee-question | 早期相談の判断・質問文・待機中の安全な作業 | **新規** |
+| schnee-retrospective | セッションの時間分析・ボトルネック・次回の改善実験 | **新規** |
+| schnee-test | テスト設計・境界値・回帰・検出力の評価 | **新規** |
 
 ## 統合・作成しなかったスキル
 
@@ -29,11 +32,9 @@
 | schnee-code-reader | **schnee-learn に統合** | 目的が重複。learn を拡張して構文解説・既存差分を含めた |
 | schnee-artifact-check | **schnee-finish に統合** | 完了判定と成果物確認は一体。finish に Before/After 項目を追加 |
 | schnee-context | **P2 保留** | schnee-task の中断メモ機能で代替可能。必要なら後続で検討 |
-| schnee-question | **P1 保留** | schnee-reply の相談パターンで部分的に対応。独立スキルは P0 完了後 |
 | schnee-decision | **P1 保留** | 判断支援。common.md の方針で大部分をカバー |
 | schnee-timebox | **P1 保留** | schnee-task の時間枠機能で代替 |
 | schnee-research | **P1 保留** | 一次情報の扱いを common.md に追加検討 |
-| schnee-retrospective | **P1 保留** | 失敗分析のテンプレートが必要か実案件で検証 |
 | schnee-knowledge | **P2 保留** | 再利用可能な知識の整理。CLAUDE.md / memory の運用と調整 |
 
 ## description 統一ルール
