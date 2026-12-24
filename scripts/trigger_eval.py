@@ -9,6 +9,11 @@ evals/<skill>/evals.json のケースを claude CLI に流し、Skill ツール�
   python3 scripts/trigger_eval.py --dry-run
   python3 scripts/trigger_eval.py --skill schnee-review --runs 3
   python3 scripts/trigger_eval.py --limit 5 --timeout 180
+  python3 scripts/trigger_eval.py --skill schnee-code-map --kind near_miss --contains "このPRをマージしてよいか判断して"
+
+絞り込み:
+  --kind は should_trigger,should_not_trigger,near_miss をカンマ区切りで指定する。
+  --contains は query の部分文字列一致。どちらも省略時は全ケース対象。
 
 前提:
   - claude CLI にログイン済み
@@ -100,6 +105,11 @@ def main():
     parser = argparse.ArgumentParser(description="スキル発動率の実測")
     parser.add_argument("--skill", help="1つのスキルだけ測る")
     parser.add_argument("--runs", type=int, default=3, help="ケースごとの実行回数 (default: 3)")
+    parser.add_argument(
+        "--kind",
+        help="ケース種別で絞る (should_trigger,should_not_trigger,near_miss のカンマ区切り)",
+    )
+    parser.add_argument("--contains", help="query に含まれる部分文字列で絞る")
     parser.add_argument("--limit", type=int, default=0, help="先頭から何ケースだけ測るか (0=全部)")
     parser.add_argument("--sample", type=int, default=0, help="スキルごとに何ケースだけ抜き取るか (0=全部)")
     parser.add_argument("--seed", type=int, default=1, help="--sample の乱数シード")
@@ -114,6 +124,18 @@ def main():
         parser.error("--runs は 1 以上")
 
     cases = load_cases(args.skill)
+    if args.kind is not None:
+        allowed_kinds = {"should_trigger", "should_not_trigger", "near_miss"}
+        kinds = [k.strip() for k in args.kind.split(",")]
+        if not kinds or any(not k or k not in allowed_kinds for k in kinds):
+            parser.error(
+                "--kind は should_trigger,should_not_trigger,near_miss のカンマ区切りで指定する"
+            )
+        cases = [case for case in cases if case[1] in kinds]
+    if args.contains is not None:
+        if not args.contains:
+            parser.error("--contains には空でない部分文字列を指定する")
+        cases = [case for case in cases if args.contains in case[2]]
     if args.limit:
         cases = cases[: args.limit]
     if args.sample:

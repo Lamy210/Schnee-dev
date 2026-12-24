@@ -66,6 +66,19 @@ session_analytics.sh export [--db <path>] [--out <file>]
 - レコーダー `bin/hook-recorder.ts` は stdin の hook JSON を契約 v1 イベントに変換し、`incoming.jsonl` 追記 → SQLite 挿入を行う。常に exit 0、stdout/stderr なし。失敗時は `errors.log` に伏字済みの短い行を残して退避する（SQLite 失敗時も JSONL spool が残る）。
 - 導入する公式 hook イベント: `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop`, `StopFailure`, `Interrupt`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `SubagentStop`, `TaskCompleted`（公式 hooks reference で確認、2026-12-24 取得）。
 
+## 他ホストのアダプター（Codex / OpenCode）
+
+Claude Code アダプターとは分離して、`tools/session-analytics/adapters/` に Codex と OpenCode 用のイベントアダプターを追加している。どちらも opt-in で、ローカル完結・メタデータのみを保存する。
+
+- **Codex**: `adapters/codex.ts` / `adapters/codex-hook-recorder.ts` / `adapters/codex-install.ts`。公式 hooks ドキュメント準拠だが、Codex CLI 未導入のため**公式記載のみ・実機未検証**。導入は既定 dry-run:
+  ```bash
+  node tools/session-analytics/adapters/codex-install.ts install --hooks /tmp/codex-hooks/hooks.json
+  node tools/session-analytics/adapters/codex-install.ts install --hooks /tmp/codex-hooks/hooks.json --apply
+  node tools/session-analytics/adapters/codex-install.ts uninstall --hooks /tmp/codex-hooks/hooks.json --apply
+  ```
+- **OpenCode**: `adapters/opencode.ts` と `adapters/opencode-plugin/index.ts`（OpenCode v2 プラグイン形式）。`opencode.json(c)` の `plugins` に `adapters/opencode-plugin` ディレクトリの絶対パスを追加して有効化する。**実サーバー未検証**。
+- 観測できるイベント・未観測のもの・tokens/cost やスキル提案などのギャップ・導入手順・アンインストールは `docs/session-analytics-adapters.md` を参照。
+
 ## プライバシー
 
 - **保存しない**: プロンプト本文、ツール入力引数、ツール出力、ファイル内容、`last_assistant_message`、`transcript_path`、`cwd` のフルパス、エラー本文。テスト判定のためメモリ内で `Bash` のコマンド文字列と `tool_response` を見ることはあるが、保存はしない。`repo` は `cwd` の basename のみ。
@@ -106,7 +119,7 @@ fixture はすべて架空: `fixtures/fictional-events.jsonl`（並列サブエ�
 
 ## 未検証・限界
 
-- **実ホストでのフック発火・実セッションのライブ取り込みは未検証**。公式ドキュメント（2026-12-24 取得: https://code.claude.com/docs/en/hooks 、https://code.claude.com/docs/en/tools-reference 、https://code.claude.com/docs/en/skills ）のスキーマに基づく単体テストと、架空 payload を stdin に渡す CLI テストのみ実施。実際の `~/.claude/settings.json` は変更・テストしていない。
+- **実ホストでのフック発火・ライブ取り込み**: Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](../../docs/session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得: https://code.claude.com/docs/en/hooks 、https://code.claude.com/docs/en/tools-reference 、https://code.claude.com/docs/en/skills ）のスキーマに基づく単体テストと、架空 payload を stdin に渡す CLI テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。
 - **スキル提案の表示・却下は Claude Code hooks では観測できない**（公式 hooks 一覧に該当イベントが無い）。レコーダーは `proposal.shown` を生成しない。提案・却下は他ホストの JSONL 取り込み時のみ扱う。
 - **hook.failure も公式 hooks からは生成しない**。レコーダー内部エラーは `errors.log` に残す。`hook.failure` は他ホスト由来の契約イベントとして取り込み可能。
 - **tokens / costUsd** は公式 hook 入力に無いため、そのままでは常に「不明」。
@@ -116,10 +129,11 @@ fixture はすべて架空: `fixtures/fictional-events.jsonl`（並列サブエ�
 - SQLite 書き込み失敗時は JSONL spool に退避するが自動再取り込みはしない（`ingest <data-dir>/incoming.jsonl` で復旧）。
 - カテゴリ分類は機械的で、`Bash` の通常実行は `other`、モデルの思考時間は turn 区間の `other` に含まれる。反実仮想・原因仮説・実験は推定であり因果を実測したものではない。
 - `purge` のスクラブ（`secure_delete` + `VACUUM` + WAL truncate）はベストエフォート。バックアップ・OS スナップショット・外部コピーに残った過去データは消さない。
-- スキル提案の表示・却下、実ホストの hook 発火、tokens/cost の実値は引き続き未検証（上記）。
+- スキル提案の表示・却下、tokens/cost の実値、Stop・ツール系・Skill の実機発火は引き続き未確認（上記の一部実機確認を参照）。
 
 ## 変更ファイル
 
 - `tools/session-analytics/**`（実装・テスト・fixture・この README）
 - `scripts/session_analytics.sh`（CLI ラッパー）
 - `docs/session-analytics.md`（設計・契約・プライバシー・制約）
+- `docs/session-analytics-adapters.md`（Codex / OpenCode アダプターの比較・導入・未検証事項）
