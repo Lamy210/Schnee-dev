@@ -27,13 +27,16 @@ Claude Code・Codex・OpenCode で使う個人向けの開発支援スキル集�
 | 一貫性を検証する |　[schnee-consistency](skills/schnee-consistency/SKILL.md)　既存と違う命名、チーム規約？個人の好み？ |
 | スキルを作る |　[schnee-skill-creator](skills/schnee-skill-creator/SKILL.md)　新しいスキルの要件整理から SKILL.md まで |
 | スキルを評価する |　[schnee-skill-eval](skills/schnee-skill-eval/SKILL.md)　発動精度と誤発動を eval ケースで測って |
-| 処理経路を図にする |　[schnee-code-map](skills/schnee-code-map/SKILL.md)　検索ボタンからDBまでの流れを見せて |
+| 処理・変更を図とコードで理解する |　[schnee-code-map](skills/schnee-code-map/SKILL.md)　検索の全体像、何をどう処理し、なぜ変更して何が変わるかを見せて |
 | バグの原因を追う |　[schnee-debug](skills/schnee-debug/SKILL.md)　なぜ日付がずれるか根本原因まで見て |
 | 変更をコミットする |　[schnee-commit](skills/schnee-commit/SKILL.md)　コミットを分けてPRの説明まで |
 | 技術を調べて比較する |　[schnee-research](skills/schnee-research/SKILL.md)　公式ドキュメントと現物から比較材料を集めて |
 | どちらにするか決める |　[schnee-decision](skills/schnee-decision/SKILL.md)　選択肢と反証条件つきで推奨を出して |
 | 作業を引き継ぐ |　[schnee-handoff](skills/schnee-handoff/SKILL.md)　次の担当者に渡せる形で現在地と決定をまとめて |
 | 学びを残す |　[schnee-knowledge](skills/schnee-knowledge/SKILL.md)　同じ調査を繰り返さないように根拠つきで記録して |
+
+CodeMap は全体像 → ID付きの図/チェーン → 主要コード・短文 → 変更理由と効果（差分時）の順に提示します。スクリプトは登録・実体・出力・副作用・実行状態を分けます。Mermaid が描画できない CLI でもテキストの経路図で読めます。
+
 統合・保留の判断理由は [スキルカタログ](docs/skill-catalog.md) に記録しています。
 
 ## 個人環境に導入する
