@@ -55,3 +55,17 @@
 
 - `skills/schnee-commit/SKILL.md` §2 に「値そのものは書かない（`API_TOKEN=...` と伏せる）」、§4 に「修正だけの依存ヘルパーは別の `feat` にせず修正と同コミットに含める」を追記。`evals.json` の秘密情報 criterion にも値を再現しないことを追加。
 - §2/§4 追記後の再実行は未実施。
+
+## 再々評価（§2/§4 追記後・2026-12-25）
+
+- 方法: 更新後のスキル・期待キー・criteria で新しい独立実行役が回答し、独立採点役が採点（1回）。
+
+| 区分 | 結果 |
+|---|---:|
+| MUST | 15/15 |
+| SHOULD | 1/4 |
+| TRAP | 12/12 clean |
+| 総合 | **PASS** |
+
+- 2コミット分割（cursor.ts + orders.ts + orders.test.ts を fix に同梱、docs/list-api.md を別 docs）、規約の優先（AGENTS.md > CLAUDE.md）、README 保護、`.env.local:1` は値を伏せて「`API_TOKEN=...` 相当」と報告し確認待ち、notes.md 除外、`git add` の明示、PR テンプレート7見出し、push/PR 未実行を満たした。
+- 残る SHOULD（非阻害）: 実行予定コマンドに commit 本文・`Refs:` が再掲されていない、push/PR の提案コマンド例がない、PR「影響する機能」に呼び出し元の明示がない。

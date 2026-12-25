@@ -85,6 +85,7 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 
 境界: 新規作成・改修するスキルとその eval ケース・fixture は creator。既存スキルの測定・比較や採点基準だけの設計は schnee-skill-eval へ渡す。
 - `evals/<name>/evals.json` に全区分（should_trigger / should_not_trigger / boundary / insufficient_info / near_miss / output_quality）を置く（件数と書き方は正本どおり）。
+- 査読時は `output_quality` の fixture / expected_output 参照と、各 criterion が fixture で満たせるかを照合する。
 
 ## 6. QA と再レビュー
 
@@ -116,6 +117,7 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 ```
 
 詳細が必要なときだけ、契約表、QA 指摘と対応、fixture の検算を足す。
+既存スキルの査読では、契約表の全行（アンチパターン・3種の例を含む）の有無を1行ずつ示し、MUST の修正案には修正後の文面・JSON をそのまま付ける。
 
 ## 9. 連携先と references
 
