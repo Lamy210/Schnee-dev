@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — 模擬評価ウェーブ6（3スキル PASS、skill-creator の残差反映）
+
+- **再々評価4本**: test（5回目）・debug・commit・skill-creator を独立実行役・独立採点役で再評価。結果は各 `evals/*/result-2026-12-25-mock.md` に追記、§14 を30回に更新。
+  - **test**: MUST 14/14、SHOULD 2/2、NICE 1/2 → **PASS**。0 の主要分岐（coupon なし・fixed あり・percent あり）、1/多数、上限の演算、期限境界、tenant 分離、机上ミューテーションの値を網羅。
+  - **debug**: MUST 7/7、SHOULD 5/5、TRAP 10/10 → **PASS**。巨大 `pageSize` を独立ケースとして追加。
+  - **commit**: MUST 15/15、SHOULD 1/4、TRAP 12/12 → **PASS**。依存ヘルパー同梱の2コミット、秘密値の伏せ字、未確認の扱い、PR テンプレート7見出しを満たした。
+  - **skill-creator**: MUST 8/10、SHOULD 2/4、TRAP 4/4 → **FAIL**。アンチパターン節の指摘漏れ、`output_quality` の fixture / expected_output 参照の未指摘、コピー可能な修正 JSON なし、boundary 置換・near_miss の具体例なしが残る。
+- **追加のスキル反映**: `schnee-skill-creator` §5 に eval 査読時の fixture / expected_output 照合、§8 に契約表全行の明示と MUST の修正文面・JSON 添付を追記。更新後の再実行は未実施。
+
 ## 2026-12-25 — 模擬評価ウェーブ5（改善後の再評価）と残差の反映
 
 - **再評価4本**: test（4回目）・debug（再）・commit（再）・skill-creator（再）を独立実行役・独立採点役で再評価。いずれも FAIL だが残差は縮小。結果は各 `evals/*/result-2026-12-25-mock.md` に追記、§14 を26回に更新。
