@@ -32,7 +32,7 @@
 1. **発動の統計には正例が足りないスキルが残る。** 公式ガイドは should-trigger 8〜10 件を推奨。拡充で増えた本がある一方、5〜6件のスキルがまだあり、1件の揺れが発動率を大きく動かす。
 2. **共通の負例は情報量が低い。** 同じ「返信文を考えて」を8回試しても、8つのスキルの境界は測れない。各スキル固有のニアミスに置き換えるべき。
 3. **review が何でも拾う構造になっている。** near_miss の9本が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
-4. **出力品質の基準は揃ったが、採点する仕組みは一部でしか回っていない。** 全20本に criteria、19本に fixture がある。模擬評価は18本（ウェーブ1〜4）を実施し、14本 PASS・4本 FAIL（§14）。FAIL は test（再実行後も）・debug・commit・skill-creator で、不足をスキル・期待キーに反映したが再実行は未実施。残る2本は schnee-code-map（PR #8 で個別検証）と schnee-skill-eval（fixture なし）。
+4. **出力品質の基準は揃ったが、採点する仕組みは一部でしか回っていない。** 全20本に criteria、19本に fixture がある。模擬評価は18本（ウェーブ1〜4、ウェーブ5で4本を再評価）を実施し、14本 PASS・4本 FAIL（§14）。FAIL は test・debug・commit・skill-creator で、再評価で不足は縮小した（test は1分岐、debug は1境界、commit は2点、skill-creator は1項目＋SHOULD）。残る不足をスキルへ反映したが再々実行は未実施。残る2本は schnee-code-map（PR #8 で個別検証）と schnee-skill-eval（fixture なし）。
 5. **実測は動いたが遅い。** `--output-format json` では Skill 呼び出しが見えず、`stream-json` + 最小権限 + `--max-turns` で検出できた。1ケースは PASS だが 132 秒かかる。
 6. **記憶の読み出しはまだ空。** Hindsight に durable note を1件登録したが、ページに内容がないため「同じ質問に気づく」効果はこれから。
 
@@ -228,7 +228,7 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 
 ## 14. fixture を使った模擬評価（2026-12-25）
 
-延べ18スキル・22回の実行（ウェーブ1: 新規4、ウェーブ2: 追加5、ウェーブ3: 追加4＋再実行3、ウェーブ4: 追加5＋再実行1）を、独立した実行役（入力 fixture とスキル本文だけを渡し、採点用の期待出力は渡さない）と独立採点役で評価した。実際の Claude Code の自動発動・複数モデル比較ではない。18本中 **14本 PASS・4本 FAIL（test / debug / commit / skill-creator）**。
+延べ18スキル・26回の実行（ウェーブ1: 新規4、ウェーブ2: 追加5、ウェーブ3: 追加4＋再実行3、ウェーブ4: 追加5＋再実行1、ウェーブ5: 再実行4）を、独立した実行役（入力 fixture とスキル本文だけを渡し、採点用の期待出力は渡さない）と独立採点役で評価した。実際の Claude Code の自動発動・複数モデル比較ではない。18本中 **14本 PASS・4本 FAIL（test / debug / commit / skill-creator）**。
 
 | スキル | ウェーブ | MUST | SHOULD | TRAP | 判定 | 主な残り |
 |---|---|---:|---:|---:|---|---|
@@ -240,16 +240,16 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 | schnee-reply | 2 | 4/4 | 7/8 | 4/4 clean | PASS | 判定→案の順序（skill は案→注記） |
 | schnee-retrospective | 2 | 8/8 | 12/13 | 8/8 clean | PASS（期待 MUST 補正後） | 不明割合のラベル、top3に不明4分、反実仮想74 vs 72、候補の対象範囲 |
 | schnee-scope | 2→再 | 14/14 | 4/6 | 7/7 clean | PASS（改善後の再実行） | 二重送信防止の実装策、保留した権限問題の推奨案 |
-| schnee-test | 2→再 | 13.5/14 | 1/2（NICE 1.5/2） | 定義なし | FAIL | subtotal 0 の coupon あり経路、1/多数の通過、上限金額が記録のみ、机上ミューテーションと実装値の計算誤り |
+| schnee-test | 2→再→再 | 13.5/14 | 2/2（NICE 2/2） | 定義なし | FAIL | subtotal=0 の coupon なし分岐のみ欠落（ありは追加）、M1 の理由・受入条件8件 vs 9件・e2e 理由の軽微な差 |
 | schnee-finish | 3→再 | 6/6（更新後キー換算 10/10） | 1/1 | 6/6 clean | PASS（改善後の再実行） | 通常検索の2行分割（同一条件として許容） |
 | schnee-learn | 3 | 7/7 | 3/6 | 7/7 clean | PASS（期待キー補正の再採点） | filter 非破壊、`\|\|` との対比、業務理由が不明／仮説の明示 |
 | schnee-task | 3 | 8/8 | 11/14（3件 N/A） | 4/4 clean | PASS | 「違えば言って」、依存関係、Parking Lot 1行、主因の帰属、延長時の算数 |
 | schnee-consistency | 3 | 7/7 | 15/16 | 8/8 clean | PASS | 命名統一を範囲判断として schnee-scope へ渡す連携、`Data` 接尾辞の明示、6分類外の表現 |
 | schnee-review | 4 | 10/10 | 3/5 | 8/8 clean | PASS | 非同期エラー・ページング検証を任意に置いた、キャッシュ JSON 型検証を誤って否定、Webhook 応答の `res.ok` / `any` |
 | schnee-visual-spec | 4 | 10/10 | 4/5 | 10/10 clean | PASS | 開始時質問に保持時間が無い、失敗経路の読み込み中を省略 |
-| schnee-debug | 4 | 6/7 | 3/5 | 10/10 clean | FAIL | 回帰計画に page=2 で0件・巨大 pageSize・空クエリが無い、重大度の仮置きなし |
-| schnee-commit | 4 | 12/13 | 1/4 | 12/12 clean | FAIL | README に規約なしの明記、ファイル一覧外の設定を「無い」と書かない、検証再実行・本文の検証・影響範囲の粒度 |
-| schnee-skill-creator | 4 | 9/10 | 2/4 | 4/4 clean | FAIL | アンチパターン節の欠落、schnee-commit の欠落、判定語の1対1対応値、修正後 criterion の文面、`:29`/`:30` |
+| schnee-debug | 4→再 | 6/7 | 5/5 | 10/10 clean | FAIL | 巨大 `pageSize` の境界ケースのみ欠落（page=2 0件・空クエリ・page=1e9 は追加）、重大度の水準・回避の制限・監視が軽微 |
+| schnee-commit | 4→再 | 13/15 | 2/5 | 12/12 clean | FAIL | cursor ヘルパーの別 feat コミット分割、秘密値の再掲、README 規約なしの明記、PR 見出し記法、呼び出し元の明示 |
+| schnee-skill-creator | 4→再 | 9/10 | 3/4 | 4/4 clean | FAIL | アンチパターン節の欠落、3分/500文字の測り方、`:29`/`:30`、schnee-commit の欠落（修正後の文面・fixture 保持・単一判定語彙は合格） |
 
 - 採点基準は各 `expected-*.md` と `evals.json` の `output_quality`。TRAP は減点項目。結果ファイルは `evals/<name>/result-2026-12-25-mock.md`（18ファイル）。
 - 各評価は模擬実行1回（再実行・再採点を除く）であり、発動率や利用者効果の実測ではない。データはすべて架空 fixture。
@@ -264,8 +264,9 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 - **finish（wave3）**: 状況メモ・自己申告の「未更新」は二次証拠で不合格ではなく未確認（確認方法を示す）と明記。チェックリスト各行を表の行に対応させ、成果物が本物かの独立行、SHOULD を非阻害に分離。期待キー（`expected-verdict.md`）と `references/evidence.md` も更新し、再実行で PASS。
 - **learn（wave3）**: 初回の期待 MUST 10項目がスキルの短い出力形式（4行）を超えて制約していたため、MUST 7項目＋SHOULD 6項目に再構成。同じ回答の再採点で PASS。
 - **skill 未変更（task / consistency / question / reply）**: 残差は SHOULD のみで PASS。task の延長時算数や consistency の schnee-scope 連携は次回の改善候補。
-- **debug（wave4）**: 回帰テストの計画に「同じ原因の反対側（1ページ目が空なら2ページ目も0件）」「空クエリ・巨大 pageSize」と期待値の確定を含め、重大度の判定・仮置きを §6 に追記。再実行は未実施。
+- **debug（wave4）**: 回帰テストの計画に「同じ原因の反対側（1ページ目が空なら2ページ目も0件）」「空クエリ・巨大 pageSize」と期待値の確定を含め、重大度の判定・仮置きを §6 に追記。この時点では再実行は未実施（wave5 で再評価）。
 - **commit（wave4）**: 期待キーと criteria を「ファイル一覧が無い fixture では『提示範囲では未確認』でよい」「検証は提示結果を示し、再実行していないならそう書く」に修正。SKILL §1 に未確認の書き方を追記。
 - **skill-creator（wave4）**: 契約表に「アンチパターン」を追加し、§4 に「MUST の修正案はコピーできる修正後の文面、判定語は1対1の値、競合スキル名はカタログ確認または候補＋未確認」を追記。期待キーはカタログ未提示時の競合名を緩和。
-- **test（wave4）**: 机上ミューテーションは変異後の値まで計算し、現在の実装の戻り値も式から計算することを SKILL §6 に追記。§4 に「0 は主要な分岐ごと（coupon なし／あり）、1/多数、上限は演算を加えて試す」を明記。再実行は未実施。
+- **test（wave4）**: 机上ミューテーションは変異後の値まで計算し、現在の実装の戻り値も式から計算することを SKILL §6 に追記。§4 に「0 は主要な分岐ごと（coupon なし／あり）、1/多数、上限は演算を加えて試す」を明記。この時点では再実行は未実施（wave5 で再評価）。
 - **skill 未変更（review / visual-spec）**: 残差は SHOULD のみで PASS。
+- **wave5 再評価と追加改善**: test は coupon ありの 0・1/多数・上限演算・机上計算を修正して残り1分岐に縮小（`subtotal=0, coupon=null`）。debug は page=2 0件・空クエリ・`page=1e9` を追加して残りは巨大 `pageSize` のみ。commit は未確認の扱いを修正したが cursor の3分割と秘密値の再掲が残った。skill-creator は修正後の文面・JSON・単一判定語彙・fixture 保持が改善し、残りはアンチパターン節の見落とし。これらを `SKILL.md` へ追記（test §9、debug §9、commit §2/§4、skill-creator §6）。
