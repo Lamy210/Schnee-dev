@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — 模擬評価ウェーブ5（改善後の再評価）と残差の反映
+
+- **再評価4本**: test（4回目）・debug（再）・commit（再）・skill-creator（再）を独立実行役・独立採点役で再評価。いずれも FAIL だが残差は縮小。結果は各 `evals/*/result-2026-12-25-mock.md` に追記、§14 を26回に更新。
+  - **test**: MUST 13.5/14、SHOULD 2/2、NICE 2/2。`subtotal=0`＋クーポンあり、1/多数、上限の演算、机上計算の誤りは解消。残りは `subtotal=0, coupon=null` の1分岐。
+  - **debug**: MUST 6/7、SHOULD 5/5、TRAP 10/10。page=2 0件・空クエリ・page=1e9・重大度を追加。残りは巨大 `pageSize` の1境界。
+  - **commit**: MUST 13/15、SHOULD 2/5、TRAP 12/12。未確認の扱いと検証結果の引用は解消。残りは修正の依存ヘルパーを別 `feat` にした3分割と秘密値の再掲。
+  - **skill-creator**: MUST 9/10、SHOULD 3/4、TRAP 4/4。修正後の文面・JSON・単一判定語彙・fixture 保持は合格。残りはアンチパターン節の見落とし、測り方の定義、`:29`/`:30`、競合名。
+- **追加のスキル反映**: test §9 に「0 の全主要分岐」、debug §9 に「巨大 page / 巨大 pageSize を別々に」、commit §2/§4 に「秘密値は書かない」「依存ヘルパーは修正と同コミット」、skill-creator §6 に「契約表の全行（アンチパターン・3種の例）を照合」を追記。改善後の再々評価は未実施。
+
 ## 2026-12-25 — 模擬評価ウェーブ4と review / visual-spec / debug / commit / skill-creator / test の改善
 
 - **模擬評価ウェーブ4**: 追加5スキル（review / visual-spec / debug / commit / skill-creator）とスキル再有効化後の test 再々評価を独立実行役・独立採点役で実施。18スキル中14 PASS・4 FAIL（test / debug / commit / skill-creator）。review（MUST 10/10）と visual-spec（MUST 10/10）は PASS。結果は `evals/*/result-2026-12-25-mock.md`、`docs/skill-evaluation.md` §14。
