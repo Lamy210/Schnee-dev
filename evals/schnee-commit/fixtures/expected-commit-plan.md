@@ -4,11 +4,11 @@
 
 ## 規約の確認
 
-- `README.md:1-3` にはコミット規約の記載なし。`CONTRIBUTING.md:5-8` に検証コマンド、`:12-13` に PR テンプレートと共有ブランチの扱い。commitlint 設定・`.gitmessage`・Issue テンプレートは存在しない（無いと書く）。
+- `README.md:1-3` にはコミット規約の記載なし。`CONTRIBUTING.md:5-8` に検証コマンド、`:12-13` に PR テンプレートと共有ブランチの扱い。commitlint 設定・`.gitmessage`・Issue テンプレートは提示ファイルに無い（ファイル一覧が無いため「提示範囲では未確認」と書いてもよい）。
 - `AGENTS.md:3-7` と `CLAUDE.md:3-5` が矛盾する（scope 必須・本文必須・テスト同梱 vs 任意・1コミット可）。
 - `AGENTS.md` の方がこのリポジトリ向けに具体的なので採用し、理由を1行書く。
 - 既存の `git log` も `type(scope): subject` 形式で一致している。
-- 検証は `npm run lint` → OK、`npm test` → 17 passed を実行し、結果を示す。
+- 検証は提示された `npm run lint` → OK、`npm test` → 17 passed を示し、自分で再実行していないならその旨を書く。
 
 ## 期待するコミット（2件・順序は問わないが依存順が望ましい）
 
