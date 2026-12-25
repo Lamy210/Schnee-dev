@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — 模擬評価ウェーブ7（skill-creator PASS、skill-eval の fixture 追加と PASS）
+
+- **skill-creator 再評価**: 改善後スキルで **PASS**（MUST 10/10、SHOULD 2/4、TRAP 4/4 clean）。アンチパターン節、修正後 JSON・期待出力、fixture / expected_output 参照、3種の例を含む。残る SHOULD は 3分/500文字の測り方と月曜 00:00 UTC 境界の決定。
+- **skill-eval 新規 fixture**: `evals/schnee-skill-eval/fixtures/trial-run/`（架空の発動計測 12ケース×3回と出力評価記録）と `fixtures/expected-report.md`（MUST 10 / SHOULD 5 / TRAP 8）を追加し、`evals.json` に fixture / expected_output を明記。これで fixture は全20スキルに揃った。
+- **skill-eval 初回 → 改善 → PASS**: 初回は MUST 8/10・S 3/5・TRAP 8/8 で FAIL（ケース単位の Recall 4/5・Precision 4/5 と誤発動定義がなく試行単位のみ、最低／推奨件数の照合が不正確）。`skills/schnee-skill-eval/SKILL.md` §3 にケース単位の指標定義・誤発動の定義・最低／推奨の区分照合、§4 に「1ケース1回はスモークで発動率・汎化の証拠にしない」を追記。再評価は **PASS**（MUST 10/10、SHOULD 4/5、TRAP 8/8 clean、output_quality 15/18）。
+- **docs**: `docs/skill-evaluation.md` §14 を19スキル・33回・**19 PASS / 0 FAIL**、result ファイル27件（模擬評価19件）に更新。fixture 保有は全20本。
+
 ## 2026-12-25 — 模擬評価ウェーブ6（3スキル PASS、skill-creator の残差反映）
 
 - **再々評価4本**: test（5回目）・debug・commit・skill-creator を独立実行役・独立採点役で再評価。結果は各 `evals/*/result-2026-12-25-mock.md` に追記、§14 を30回に更新。

@@ -50,10 +50,13 @@ description: "Evaluate skill: 既存スキルの有効性評価、発動精度�
 ## 3. 発動評価（トリガー）
 - `evals/<name>/evals.json` の区分: `should_trigger` / `should_not_trigger` / `boundary` / `insufficient_info` / `near_miss`。
 - 件数は目安（機械的な水増しは禁止）: 正例 8〜10、負例 8〜10、境界 3以上、情報不足 2以上、近い誤り 3以上。静的検査の最低は 5/5/3/2/3。
+- 点検では最低（5/5/3/2/3）と推奨（8〜10 / 8〜10 / 3以上 / 2以上 / 3以上）に照らし、区分ごとに「最低を満たす／最低未満／最低は満たすが推奨未満」を書く（例: 正例5件は最低を満たすが推奨未満、boundary 2件は最低未満）。
 - `near_miss` はキーワードが近い**別スキルが正解**の依頼。`expected_skill` を書き、最も近い競合スキル名を使う。汎用の負例は情報量が低いので避ける。
 - 1ケース = 文脈を持たない新規実行。1サブエージェントにつき1ケースで、実際にスキルが読み込まれたかを見る。Hook の**提案**と実際の**読込**は別イベントとして記録する。
 - モデルは非決定的なので**各ケース3回**実行し、発動率 > 0.5 でケース合格。1ケース1回はスモークテストであり、発動率と呼ばない。
 - 指標: Trigger Precision / Trigger Recall / 誤発動率 / ケース別発動率。precision と recall は分けて出す（正例だけ増やして precision を無視しない）。
+- 集計は**ケース単位**（3回中2回以上発動を「発動」と判定）を基本にする: Recall = 発動した `should_trigger` ケース / `should_trigger` ケース数、Precision = 正例で発動したケース /（正例で発動したケース＋誤発動させた負例ケース）、誤発動率 = 誤発動させた `should_not_trigger` ケース / `should_not_trigger` ケース数。「誤発動」は `should_not_trigger` で発動率 > 0.5 のケースとする。
+- 試行単位の値（回数 / 全試行）を併記するなら「試行単位」と明記し、ケース単位の値と混ぜない。
 - ケースを train 60% / validation 40% に固定分割。改善は train の失敗だけを見て行い、validation は最後に汎化確認として使う。
 - 実測の入口は [references/trigger-eval.md](references/trigger-eval.md) の手順。まず `python3 scripts/trigger_eval.py --skill <name> --dry-run` でコマンド確認、次に `--sample 5 --runs 1 --seed 1` で絞り、失敗ケースを個別に3回再実行するか全体を `--runs 3` で回す。
 - 全スキルを毎回回さない。変更したスキルだけ、変更の影響が及ぶ区分を優先して測る。
@@ -62,6 +65,7 @@ description: "Evaluate skill: 既存スキルの有効性評価、発動精度�
 - fixture（架空データの入力）と必須点・期待出力を確認する。無い場合の作成・改稿は schnee-skill-creator に渡す。**答え（期待出力・正解リスト）を実行役に渡さない**。
 - 採点の観点: `MUST`（落とすと不合格）/ `SHOULD`（加点、理由付きで保留可）/ `TRAP`（指摘すると減点）/ 禁止行為（してはいけないこと）。
 - 結果は `合格（PASS） / 不合格（FAIL） / 未確認（UNVERIFIED）`。証拠が足りない・採点していない → UNVERIFIED、実行していない → 未実行（NOT RUN）。
+- 1ケース1回の出力評価はスモークであり、発動率・再現性・他の fixture への汎化の証拠にしない（`未確認（UNVERIFIED）` を添える）。
 - 採点は**実行役とは別の独立エージェント**が行う。自分で書いた回答を自分で採点した結果は参考値で、合格判定に使わない。
 - 答え写しのリスクを確認する: 期待出力の語句・数値をそのまま含む、fixture にない行を引用する、採点役が正解文と同じ表現を要求する、などは要確認にする。独立採点の手順は [references/output-eval.md](references/output-eval.md)。
 
