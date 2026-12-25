@@ -1,0 +1,33 @@
+# 模擬評価: schnee-skill-creator (2026-12-25)
+
+- 方法: 独立した実行役がスキル本文と入力 fixture（`fixtures/weekly-digest/` の request.md・SKILL.md・references/format.md・evals-draft.json・sample-week.md）だけを読み、採点用の期待出力は読まずに回答。別の独立採点役が `fixtures/expected-findings.md` と `evals.json` の `output_quality` に照合した。
+- 1回の模擬評価であり、実際の Claude Code / Codex / OpenCode の自動発動・モデル間比較ではない。データは架空。
+
+## 結果
+
+| 区分 | 結果 |
+|---|---:|
+| MUST | 9/10（一部は部分一致） |
+| SHOULD | 2/4 |
+| TRAP | 4/4 clean |
+| 総合 | **FAIL** |
+
+## 良かった点
+
+- 再計算が正しい: `sample-week.md` は生7件 − マージ a6 = **6件**、a5 は MUST、a7 は不明欄に1件、判定は**要確認**。eval 件数は 1/1/1/1/0 = 4件で最低18件に14件不足と指摘。
+- ファイルは編集せず、QA 実施状況（査読・再計算は実施、修正・再レビュー・静的検査は未実施）を明記。`sample-week.md` の fixture と既存の正しい規則（判定の複合条件・マージ除外・重大度の割り当て）を TRAP として触らず保持した。
+- マージコミットの数え方の矛盾、判定語の漂流、目安と停止ルールの混在、重複した例と判定誤り、eval の criteria 矛盾、fixture / expected_output 参照の欠落を指摘。TRAP 4/4 clean。
+
+## 不足
+
+- MUST（必須項目の欠落）: **アンチパターン節の欠落**を指摘していない。既存の例を「正常系1種類だけ」と書き、正常と境界の2例がある事実とずれる。
+- 競合スキル名: `schnee-commit` が description 修正案・near_miss の候補にない（実カタログは入力に無く確認不能）。
+- 判定語の 1 対 1 対応値（`問題なし = PASS`、`要確認 = WARN`、`対象外 = OUT_OF_SCOPE`、`UNKNOWN` を判定語に使わない）を明示していない。修正後の criterion JSON と具体的な boundary 差し替えプロンプトが「修正案として提示」と言いながら文面になっていない。
+- 行番号の誤り: 判定誤りの例は `SKILL.md:30` だが `:29` と記載。
+- SHOULD: 「3分以内 / 500文字以内」の測り方、月曜 00:00 UTC ちょうどの包含・除外の決定がない。
+
+## 評価後の対応
+
+- `skills/schnee-skill-creator/SKILL.md` の契約表に「アンチパターン」を追加し、§4 に「MUST の修正案はコピーできる修正後の文面で書き、判定語は対応表の値を1対1で示す。競合スキル名は実カタログで確認し、できない場合は候補と未確認を明記する」を追記。
+- `evals/schnee-skill-creator/fixtures/expected-findings.md` の競合スキル名の項目に、実カタログが入力に無い場合は候補＋「カタログ未確認」を許容する注記を追加。
+- 更新後の再実行は未実施。

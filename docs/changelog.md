@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — 模擬評価ウェーブ4と review / visual-spec / debug / commit / skill-creator / test の改善
+
+- **模擬評価ウェーブ4**: 追加5スキル（review / visual-spec / debug / commit / skill-creator）とスキル再有効化後の test 再々評価を独立実行役・独立採点役で実施。18スキル中14 PASS・4 FAIL（test / debug / commit / skill-creator）。review（MUST 10/10）と visual-spec（MUST 10/10）は PASS。結果は `evals/*/result-2026-12-25-mock.md`、`docs/skill-evaluation.md` §14。
+- **debug 改善**: §7 に同じ原因の反対側（1ページ目が空なら2ページ目も0件等）・空クエリ・巨大 pageSize の回帰と期待値確定を、§6 に重大度の判定・仮置きを追記。
+- **commit 改善**: 期待キーと criteria を、ファイル一覧が無い fixture では「提示範囲では未確認」と書くことを許容し、検証は提示結果の引用と未再実行の明記に整合。SKILL §1 に未確認の書き方を追記。
+- **skill-creator 改善**: 契約表にアンチパターンを追加し、§4 にコピー可能な修正後の文面・判定語の1対1対応値・競合スキル名の確認方法を追記。実カタログ未提示時の競合名を期待キーで緩和。
+- **test 改善**: §6 に机上ミューテーションは変異後の値と現在の実装の戻り値まで計算することを、§4 に 0 は主要分岐ごと（coupon なし／あり）・1/多数・上限は演算を加えて試すことを追記。再々評価は FAIL（H 13.5/14, S 1/2, N 1.5/2）。
+- **review / visual-spec**: PASS。残差は SHOULD のみとして記録。
+
 ## 2026-12-25 — 模擬評価ウェーブ3と finish / learn / test / scope の改善
 
 - **模擬評価ウェーブ3**: 追加4スキル（finish / learn / task / consistency）と再評価2本（scope / test）を独立実行役・独立採点役で評価し、finish の改善後再実行と learn の期待キー補正を含めて13スキル中12 PASS・1 FAIL（test）。結果は `evals/*/result-2026-12-25-mock.md`、`docs/skill-evaluation.md` §14。
