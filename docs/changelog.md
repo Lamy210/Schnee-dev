@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-26 — ドキュメント統計の自動検査（check_docs_stats.sh）
+
+- **`scripts/check_docs_stats.sh` 追加**: リポジトリから実測値を計算し、`docs/skill-evaluation.md` の現状値（スキル数・description 合計・本文／references 行数・eval ケース総数と内訳・パッケージ最小最大・fixture 数・負例の重複組数・難しい負例・結果ファイル数）と、README / カタログの全スキル網羅を検査する。不一致は NG で exit 1。
+- **CI**: GitHub Actions の `check` に `bash scripts/check_docs_stats.sh` を追加。README の確認方法と `docs/skill-system.md` §8 の完了条件にも追記。
+- **検証**: 正常時は `OK: docs 統計一致（skills=21, desc=5308, SKILL=3081, refs=5057, eval=664, fixtures=21, results=28/20 mock, dup_neg=0, hard_neg=6）`。一時コピーで description の数値を書き換えると NG（exit 1）になることを確認。
+
 ## 2026-12-26 — eval の汎用負例をスキル固有に置き換え、重複を検査
 
 - **should_not_trigger の重複解消**: 複数スキルで使い回されていた17組（延べ56件）の同じ負例のうち、各組1件ずつ計7件を残して49件をスキル固有の負例へ置き換え、重複を解消した（ほかに schnee-test の1件も固有化、計50件）。同一文面の `should_not_trigger` を持つスキルは0組になった。
