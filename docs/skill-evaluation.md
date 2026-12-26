@@ -1,6 +1,6 @@
 # スキル効果の分析と評価計画
 
-最終更新: 2026-12-25
+最終更新: 2026-12-26
 
 「スキルが動いた」と「スキルが効いた」は別。効果を3層に分け、層ごとに証拠を集める。
 
@@ -14,13 +14,13 @@
 
 発動率が高くても出力が悪ければ効果はない。出力が良くても発動しなければ意味がない。3層を混ぜて「良くなった」と言わない。
 
-## 2. 現状の数値（2026-12-24）
+## 2. 現状の数値（2026-12-26）
 
-- スキル: 20本。description の合計は 4,953 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 2,956 行。references: 合計 4,754 行（うち schnee-review が 417 行）
-- eval ケース: 合計 624 件
-  - should_trigger 178 / should_not_trigger 146 / boundary 115 / insufficient_info 67 / near_miss 118
-- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 576 行。20本すべて 300 行以上（references を含む）
+- スキル: 20本。description の合計は 5,025 文字（常時コンテキストに入る索引。トークン数は未計測）
+- 本文: 合計 2,956 行。references: 合計 4,826 行（うち schnee-review が 417 行）
+- eval ケース: 合計 633 件
+  - should_trigger 183 / should_not_trigger 146 / boundary 117 / insufficient_info 68 / near_miss 119
+- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 566 行。20本すべて 300 行以上（references を含む）
 - fixture を持つのは20本（全スキル）
 - 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が7組
 - should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が5件、finish / retrospective / skill-eval が各1件、他は0件
@@ -32,7 +32,7 @@
 1. **発動の統計には正例が足りないスキルが残る。** 公式ガイドは should-trigger 8〜10 件を推奨。拡充で増えた本がある一方、5〜6件のスキルがまだあり、1件の揺れが発動率を大きく動かす。
 2. **共通の負例は情報量が低い。** 同じ「返信文を考えて」を8回試しても、8つのスキルの境界は測れない。各スキル固有のニアミスに置き換えるべき。
 3. **review が何でも拾う構造になっている。** near_miss の9本が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
-4. **出力品質の基準が揃い、模擬評価19本はすべて PASS になった。** 全20本に criteria、20本に fixture がある。wave6 までで 17 PASS / 1 FAIL（skill-creator）だったが、wave7 で skill-creator が PASS（MUST 10/10）、新規 fixture を追加した skill-eval も初回 FAIL→スキル改善→再評価 PASS（MUST 10/10、SHOULD 4/5）。schnee-code-map は PR #8 で個別検証。全スキルに fixture があり、出力評価の土台が揃った。
+4. **出力品質の基準が揃い、模擬評価19本はすべて PASS になった。** 全20本に criteria、20本に fixture がある。wave6 までで 17 PASS / 1 FAIL（skill-creator）だったが、wave7 で skill-creator が PASS（MUST 10/10）、新規 fixture を追加した skill-eval も初回 FAIL→スキル改善→再評価 PASS（MUST 10/10）。wave8 では skill-eval に2つ目の fixture（スモークのみ・不完全な A/B）を追加して汎化を確認し、A/B 照合・費用/停止基準・ケース不足の引き渡しをスキルへ反映して PASS（MUST 10/10、SHOULD 4/4）。schnee-code-map は PR #8 で個別検証。全スキルに fixture があり、出力評価の土台が揃った。
 5. **実測は動いたが遅い。** `--output-format json` では Skill 呼び出しが見えず、`stream-json` + 最小権限 + `--max-turns` で検出できた。1ケースは PASS だが 132 秒かかる。
 6. **記憶の読み出しはまだ空。** Hindsight に durable note を1件登録したが、ページに内容がないため「同じ質問に気づく」効果はこれから。
 
@@ -96,7 +96,7 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 |---|---|---|---|
 | P0 | `claude -p` の実測を動かす | 発動率が測れないと評価全体が止まる | 済（1ケース、132秒） |
 | P0 | 全スキルに `output_quality` の criteria | 出力の効果を定義する | 済 |
-| P0 | `scripts/install.sh` | `~/.claude/skills` との drift を手作業にしない | 未 |
+| P0 | `scripts/install.sh` | `~/.claude/skills` との drift を手作業にしない | 済（2026-12-26。dry-run 既定・`--apply`・`--target`、CI で `test_install.sh`） |
 | P1 | `expected_output` / `assertions` | 公式 skill-creator と同じ比較ができる | 未 |
 | P1 | `result-YYYY-MM-DD.md` の記録 | 改善の履歴が残らない | 未 |
 

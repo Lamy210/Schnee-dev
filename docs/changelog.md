@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-26 — 監査修正: install.sh、ドキュメント実測値、schnee-review 150行化
+
+- **`scripts/install.sh` 追加**: スキルを個人環境へ同期する。既定は dry-run で差分（`new` / `update` / `same`）だけを表示し、`--apply` で反映、`--target DIR` で配置先を変更（既定 `~/.claude/skills`）。`skills/*` だけを対象にし、配置先の他のスキルは消さない。リポジトリの `skills/` を配置先に指定すると拒否する。`scripts/test_install.sh` を追加し、GitHub Actions の check に組み込み。
+- **README 導入手順**: `install.sh` の dry-run / apply / Codex 向け `--target` 例を追加し、手動コピーは代替として残す。
+- **ドキュメント実測値の更新**: `docs/skill-evaluation.md` §2 を実測に一致（description 5,025 文字、本文 2,956 行、references 4,826 行、eval 633 件、内訳 183/146/117/68/119、最大パッケージ 566 行）。§8.1 の `install.sh` を済に、§3.4 に wave8 の汎化確認を反映。
+- **`schnee-review/SKILL.md` 150行化**: 149 行（予算 100〜150 に収めた。出力項目の13行を3行にまとめ内容は維持）。
+
 ## 2026-12-25 — skill-eval 汎化確認（2つ目の fixture）と PASS
 
 - **2つ目の fixture 追加**: `evals/schnee-skill-eval/fixtures/smoke-and-ab/`（スモークのみの5ケース、作者の自己採点、C なし・非盲検の A/B）と `fixtures/expected-report-smoke-ab.md`（MUST 10 / SHOULD 4 / TRAP 8）を追加。`evals.json` の fixture / expected_output を2件ずつに更新。

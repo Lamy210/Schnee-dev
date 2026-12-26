@@ -13,3 +13,5 @@ jobs:
         run: bash scripts/check_skills.sh
       - name: Run eval checks
         run: bash scripts/check_evals.sh
+      - name: Run install script tests
+        run: bash scripts/test_install.sh
