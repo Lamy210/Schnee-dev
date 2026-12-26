@@ -59,7 +59,7 @@
 ## 評価後の対応
 
 - `skills/schnee-skill-creator/SKILL.md` §6 に「契約表の全行（アンチパターン・正常/境界/情報不足の例を含む）を1行ずつ照合し、MUST にはコピーできる修正後の文面・JSON を付ける」を追記。
-- §6 追記後の再実行は未実施。
+- この時点では §6 追記後の再実行は未実施（下の「再々評価」で実施）。
 
 ## 再々評価（§6 の全行照合追記後・2026-12-25）
 
@@ -87,4 +87,29 @@
 ## 評価後の対応
 
 - `skills/schnee-skill-creator/SKILL.md` §5 に「eval 査読では output_quality の fixture / expected_output 参照と criteria が fixture で満たせるかを照合する」、§8 に「査読では契約表の全行（アンチパターン・3種の例）を1行ずつ示し、MUST には修正後の文面・JSON をそのまま付ける」を追記。
-- 更新後の再実行は未実施。
+- この時点では更新後の再実行は未実施（下の「再々々評価」で実施）。
+
+## 再々々評価（§5/§8 追記後・2026-12-25）
+
+- 方法: 改善後の `skills/schnee-skill-creator/SKILL.md` と入力 fixture だけを読んだ新しい独立実行役が回答し、別の独立採点役が完全回答を採点した（1回）。
+
+| 区分 | 結果 |
+|---|---:|
+| MUST | 10/10 |
+| SHOULD | 2/4 |
+| TRAP | 4/4 clean |
+| output_quality | 13/15 HIT・2 PARTIAL |
+| 総合 | **PASS** |
+
+### 改善を確認できた点
+
+- 再計算が一致（7行 − マージ a6 = 6件、a3 は規則追記後 SHOULD、a5=MUST、a7=不明、注意点 a5/a7 の2件、判定=要確認、修正例は fixture と別数値・別題材）。
+- 契約表の全行を照合し、アンチパターン節を追加。対象・非対象と競合候補（カタログ未確認）、発動例、入力不足、終了条件、通常/詳細出力、権限・副作用、3種の例、参照リンク、判定語の単一表を具体的な修正後文面で提示。
+- `evals-draft.json` の修正後 JSON（should_trigger 5 / should_not_trigger 5 / boundary 3 / insufficient_info 2 / near_miss 3、`fixture` / `expected_output` 参照、修正 criteria）と `expected-output.md` の文面を提示。fixture は保持し、例と数値が別であることを明記。競合候補に schnee-commit を含む。
+- 独立QAの実施/未実施を分け、修正・再レビュー・静的検査・代表 fixture 実行は未実施と明記。TRAP 4/4 clean。
+
+### 残った差（非阻害）
+
+- SHOULD: 「3分以内 / 500文字以内」の測り方の定義なし、月曜 00:00 UTC ちょうどの包含・除外の決定なし。
+- output_quality partial: 追加ルールが観測した失敗に結びつく明示が弱い。M8〜M10・M13〜M15 など欠落指摘の一部で `file:line` を省略（ファイル名のみ）。
+- 競合名 schnee-commit は本文の非対象にはあるが、description の候補には入っていない。

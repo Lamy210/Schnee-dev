@@ -9,7 +9,7 @@
 | 層 | 問い | 主な指標 | 現在の証拠 |
 |---|---|---|---|
 | 発動 | 正しい場面で読み込まれるか | Trigger Precision / Recall、誤発動率、ケース別発動率 | eval 構造 + スモーク実測（§13）。runs=3 は CLI エラーが多く結論には使えない |
-| 出力 | 使った結果、期待通りか | タスク成功率、事実誤認、不要な追加提案、長さ、時間 | 全20本に criteria、19本に fixture。模擬評価18本（17 PASS / 1 FAIL、§14）。本格採点は一部のみ |
+| 出力 | 使った結果、期待通りか | タスク成功率、事実誤認、不要な追加提案、長さ、時間 | 全20本に criteria、20本に fixture。模擬評価19本（19 PASS / 0 FAIL、§14）。本格採点は一部のみ |
 | 利用者 | 結局、作業は楽になったか | 同じ説明の繰り返し、訂正回数、中断からの復帰、完了までの時間 | なし |
 
 発動率が高くても出力が悪ければ効果はない。出力が良くても発動しなければ意味がない。3層を混ぜて「良くなった」と言わない。
@@ -21,18 +21,18 @@
 - eval ケース: 合計 624 件
   - should_trigger 178 / should_not_trigger 146 / boundary 115 / insufficient_info 67 / near_miss 118
 - 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 576 行。20本すべて 300 行以上（references を含む）
-- fixture を持つのは19本（skill-eval 以外）
+- fixture を持つのは20本（全スキル）
 - 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が7組
 - should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が5件、finish / retrospective / skill-eval が各1件、他は0件
 - near_miss の行き先は schnee-review が最多（17件）。次に schnee-finish（10）、schnee-learn（8）、consistency / question / debug（各7）
-- 結果ファイル `evals/<name>/result-*.md` は26件（コードマップ検証・発動実測 8件、模擬評価 18件）。2026-12-24 のスモークとコードマップ検証修正、2026-12-25 の `--runs 3` 実測3件と模擬評価18件を含む
+- 結果ファイル `evals/<name>/result-*.md` は27件（コードマップ検証・発動実測 8件、模擬評価 19件）。2026-12-24 のスモークとコードマップ検証修正、2026-12-25 の `--runs 3` 実測3件と模擬評価19件を含む
 
 ## 3. 分析
 
 1. **発動の統計には正例が足りないスキルが残る。** 公式ガイドは should-trigger 8〜10 件を推奨。拡充で増えた本がある一方、5〜6件のスキルがまだあり、1件の揺れが発動率を大きく動かす。
 2. **共通の負例は情報量が低い。** 同じ「返信文を考えて」を8回試しても、8つのスキルの境界は測れない。各スキル固有のニアミスに置き換えるべき。
 3. **review が何でも拾う構造になっている。** near_miss の9本が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
-4. **出力品質の基準は揃ったが、採点する仕組みは一部でしか回っていない。** 全20本に criteria、19本に fixture がある。模擬評価は18本（ウェーブ1〜6）を実施し、**17本 PASS・1本 FAIL（§14）**。wave6 で test（MUST 14/14）・debug（7/7）・commit（15/15）が PASS し、残る FAIL は schnee-skill-creator（アンチパターン節の指摘漏れと eval の参照・具体的修正案）。残る2本は schnee-code-map（PR #8 で個別検証）と schnee-skill-eval（fixture なし）。
+4. **出力品質の基準が揃い、模擬評価19本はすべて PASS になった。** 全20本に criteria、20本に fixture がある。wave6 までで 17 PASS / 1 FAIL（skill-creator）だったが、wave7 で skill-creator が PASS（MUST 10/10）、新規 fixture を追加した skill-eval も初回 FAIL→スキル改善→再評価 PASS（MUST 10/10、SHOULD 4/5）。schnee-code-map は PR #8 で個別検証。全スキルに fixture があり、出力評価の土台が揃った。
 5. **実測は動いたが遅い。** `--output-format json` では Skill 呼び出しが見えず、`stream-json` + 最小権限 + `--max-turns` で検出できた。1ケースは PASS だが 132 秒かかる。
 6. **記憶の読み出しはまだ空。** Hindsight に durable note を1件登録したが、ページに内容がないため「同じ質問に気づく」効果はこれから。
 
@@ -228,7 +228,7 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 
 ## 14. fixture を使った模擬評価（2026-12-25）
 
-延べ18スキル・30回の実行（ウェーブ1: 新規4、ウェーブ2: 追加5、ウェーブ3: 追加4＋再実行3、ウェーブ4: 追加5＋再実行1、ウェーブ5: 再実行4、ウェーブ6: 再実行4）を、独立した実行役（入力 fixture とスキル本文だけを渡し、採点用の期待出力は渡さない）と独立採点役で評価した。実際の Claude Code の自動発動・複数モデル比較ではない。18本中 **17本 PASS・1本 FAIL（schnee-skill-creator）**。
+延べ19スキル・33回の実行（ウェーブ1: 新規4、ウェーブ2: 追加5、ウェーブ3: 追加4＋再実行3、ウェーブ4: 追加5＋再実行1、ウェーブ5: 再実行4、ウェーブ6: 再実行4、ウェーブ7: 追加1＋再実行2）を、独立した実行役（入力 fixture とスキル本文だけを渡し、採点用の期待出力は渡さない）と独立採点役で評価した。実際の Claude Code の自動発動・複数モデル比較ではない。19本中 **19本 PASS・0本 FAIL**（skill-eval は初回 FAIL→スキル改善後の再評価で PASS）。
 
 | スキル | ウェーブ | MUST | SHOULD | TRAP | 判定 | 主な残り |
 |---|---|---:|---:|---:|---|---|
@@ -249,9 +249,10 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 | schnee-visual-spec | 4 | 10/10 | 4/5 | 10/10 clean | PASS | 開始時質問に保持時間が無い、失敗経路の読み込み中を省略 |
 | schnee-debug | 4→再×2 | 7/7 | 5/5 | 10/10 clean | PASS | 最小修正の副作用説明、一時的な機能制限・停止の明示、重大度の水準、`search.ts:14` の行番号明示の軽微な差 |
 | schnee-commit | 4→再×2 | 15/15 | 1/4 | 12/12 clean | PASS | 実行予定コマンドに本文・`Refs:` の再掲なし、push/PR 提案コマンド例なし、PR「影響する機能」の呼び出し元明示なし |
-| schnee-skill-creator | 4→再×2 | 8/10 | 2/4 | 4/4 clean | FAIL | アンチパターン節の指摘漏れ、`output_quality` の fixture / expected_output 参照の未指摘、コピー可能な修正 JSON なし、boundary 置換・near_miss の具体例なし、3分の測り方・月曜0時境界の未決定 |
+| schnee-skill-creator | 4→再×2→再 | 10/10 | 2/4 | 4/4 clean | PASS | 3分/500文字の測り方の定義なし、月曜 00:00 UTC 境界の決定なし、オリジナル欠落指摘の一部で file:line 省略 |
+| schnee-skill-eval | 7→再 | 10/10 | 4/5 | 8/8 clean | PASS | A/B の次条件（同じ入力・モデル・回数、A なし / B 現行 / C 改善後）なし、費用対効果・停止条件なし（初回はケース単位指標と件数照合が欠落 → SKILL §3/§4 追記） |
 
-- 採点基準は各 `expected-*.md` と `evals.json` の `output_quality`。TRAP は減点項目。結果ファイルは `evals/<name>/result-2026-12-25-mock.md`（18ファイル）。
+- 採点基準は各 `expected-*.md` と `evals.json` の `output_quality`。TRAP は減点項目。結果ファイルは `evals/<name>/result-2026-12-25-mock.md`（19ファイル）。
 - 各評価は模擬実行1回（再実行・再採点を除く）であり、発動率や利用者効果の実測ではない。データはすべて架空 fixture。
 - 注: scope の再実行は `expected-triage.md` に区分明示がないため採点役が criteria から解釈した参考値。test の TRAP はキーに定義がないため採点しない。
 
@@ -271,3 +272,4 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 - **skill 未変更（review / visual-spec）**: 残差は SHOULD のみで PASS。
 - **wave5 再評価と追加改善**: test は coupon ありの 0・1/多数・上限演算・机上計算を修正して残り1分岐に縮小（`subtotal=0, coupon=null`）。debug は page=2 0件・空クエリ・`page=1e9` を追加して残りは巨大 `pageSize` のみ。commit は未確認の扱いを修正したが cursor の3分割と秘密値の再掲が残った。skill-creator は修正後の文面・JSON・単一判定語彙・fixture 保持が改善し、残りはアンチパターン節の見落とし。これらを `SKILL.md` へ追記（test §9、debug §9、commit §2/§4、skill-creator §6）。
 - **wave6 再評価**: test は 0 の全主要分岐（coupon なし・fixed あり・percent あり）を網羅して **PASS**（MUST 14/14、SHOULD 2/2）。debug は巨大 `pageSize` を追加して **PASS**（MUST 7/7、SHOULD 5/5）。commit は依存ヘルパー同梱・秘密値の伏せ字・2コミット分割で **PASS**（MUST 15/15、TRAP 12/12）。skill-creator は修正後の文面・対象/非対象・単一判定語彙・3種の例・fixture 保持は満たしたが、アンチパターン節と eval 参照・具体的修正 JSON が残り **FAIL**。`SKILL.md` §5 に eval の fixture / expected_output 照合、§8 に契約全行の明示と修正文面・JSON の添付を追記。再実行は未実施。
+- **wave7（skill-creator 再評価 + skill-eval 新規 fixture）**: skill-creator は §5/§8 追記後、アンチパターン・修正後 JSON・fixture 参照・3種の例を含めて **PASS**（MUST 10/10）。残差は SHOULD 2/4。schnee-skill-eval に架空の計測記録 `fixtures/trial-run/` と期待レポート `fixtures/expected-report.md` を追加（`evals.json` に fixture / expected_output を明記）。初回は MUST 8/10・FAIL（ケース単位の Recall/Precision、最低／推奨件数の照合が欠落）。SKILL §3 にケース単位の指標定義・誤発動の定義・最低／推奨の区分照合、§4 に「1ケース1回はスモーク」を追記し、再評価で **PASS**（MUST 10/10、SHOULD 4/5、TRAP 8/8 clean）。
