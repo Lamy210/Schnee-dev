@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-26 — 本文の長い行を分割し、統計・内訳検査を拡張
+
+- **長い行の分割**: SKILL.md の非 description 行で 220 字を超えていた 10 行（`schnee-test:83` 373字、`schnee-commit` のテンプレート列挙と例、`schnee-skill-eval` の指標・例、`schnee-code-map`、`schnee-task`）を、意味を保って複数行・箇条書きへ分割。SKILL.md は全21本 150 行以内を維持（commit / test は他項目の併合で調整）。本文の 220 字超行は 0 になった。
+- **内訳検査の追加**: `scripts/check_docs_stats.sh` に、難しい負例のスキル別内訳、near_miss 行き先の上位5、本文 220 字超行の有無を追加。`docs/skill-evaluation.md` の該当行を実測に合わせて更新（難しい負例6件の内訳、near_miss 上位5＝review 20 / finish 12 / learn 12 / consistency 9 / question 9、本文合計 3,094 行）。
+- **検証**: `check_docs_stats.sh` / `check_skills.sh` / `check_evals.sh` が OK。本文 220 字超 0 行。
+
 ## 2026-12-26 — ドキュメント統計の自動検査（check_docs_stats.sh）
 
 - **`scripts/check_docs_stats.sh` 追加**: リポジトリから実測値を計算し、`docs/skill-evaluation.md` の現状値（スキル数・description 合計・本文／references 行数・eval ケース総数と内訳・パッケージ最小最大・fixture 数・負例の重複組数・難しい負例・結果ファイル数）と、README / カタログの全スキル網羅を検査する。不一致は NG で exit 1。

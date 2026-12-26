@@ -117,7 +117,9 @@ description: "Track task: ゴール確認から作業の分割、時間見積も
 | ユーザーに何を聞くか決める | schnee-question |
 | 終わった作業を振り返る | schnee-retrospective |
 
-references は必要なときだけ読む: 見積もりの型 → [references/estimation.md](references/estimation.md) / 進捗表・再開メモ → [references/progress-and-resume.md](references/progress-and-resume.md) / 超過時の判断 → [references/overrun.md](references/overrun.md)
+references は必要なときだけ読む:
+- 見積もりの型 → [references/estimation.md](references/estimation.md) / 進捗表・再開メモ → [references/progress-and-resume.md](references/progress-and-resume.md)
+- 超過時の判断 → [references/overrun.md](references/overrun.md)
 
 ## 9. 権限・副作用
 

@@ -34,13 +34,13 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 存在するものを必要な範囲だけ読む。無いものは「無いので一般則に従った」と書く。ただしファイル一覧が提示されていない設定・テンプレートは「無い」と断定せず「提示範囲では未確認」と書く。
 
 1. `README` / `CONTRIBUTING*` / `AGENTS.md` / `CLAUDE.md` / `docs/` / ADR
-2. テンプレート: `.github/PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` ディレクトリ・`docs/PULL_REQUEST_TEMPLATE*`・ルートの `PULL_REQUEST_TEMPLATE*`（複数あれば `?template=<名前>` やファイル名で選ぶ）、Issue テンプレート `.github/ISSUE_TEMPLATE/*.{md,yml,yaml}`（Issue Forms 含む）、`git config commit.template`、`.gitmessage`
-3. ツール設定: `.commitlintrc*`・`commitlint.config.*`・`package.json#commitlint`、`CODEOWNERS`、ブランチ規約
-4. 直近の `git log`（実際の型・言語・粒度・trailer）
-5. どれも無ければ一般則（命令形、1行目50〜72文字、本文に理由）
+2. テンプレート: `.github/PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` ディレクトリ・`docs/PULL_REQUEST_TEMPLATE*`・ルートの `PULL_REQUEST_TEMPLATE*`（複数あれば `?template=<名前>` やファイル名で選ぶ）
+3. Issue / コミットのテンプレート: `.github/ISSUE_TEMPLATE/*.{md,yml,yaml}`（Issue Forms 含む）、`git config commit.template`、`.gitmessage`
+4. ツール設定: `.commitlintrc*`・`commitlint.config.*`・`package.json#commitlint`、`CODEOWNERS`、ブランチ規約
+5. 直近の `git log`（実際の型・言語・粒度・trailer）
+6. どれも無ければ一般則（命令形、1行目50〜72文字、本文に理由）
 
-- 矛盾する指示は**より対象が具体的な方**を優先し、採用しなかった理由を1行残す。
-  - 例: `CLAUDE.md` は一般的な Conventional Commits、`AGENTS.md` は scope 必須と `Refs:` を指定 → `AGENTS.md` を採用（このリポジトリ向けに具体的なため）。
+- 矛盾する指示は**より対象が具体的な方**を優先し、採用しなかった理由を1行残す（例: `CLAUDE.md` の一般的な規約より、このリポジトリ向けに具体的な `AGENTS.md` の scope 必須と `Refs:` を採る）。
 - **テンプレートがあればその構造をそのまま使う。** 見出し・節を保ち、適用外の節は理由付きで `N/A（理由）` または「該当なし（理由）」と書く（節を削除しない）。無いときだけ既定の簡潔な形を使う。
 - テンプレートとリポジトリ規約が食い違うときは、テンプレートの構造に従いつつ必須内容は落とさず、矛盾を1行記録する。
 - 詳細は [references/commit-conventions.md](references/commit-conventions.md) と [references/pr-body.md](references/pr-body.md) を読む。
@@ -129,10 +129,8 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 
 ## 12. アンチパターン
 
-- 全部の変更を1コミットにまとめる。
-- 規約を確認せずに Conventional Commits を既定にする。
-- リポジトリの PR / Issue / コミットテンプレートを無視し、既定の見出しで置き換える。
-- テンプレートの使わない節を削除したり、空欄のまま残したりする。
+- 全部の変更を1コミットにまとめる。規約を確認せずに Conventional Commits を既定にする。
+- リポジトリの PR / Issue / コミットテンプレートを無視し、既定の見出しで置き換える。テンプレートの使わない節を削除したり、空欄のまま残したりする。
 - 依頼外の変更や未追跡ファイルを巻き込む、または勝手に消す。
 - push・PR作成・マージを頼まれていないのに実行する。
 - 秘密情報・デバッグ出力をコミットする。
@@ -143,7 +141,9 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 
 **正常**: 「check スクリプト追加をコミットして」→ 規約確認 → `bash scripts/check_*.sh` 実行 → 1コミット `ci: add eval structure check`、本文に目的と検証結果。
 
-**境界**: staged の修正と、unstaged の README 修正・未追跡の `.env.local` がある。→ 修正だけを対象に1コミット、README は触らず残す。`.env.local:1` に秘密情報らしき値があるため対象から外し、ファイル名・行番号・理由を報告して、残りを進めてよいか依頼者に確認する。push は未実行。PR テンプレートの「画面キャプチャ」節が該当しなければ節を残して `N/A（UI 変更なし）`。
+**境界**: staged の修正と、unstaged の README 修正・未追跡の `.env.local` がある。→ 修正だけを対象に1コミット、README は触らず残す。
+`.env.local:1` に秘密情報らしき値があるため対象から外し、ファイル名・行番号・理由を報告して、残りを進めてよいか依頼者に確認する。
+push は未実行。PR テンプレートの「画面キャプチャ」節が該当しなければ節を残して `N/A（UI 変更なし）`。
 
 **情報不足**: 「コミットして」（対象不明・変更なし）→「コミットする変更が見当たりません。対象はどれですか？ (a) 現在のブランチの未コミット変更 (b) 対象ファイルを指定 (c) 直近コミットの amend」と1問返す。
 

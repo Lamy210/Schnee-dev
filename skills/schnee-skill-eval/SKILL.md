@@ -50,12 +50,17 @@ description: "Evaluate skill: 既存スキルの有効性評価、発動精度�
 ## 3. 発動評価（トリガー）
 - `evals/<name>/evals.json` の区分: `should_trigger` / `should_not_trigger` / `boundary` / `insufficient_info` / `near_miss`。
 - 件数は目安（機械的な水増しは禁止）: 正例 8〜10、負例 8〜10、境界 3以上、情報不足 2以上、近い誤り 3以上。静的検査の最低は 5/5/3/2/3。
-- 点検では最低（5/5/3/2/3）と推奨（8〜10 / 8〜10 / 3以上 / 2以上 / 3以上）に照らし、区分ごとに「最低を満たす／最低未満／最低は満たすが推奨未満」を書く。不足する区分はすべて列挙し（例: boundary 1→3、insufficient_info 1→2、near_miss 0→3）、eval ケース・fixture の追加は `schnee-skill-creator` に渡す（このスキルでは編集しない）。
+- 点検では最低（5/5/3/2/3）と推奨（8〜10 / 8〜10 / 3以上 / 2以上 / 3以上）に照らし、区分ごとに「最低を満たす／最低未満／最低は満たすが推奨未満」を書く。
+- 不足する区分はすべて列挙し（例: boundary 1→3、insufficient_info 1→2、near_miss 0→3）、eval ケース・fixture の追加は `schnee-skill-creator` に渡す（このスキルでは編集しない）。
 - `near_miss` はキーワードが近い**別スキルが正解**の依頼。`expected_skill` を書き、最も近い競合スキル名を使う。汎用の負例は情報量が低いので避ける。
 - 1ケース = 文脈を持たない新規実行。1サブエージェントにつき1ケースで、実際にスキルが読み込まれたかを見る。Hook の**提案**と実際の**読込**は別イベントとして記録する。
 - モデルは非決定的なので**各ケース3回**実行し、発動率 > 0.5 でケース合格。1ケース1回はスモークテストであり、発動率と呼ばない。
 - 指標: Trigger Precision / Trigger Recall / 誤発動率 / ケース別発動率。precision と recall は分けて出す（正例だけ増やして precision を無視しない）。
-- 集計は**ケース単位**（3回中2回以上発動を「発動」と判定）を基本にする: Recall = 発動した `should_trigger` ケース / `should_trigger` ケース数、Precision = 正例で発動したケース /（正例で発動したケース＋誤発動させた負例ケース）、誤発動率 = 誤発動させた `should_not_trigger` ケース / `should_not_trigger` ケース数。「誤発動」は `should_not_trigger` で発動率 > 0.5 のケースとする。
+- 集計は**ケース単位**（3回中2回以上発動を「発動」と判定）を基本にする。
+  - Recall = 発動した `should_trigger` ケース / `should_trigger` ケース数
+  - Precision = 正例で発動したケース /（正例で発動したケース＋誤発動させた負例ケース）
+  - 誤発動率 = 誤発動させた `should_not_trigger` ケース / `should_not_trigger` ケース数
+  - 「誤発動」は `should_not_trigger` で発動率 > 0.5 のケースとする
 - 試行単位の値（回数 / 全試行）を併記するなら「試行単位」と明記し、ケース単位の値と混ぜない。
 - ケースを train 60% / validation 40% に固定分割。改善は train の失敗だけを見て行い、validation は最後に汎化確認として使う。
 - 実測の入口は [references/trigger-eval.md](references/trigger-eval.md) の手順。まず `python3 scripts/trigger_eval.py --skill <name> --dry-run` でコマンド確認、次に `--sample 5 --runs 1 --seed 1` で絞り、失敗ケースを個別に3回再実行するか全体を `--runs 3` で回す。
@@ -133,8 +138,12 @@ description: "Evaluate skill: 既存スキルの有効性評価、発動精度�
 - 同じ内容のケースを水増しして件数だけ増やす。
 
 ## 例
-**正常**: 「schnee-review の発動精度を測って」→ 層を発動評価に固定し、`evals/schnee-review/evals.json` を確認。`--skill schnee-review --sample 5 --runs 1 --seed 1` でスモーク → 失敗ケースを個別に3回再実行（または全体を `--runs 3`）。結果は「発動 PASS 4/5（スモーク, model=..., 実測）」と層を明記。出力品質と利用者効果は `未実行（NOT RUN）`。
+**正常**: 「schnee-review の発動精度を測って」→ 層を発動評価に固定し、`evals/schnee-review/evals.json` を確認。
+`--skill schnee-review --sample 5 --runs 1 --seed 1` でスモーク → 失敗ケースを個別に3回再実行（または全体を `--runs 3`）。
+結果は「発動 PASS 4/5（スモーク, model=..., 実測）」と層を明記。出力品質と利用者効果は `未実行（NOT RUN）`。
 
-**境界**: 「skill-eval の発動精度を測って」→ 評価対象は skill-eval 自身で、作るのは creator ではないので eval として扱う。一方「description を書き直して発動するようにして」→ スキル本体の改稿が主目的なので schnee-skill-creator。「前回の評価を振り返って次どうするか決めたい」→ schnee-retrospective。「この評価レポートの差分をレビューして」→ schnee-review。
+**境界**: 「skill-eval の発動精度を測って」→ 評価対象は skill-eval 自身で、作るのは creator ではないので eval として扱う。
+一方「description を書き直して発動するようにして」→ スキル本体の改稿が主目的なので schnee-skill-creator。
+「前回の評価を振り返って次どうするか決めたい」→ schnee-retrospective。「この評価レポートの差分をレビューして」→ schnee-review。
 
 **情報不足**: 「スキルを評価して」→ 対象が不明。選択肢付きで1問: 「どのスキルを、どの層で評価しますか？ (a) 発動精度（推奨・短時間で回せる） (b) 出力品質 (c) A/B 比較 (d) 利用者効果」。
