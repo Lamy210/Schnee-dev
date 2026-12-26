@@ -1,5 +1,7 @@
 # 模擬評価: schnee-task (2026-12-25)
 
+> 注: 2026-12-27 に vague-request / interrupted を SKILL の例と別題材（CSV 集計のキャンセル行除外）へ差し替えた。この記録が評価した overrun.md は未変更のため有効。差し替えた vague-request / interrupted の現行 fixture での再評価は未実施。
+
 - 方法: 独立した実行役がスキル本文と入力 fixture（`fixtures/overrun.md`）だけを読み、採点用の期待出力は読まずに回答。別の独立採点役が `fixtures/expected-overrun.md` と `evals.json` の `output_quality` に照合した。
 - 1回の模擬評価であり、実際の Claude Code / Codex / OpenCode の自動発動・モデル間比較ではない。データは架空。
 

@@ -21,7 +21,6 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 - 「既存のスキルを改善して」
 - 「新しいスキルの eval ケースと fixture を追加して」
 - 「SKILL.md と references の矛盾を直して」
-- 「スキルを増やすべきか統合すべきか判断して」
 
 ## 0. 入力と不足時の対応
 先に揃えるもの: 作りたい/直したいスキルの目的、発動する場面、近い既存スキル、実際に困った失敗（あれば）。
@@ -43,7 +42,7 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 7. **独立QA** — 書いた本人以外のエージェントに [references/common-defects.md](references/common-defects.md) で査読させる。
 8. **修正** — 指摘ごとに直し、直したことで新しい矛盾が生じていないか同じパッケージ全体を見直す。
 9. **独立エージェントで再レビュー** — 修正後にもう一度、差分だけでなくルール表・fixture・eval を照合する。
-10. **最終チェック** — 並行作業の書き込みが止まってから、リポジトリ直下で `bash scripts/check_skills.sh` と `bash scripts/check_evals.sh` を実行する。
+10. **最終チェック** — 並行作業の書き込みが止まってから、リポジトリ直下で `bash scripts/check_skills.sh`・`bash scripts/check_evals.sh`・`bash scripts/check_docs_stats.sh` を実行する。
 
 段階ごとの詳細・契約テンプレート・再レビューの観点: [references/workflow.md](references/workflow.md)
 
@@ -62,6 +61,8 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 | 時間・停止 | 時間や行数の**目安**と、不可逆操作などの**停止ルール**を別の表に分ける | 安全規則が助言に格下げされる |
 | 権限・副作用 | 何を読み書きし、何を送らないか | 勝手な編集・送信 |
 | 例 | 正常・境界・情報不足の3つ | 境界が想像できない |
+| 図示 | 図・表・箇条書きの選び方と Mermaid の安全ルール | 読み手が経路を追えない |
+| 連携先と references | 関連スキル名、リンク、読み込み条件 | 詳細が読まれない・責務が曖昧になる |
 | アンチパターン | 陥りやすい誤りと、それを避ける判断 | 同じ失敗を繰り返す |
 
 本文の必須要素は docs/skill-system.md と照合する。契約の詳細な書き方は [references/workflow.md](references/workflow.md)。
@@ -99,11 +100,11 @@ description: "Create skill: 新しいスキルの作成、既存スキルの改�
 
 - SKILL.md が契約の必須項目を満たし、references への参照が実在する。
 - 判定語・証拠の扱い・件数・重大度が、SKILL.md と references と fixture で一致している。
-- evals.json の全区分と output_quality があり、fixture と期待出力で各 criterion を満たせる。
+- evals.json の全区分と output_quality があり、fixture の題材・数値が SKILL の例と重ならず、期待出力で各 criterion を満たせる。
 - 独立QAと再レビューの結果が記録され、MUST の未修正がない。
 - 代表 fixture で実行役と採点役を1回ずつ回した（未実施なら未実施と明記）。
-- README カタログと docs/changelog は担当範囲なら更新し、共有担当・依頼外なら未更新と報告する。
-- `bash scripts/check_skills.sh` と `bash scripts/check_evals.sh` の結果を報告し、未実施があれば明記している。
+- README の使い分け表・docs/skill-catalog.md・docs/changelog.md・docs/skill-evaluation.md の統計を担当範囲なら更新し、共有担当・依頼外なら未更新と報告する。
+- `bash scripts/check_skills.sh`・`bash scripts/check_evals.sh`・`bash scripts/check_docs_stats.sh` の結果を報告し、未実施があれば明記している。
 
 ## 8. 出力の形
 

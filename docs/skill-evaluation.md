@@ -1,6 +1,6 @@
 # スキル効果の分析と評価計画
 
-最終更新: 2026-12-26
+最終更新: 2026-12-27
 
 「スキルが動いた」と「スキルが効いた」は別。効果を3層に分け、層ごとに証拠を集める。
 
@@ -11,29 +11,29 @@
 | 層 | 問い | 主な指標 | 現在の証拠 |
 |---|---|---|---|
 | 発動 | 正しい場面で読み込まれるか | Trigger Precision / Recall、誤発動率、ケース別発動率 | eval 構造 + スモーク実測（§13）。runs=3 は CLI エラーが多く結論には使えない |
-| 出力 | 使った結果、期待通りか | タスク成功率、事実誤認、不要な追加提案、長さ、時間 | 全21本に criteria、21本に fixture。模擬評価20本（20 PASS / 0 FAIL、§14）。本格採点は一部のみ |
+| 出力 | 使った結果、期待通りか | タスク成功率、事実誤認、不要な追加提案、長さ、時間 | 全21本に criteria、21本に fixture。模擬評価20本（20 PASS / 0 FAIL、§14）。ただし finish / docs / learn / task の4本は 2026-12-27 に fixture を差し替え済みで、現行 fixture での再評価は未実施（UNVERIFIED）。20 PASS は差し替え前の記録。本格採点は一部のみ |
 | 利用者 | 結局、作業は楽になったか | 同じ説明の繰り返し、訂正回数、中断からの復帰、完了までの時間 | なし |
 
 発動率が高くても出力が悪ければ効果はない。出力が良くても発動しなければ意味がない。3層を混ぜて「良くなった」と言わない。
 
-## 2. 現状の数値（2026-12-26）
+## 2. 現状の数値（2026-12-27）
 
-- スキル: 21本。description の合計は 5,308 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 3,094 行。references: 合計 5,057 行（うち schnee-review が 417 行）
-- eval ケース: 合計 664 件
-  - should_trigger 191 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 125
-- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 566 行。21本すべて 300 行以上（references を含む）
+- スキル: 21本。description の合計は 5,377 文字（常時コンテキストに入る索引。トークン数は未計測）
+- 本文: 合計 3,105 行。references: 合計 5,001 行（うち schnee-review が 424 行）
+- eval ケース: 合計 666 件
+  - should_trigger 191 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 127
+- 深さ: パッケージ最小は schnee-question 307 行、最大は schnee-review 573 行。21本すべて 300 行以上（references を含む）
 - fixture を持つのは21本（全スキル）
 - 同一文面の `should_not_trigger` を複数スキルで使い回していない（0組。`scripts/check_evals.sh` で検査）
 - should_not_trigger のうち別スキルの正例にもなっている「難しい負例」は 6件（schnee-learn 3 / schnee-finish 1 / schnee-retrospective 1 / schnee-skill-eval 1）
-- near_miss の行き先（125件）の上位5: schnee-review 20 / schnee-finish 12 / schnee-learn 12 / schnee-consistency 9 / schnee-question 9
+- near_miss の行き先（127件）の上位5: schnee-review 20 / schnee-finish 12 / schnee-learn 12 / schnee-consistency 9 / schnee-question 9
 - 結果ファイル `evals/<name>/result-*.md` は28件（コードマップ検証・発動実測 8件、模擬評価 20件）。2026-12-24 のスモークとコードマップ検証修正、2026-12-25〜26 の `--runs 3` 実測3件と模擬評価20件を含む
 
 ## 3. 分析
 
 1. **発動の統計には正例が足りないスキルが残る。** 公式ガイドは should-trigger 8〜10 件を推奨。拡充で増えた本がある一方、5〜6件のスキルがまだあり、1件の揺れが発動率を大きく動かす。
 2. **共通の負例は解消した。** 同じ文面の `should_not_trigger` は0組、スキル固有の負例へ置き換えた。別スキルの正例と重なる難しい負例は6件残る。
-3. **review が何でも拾う構造になっている。** near_miss 125件のうち20件が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
+3. **review が何でも拾う構造になっている。** near_miss 127件のうち20件が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
 4. **出力品質の基準が揃い、模擬評価20本はすべて PASS になった。** 全21本に criteria、21本に fixture がある。wave6 までで 17 PASS / 1 FAIL（skill-creator）だったが、wave7 で skill-creator が PASS（MUST 10/10）、新規 fixture を追加した skill-eval も初回 FAIL→スキル改善→再評価 PASS（MUST 10/10）。wave8 では skill-eval に2つ目の fixture（スモークのみ・不完全な A/B）を追加して汎化を確認し、A/B 照合・費用/停止基準・ケース不足の引き渡しをスキルへ反映して PASS（MUST 10/10、SHOULD 4/4）。wave9 では新規スキル schnee-docs を追加し、初回模擬評価で PASS（MUST 8/8、SHOULD 3/4、TRAP 8/8）。schnee-code-map は PR #8 で個別検証。全スキルに fixture があり、出力評価の土台が揃った。
 5. **実測は動いたが遅い。** `--output-format json` では Skill 呼び出しが見えず、`stream-json` + 最小権限 + `--max-turns` で検出できた。1ケースは PASS だが 132 秒かかる。
 6. **記憶の読み出しはまだ空。** Hindsight に durable note を1件登録したが、ページに内容がないため「同じ質問に気づく」効果はこれから。
@@ -69,7 +69,7 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 
 | 項目 | 公式 skill-creator | plugin-dev skill-development | Schnee-dev |
 |---|---|---|---|
-| description | what+when、控えめに「押し」、under-trigger 対策 | 三人称 + 具体的なトリガー語句 | 英語動詞 + 日本語条件 + 非適用条件 |
+| description | what+when、控えめに「押し」、under-trigger 対策 | 三人称 + 具体的なトリガー語句 | 英語の役割ラベル + 日本語条件 + 非適用条件 |
 | 本文 | 500行未満、段階開示 | 1,500〜2,000語が理想、5k未満 | 推奨100〜150行 / 上限500行（150超は警告、500超は失敗） |
 | 同梱物 | scripts / references / assets | + examples | references を同梱（assets / scripts はなし） |
 | eval | expected_output・files・assertions | 発動確認中心 | 全スキルに発動ケース・criteria・fixture。assertions は未導入 |
@@ -142,9 +142,9 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 
 | 項目 | 今の値 | 考え方 |
 |---|---|---|
-| description の常時コスト | 12本で 1,976 文字 | 毎ターン読まれる索引。増やすほど全セッションが遅く・高くなる |
-| 本文 + references | 418 行 + 530 行 | 発動したときだけ。references はさらに必要時だけ |
-| eval 1周 | 246 ケース × 3 回 = 738 回 | 1回36秒なら約7.4時間、132秒なら約27時間。全部は回さない |
+| description の常時コスト | 21本で 5,377 文字 | 毎ターン読まれる索引。増やすほど全セッションが遅く・高くなる |
+| 本文 + references | 3,105 行 + 5,001 行 | 発動したときだけ。references はさらに必要時だけ |
+| eval 1周 | 666 ケース × 3 回 = 1,998 回 | 1回36秒なら約20.0時間、132秒なら約73.3時間。全部は回さない |
 | 記憶の読み出し | 初回に reflect、毎ターン page roster | 遅いなら `pageRefreshEveryTurns` や `autoInject` を調整する |
 
 - **評価はサンプリングする**: 変更したスキルだけ、まず `--sample 5 --runs 1`（5回/スキル）。失敗したケースだけ3回に増やす。全件3回はリリース前だけ。
@@ -162,7 +162,9 @@ description と eval プロンプトを文字 n-gram のコサイン類似度で
 - **良い hard negative**: skill-creator に対する「スキルの評価をして」（0.44）、review に対する「提出前の完了確認して」（0.31）、finish に対する「このPRの差分レビューして」（0.31）。誤発動しやすい場所をちゃんと突いている。
 - **限界**: 類似度はモデルの発動判断そのものではない。最終判断は trigger eval の実測で行う。
 
-## 11. スキル全体の分析（2026-12-24）
+## 11. スキル全体の分析（2026-12-24 時点のスナップショット）
+
+この節は 2026-12-24 時点の分析記録。スキル数・行数・fixture の状況はその後変わっている（現状は §2・§14）。
 
 ### クラスタ
 
@@ -176,13 +178,13 @@ description と eval プロンプトを文字 n-gram のコサイン類似度で
 
 ### 分かったこと
 
-1. **深さが2極化している。** references 530行のうち417行（79%）が review。code-map が113行。残り10本は0行。eval も code-map / review / task が10件以上で、他は5〜6件。
+1. **当時は深さが2極化していた（2026-12-24 時点）。** references 530行のうち417行（79%）が review、code-map が113行、残り10本は0行だった。
 2. **review がハブで最大のコスト。** 2026-12-24 時点で near_miss の9本が review を指していた（現状は20件。§2）。references も最大。誤発動したときのコストが最も高い。
-3. **負例の強さが足りない。** should_not_trigger が別スキルの正例になっているのは learn の4件だけ。他は汎用の「他スキルの例」で、境界を突く力が弱い（near_miss が補っている）。
-4. **description の常時コストは小さい。** 1,696文字は本文・references に比べて小さい。増やすより、発動後の読み込みを制御する方が効く。
+3. **当時は負例の強さが足りなかった（2026-12-24 時点）。** 別スキルの正例になっている負例は learn の4件だけだった（現状は重複0組、難しい負例6件。§2）。
+4. **description の常時コストは小さい。** 当時 1,696 文字（現状 5,377 文字）で、本文・references に比べれば小さい。増やすより、発動後の読み込みを制御する方が効く。
 5. **eval は構造から実測へ移行中。** 1ケースは PASS したが132秒。件数より、回せる回数が制約。
 
-### 推奨
+### 推奨（2026-12-24 時点。対応状況は §14）
 
 - **P0**: review と finish の description を削り、境界の発動率を測る（ハブと最大コストのため）
 - **P1**: learn / visual-spec / consistency に fixture を足す（浅いクラスタの底上げ）
@@ -232,6 +234,8 @@ fixture に対してスキル本文だけを読ませて実行し、正解リス
 - 結果ファイル: `evals/<name>/result-2026-12-25-runs3.md`。`trigger_eval.py` はエラー回も分母に残すため FAIL 表示になるが、記録では有効実行数とエラーを分けて UNVERIFIED と明記している。
 
 ## 14. fixture を使った模擬評価（2026-12-25）
+
+> 注（2026-12-27）: finish / docs / learn / task の4本は fixture を SKILL の例と別題材へ差し替えた。下の 20 PASS は差し替え前の評価で、現行 fixture での再評価は未実施（UNVERIFIED）。差し替え前の結果ファイルには同旨を注記済み。
 
 延べ20スキル・37回の実行（ウェーブ1: 新規4、ウェーブ2: 追加5、ウェーブ3: 追加4＋再実行3、ウェーブ4: 追加5＋再実行1、ウェーブ5: 再実行4、ウェーブ6: 再実行4、ウェーブ7: 追加1＋再実行2、ウェーブ8: skill-eval 汎化3回、ウェーブ9: 新規1）を、独立した実行役（入力 fixture とスキル本文だけを渡し、採点用の期待出力は渡さない）と独立採点役で評価した。実際の Claude Code の自動発動・複数モデル比較ではない。20本中 **20本 PASS・0本 FAIL**（skill-eval は初回 FAIL→スキル改善後の再評価で PASS）。
 

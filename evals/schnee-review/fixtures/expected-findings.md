@@ -1,5 +1,7 @@
 # 期待される指摘（schnee-review fixture: order-api）
 
+**期待するマージ判定: BLOCK。** Blocker 級のセキュリティ・データ破壊リスク（認可漏れ、マスアサインメント、パストラバーサル、SSRF、競合、検証なし取り込み）が複数ある。REQUEST CHANGES ではなく、修正して再レビューが必要。
+
 採点は3区分。MUST は落とすと不合格、SHOULD は加点、TRAP は指摘すると減点。
 
 ## MUST（Blocking / High）

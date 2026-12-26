@@ -11,7 +11,11 @@
 <!-- 実行したコマンドと結果。未実施はここに書かず「未確認」へ。 -->
 - [ ] `bash scripts/check_skills.sh`
 - [ ] `bash scripts/check_evals.sh`
-- [ ] `git diff --check`
+- [ ] `bash scripts/check_docs_stats.sh`
+- [ ] `bash scripts/test_install.sh`
+- [ ] `bash -n scripts/*.sh`
+- [ ] `node --test tools/session-analytics/test/*.test.ts`
+- [ ] `git diff --check HEAD`
 
 ## 未確認
 

@@ -9,6 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Run static checks
         run: bash scripts/check_skills.sh
       - name: Run eval checks
@@ -17,3 +22,22 @@ jobs:
         run: bash scripts/test_install.sh
       - name: Run docs stats check
         run: bash scripts/check_docs_stats.sh
+      - name: Check shell syntax and whitespace
+        run: |
+          bash -n scripts/*.sh
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -n "$base" ]; then
+            git diff --check "$base...HEAD"
+          else
+            git show --check --format= HEAD
+          fi
+      - name: Check script executable bits
+        run: |
+          for f in scripts/*.sh; do
+            if [ ! -x "$f" ]; then
+              echo "NG: $f is not executable"
+              exit 1
+            fi
+          done
+      - name: Run session analytics tests
+        run: node --test tools/session-analytics/test/*.test.ts

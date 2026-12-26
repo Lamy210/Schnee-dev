@@ -1,30 +1,36 @@
 ---
 name: schnee-review
-description: "Review diff: PRや差分のコードレビュー、LGTMしてよいかの判断、既存規約との違いの確認に使う。TypeScript / JavaScript / React も対象。「このPRマージして大丈夫？」「前回から変わったところだけ」「必須修正と疑問を分けて」が代表例。完了条件と成果物の照合だけ、返信文の下書き、コードの意味の解説なら使わない。"
+description: "Review diff: PRや差分のコードレビュー、LGTMしてよいかの判断、既存規約との違いの確認に使う。TypeScript / JavaScript / React も対象。「このPRマージして大丈夫？」「前回から変わったところだけ」「必須修正と疑問を分けて」が代表例。完了条件と成果物の照合だけ（schnee-finish）、返信文の下書き（schnee-reply）、コードの意味の解説（schnee-learn）なら使わない。"
 ---
 
 # 差分と承認判断
 
 変更を「良し悪し」ではなく「安全に届けられるか」で見る。指摘の数ではなく、本当に直すべき問題を高精度に当てる。
+- **対象**: PR・差分のコードレビュー、マージ可否の判断、既存規約との差の確認。
+- **非対象**: 受入条件だけの完了判定（schnee-finish）、既存実装との一貫性の分類（schnee-consistency）、原因調査（schnee-debug）、意味の解説（schnee-learn）。
 
 通常のレビューはこの本文で完結する。PR・マージ可否まで踏み込む場合は [references/review-protocol.md](references/review-protocol.md) を併読する（規約 §2、CI §23-25、判定 §30、再レビュー §33）。テンプレートが食い違う場合は本文を正とする。
 
+## 発動する例
+
+- 「この PR マージして大丈夫？ TypeScript の変更を見て」
+- 「前回から変わったところだけ再レビューして」
+- 「この React コンポーネントの差分、必須修正と疑問を分けて」
+- 「この差分のテストは本当に regression を捕まえている？ 既存の規約に合わない箇所はない？」
+
 ## 1. 対象を確定する
 
-- PR / base / head / commit / changed files / diff / PR説明 / 関連 Issue / 既存コメント / CI。
-- PR のタイトルと説明を信用せず、差分と一致するか確認する。
+- PR / base / head / commit / changed files / diff / PR説明 / 関連 Issue / 既存コメント / CI を揃え、PR のタイトルと説明は差分と一致するか確認する。
 - 読めない・足りない場合は、不足資料を示して `UNABLE TO DETERMINE` として保留する。
 - リポジトリのルール（README / CONTRIBUTING / AGENTS.md / CLAUDE.md / CODEOWNERS / docs / ADR / linter・formatter / テスト規約 / CI / ブランチ・コミット規約）を読み、一般論より優先する。ルール自体に重大な問題があれば別途指摘する。
 
 ## 2. 変更意図をつかむ
 
-- Intended Change / Current Behavior / New Behavior / Motivation / Scope / Out of Scope。
-- コミット、Issue、docs、周辺コードから裏付ける。分からないまま推測で進めない。
+Intended Change / Current Behavior / New Behavior / Motivation / Scope / Out of Scope を、コミット・Issue・docs・周辺コードから裏付ける。分からないまま推測で進めない。
 
 ## 3. 周辺を追う
 
-- 呼び出し元・呼び出し先・interface・service・DB・migration・validator・cache・job・設定・テスト。
-- 1行だけ見て判断しない。変更がどこから呼ばれ、どこへ影響するかを追う。
+呼び出し元・呼び出し先・interface・service・DB・migration・validator・cache・job・設定・テストを辿り、1行だけ見て判断しない。変更がどこから呼ばれ、どこへ影響するかを追う。
 
 ## 4. 観点を確認する
 
@@ -47,13 +53,8 @@ description: "Review diff: PRや差分のコードレビュー、LGTMしてよ�
 
 ## 5. 指摘を検証する
 
-1. なぜ問題と思うか
-2. 発生条件
-3. 実際の call path
-4. 上位層の validation や保証
-5. 既存テスト
-6. 仕様上意図された挙動か
-7. 可能なら再現
+1. なぜ問題と思うか / 2. 発生条件 / 3. 実際の call path / 4. 上位層の validation や保証
+5. 既存テスト / 6. 仕様上意図された挙動か / 7. 可能なら再現
 
 - 検証していないものを「バグ」と断定しない。
 - False Positive も記録する。誤検知を隠す方が問題になる。
@@ -84,22 +85,19 @@ description: "Review diff: PRや差分のコードレビュー、LGTMしてよ�
 ## 7. 指摘を書く
 
 各指摘に: Severity・分類・Confidence・位置（file / function / line）・問題・根拠・発生条件・影響・誤検知の確認方法・修正案・副作用・必要なテスト。
-
 - 重要な問題を先に。件数を稼がない。
 - 好みだけの指摘は出さない。出すなら maintenance / correctness の具体的な理由を添える。
 
 ## 8. テストをレビューする
 
 - **この実装にバグを埋め込んだら、このテストは落ちるか。**
-- 正常系・異常系・境界値・状態遷移・regression を見る。
-- weak test: assertion がない/弱い、実装と同じロジックで期待値を作る、mock しすぎ、snapshot だけ、happy path だけ。
+- 正常系・異常系・境界値・状態遷移・regression を見る。weak test: assertion がない/弱い、実装と同じロジックで期待値を作る、mock しすぎ、snapshot だけ、happy path だけ。
 - mutation 的に考える: `>` を `>=`、条件の反転、戻り値の変更、validation の削除で落ちるか。
 
 ## 9. 出力する
 
-1. 結論（1行。最終判定は 11 で確定する） / 2. 変更の概要 / 3. 良い点（無理に褒めない） / 4. 必須の指摘（なければ「なし」） / 5. 任意の指摘
-6. 誤検知として確認したもの / 7. テストの評価（不足・本当に検出できるか） / 8. CI の解釈 / 9. 回帰・副作用の分析 / 10. 推奨する修正（優先順）
-11. マージ判定 / 12. Confidence（High / Medium / Low） / 13. 未確認・残るリスク
+1. 結論（1行）/ 2. 変更の概要 / 3. 良い点（無理に褒めない）/ 4. 必須の指摘（なければ「なし」）/ 5. 任意の指摘 / 6. 誤検知として確認したもの / 7. テストの評価
+8. CI の解釈 / 9. 回帰・副作用の分析 / 10. 推奨する修正（優先順）/ 11. マージ判定 / 12. Confidence（High / Medium / Low）/ 13. 未確認・残るリスク
 
 | 判定 | 意味 |
 |---|---|
@@ -109,41 +107,43 @@ description: "Review diff: PRや差分のコードレビュー、LGTMしてよ�
 | BLOCK | 重大な問題がありマージ不可 |
 | UNABLE TO DETERMINE | 証拠不足。不足資料を列挙 |
 
-資料が足りない場合は yes/no に押し込まず `UNABLE TO DETERMINE` にする。末尾に「確認済み／未確認」を1行ずつ残す。実際の投稿・承認は別途依頼がある場合のみ。
+資料が足りない場合は yes/no に押し込まず `UNABLE TO DETERMINE` にする。末尾に「確認済み／未確認」を1行ずつ残す。構造が変わる差分は、変更前→変更後の流れを1経路の図で1枚添える。
+
+## 終了条件
+
+- 判定（APPROVE / APPROVE WITH NON-BLOCKING COMMENTS / REQUEST CHANGES / BLOCK / UNABLE TO DETERMINE）と根拠があり、必須修正・任意の指摘・誤検知・テスト評価・未確認が分かれている。
+- 新しい重大な見落としが無い。未確認を残す場合は不足資料と次の一手を書いている。
 
 ## CI の見方
 
-- required checks が揃って成功しているか（skipped / cancelled を見る）。
-- 失敗は base ブランチでも起きるか、ローカルで再現するか。
+- required checks が揃って成功しているか（skipped / cancelled を見る）。失敗は base ブランチでも起きるか、ローカルで再現するか。
 - 「flaky」と言うなら根拠を示す（履歴・timing・共有状態・外部依存）。rerun が通っただけでは足りない。
 
 ## 再レビュー
 
 前回から変わった差分だけを見ない。最初の問題は解消したか / workaround ではないか / 新しい問題を作っていないか / テストは本当に regression を捕まえるか / 不要な変更が増えていないか / API・behavior を意図せず変えていないか。
 
-## 証拠のルール
+- **証拠**: 主張には file:line、コマンド出力、再現手順のどれかを添え、推測と未確認は明記する。既存の規約は原文を引用し、類似箇所と区別する。
 
-- 主張には file:line、コマンド出力、再現手順のどれかを添える。
-- 推測は「推測」と書く。未確認は未確認と書く。
-- 既存の規約は原文を引用し、類似箇所と区別する。
+## 連携先と references
 
-## Gotchas
+- PR・マージ可否の詳細な手順 → [references/review-protocol.md](references/review-protocol.md)（PR 全体・マージ判断のとき）
+- TypeScript / JavaScript の観点 → [references/typescript.md](references/typescript.md)（TS/JS の差分のとき）
+- 完了判定・提出証拠 → schnee-finish / 一貫性だけ → schnee-consistency / 原因調査 → schnee-debug / テスト設計 → schnee-test / 範囲の仕分け → schnee-scope
 
-- CI が緑でも正しいとは限らない。赤でも今回の変更が原因とは限らない。
-- PR 説明を信じない。差分と一致するか見る。
-- 既存レビューや AI の指摘も無条件に正しくない。
-- 一度決めたことを同じ根拠で蒸し返さない。
-- テストがあることと、バグを検出できることは別。
-- 修正案が新しい問題を生まないか確認する。
-- 最新技術を導入すること自体を目的にしない。
+## 権限・副作用
 
-## 図
+- レビューは読み取り専用。コード・テスト・設定を書き換えない。PR へのコメント投稿・承認・マージは依頼されたときだけ行う。
+- 秘密情報・顧客データを指摘や出力に貼らない（file:line で示す）。
 
-構造が変わる差分は、変更前→変更後の流れを1経路の図で1枚添える。
+## アンチパターン
+
+- CI が緑でも正しいとは限らない。赤でも今回の変更が原因とは限らない。PR 説明や AI の指摘も無条件に信じない。
+- 一度決めたことを同じ根拠で蒸し返さない。最新技術の導入自体を目的にしない。テストがあることとバグを検出できることは別。
+- 修正案が新しい問題を生まないか確認する。指摘の数を稼ぐ。好みを必須修正にする。
 
 ## 例
 
-「空入力の検索で何も返らない」差分。
-- 確認: 仕様に空入力の期待が書かれていない。テストは0件。
-- 指摘: Medium / Likely / Confidence: Medium「空入力の期待動作が未定義のまま分岐を追加している」。根拠: file:line。修正案: 仕様を決めるか、既存動作を維持。必要なテスト: 空入力・空白・null。
-- 誤検知: `??` は正しい（`||` ではない）。
+**正常**: 空入力の検証追加。仕様に「空入力は 400」の明記あり。差分・400 応答の実測・空入力テスト1件を確認し、`REQUEST CHANGES`（必須1件・任意2件）と判定する。
+**境界**: 空入力の期待が仕様に未記載、テストは0件。バグと断定せず `UNABLE TO DETERMINE` とし、不足資料（期待動作の仕様）を1つ示す。
+**情報不足**: 「このPRマージして大丈夫？」で差分が未共有。差分とテスト結果を求めて `UNABLE TO DETERMINE` とし、推測で LGTM しない。

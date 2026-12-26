@@ -1,5 +1,7 @@
 # 模擬評価: schnee-docs (2026-12-26)
 
+> 注: 2026-12-27 に fixture を SKILL の例と別題材（Billing API、Node 22、PORT 9090、/api/v2/invoices）へ差し替えた。この記録は差し替え前の fixture に対する評価。現在の fixture での再評価は未実施。
+
 - 方法: 独立した実行役がスキル本文と入力 fixture（`fixtures/readme-update/` の request.md・README.md・package.json・src/config.js・src/server.js）だけを読み、採点用の期待出力は読まずに回答。別の独立採点役が `fixtures/expected-output.md` と `evals.json` の `output_quality` に照合した。
 - 1回の模擬評価であり、実際の Claude Code / Codex / OpenCode の自動発動・モデル間比較ではない。データは架空。ファイル編集・サーバー起動はしていない。
 

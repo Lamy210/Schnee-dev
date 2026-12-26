@@ -2,6 +2,17 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-27 — 独立レビュー指摘の修正（契約・fixture 独立性・検査強化）
+
+- **`schnee-review` の契約適合**: description の非対象に競合スキル名（schnee-finish / schnee-reply / schnee-learn）を明記し、本文に発動例・対象/非対象・終了条件・権限・副作用・連携先を追加。例を正常・境界・情報不足の3種に整理し、149 行を維持。fixture の期待判定を **BLOCK** と明記し、eval の判定 criterion も合わせた。
+- **古い数値の是正**: `docs/skill-evaluation.md` §9 の現在値（21本 / description 5,377 文字 / 本文 3,105 行 + references 5,001 行 / 666 ケース×3 = 1,998 回）と §2 を実測に一致させ、§11 を「2026-12-24 時点のスナップショット」と明示。
+- **完成フローの導線**: `schnee-skill-creator` の契約表・workflow・eval criteria に「図示」「連携先と references の読み込み条件」を追加。creator / skill-eval / workflow / PR テンプレートに `bash scripts/check_docs_stats.sh` と統計更新の導線を追加。creator の fixture 独立性確認を最終チェックと再レビュー対象に明記。
+- **fixture の独立性**: `schnee-finish`（CSV エクスポートの空期間 422）、`schnee-docs`（Billing API、Node 22、PORT 9090）、`schnee-learn`（reduce と数量 `?? 1`、境界 `0`）、`schnee-task`（CSV 集計のキャンセル行除外）の fixture・期待出力を、SKILL の例と別題材・別値へ差し替えた。差し替え前の模擬評価記録にはその旨を注記した。
+- **横断契約と読みやすさ**: `docs/skill-system.md` に skill-creator / skill-eval のルーティング、完了条件の更新、`schnee-review` 573 行の超過理由、fixture 独立性、220字規約の対象（references と `common.md` を含む）を明記。`instructions/common.md` の長い複合文を分割し、references の重複例・重複チェックリストを SKILL への参照に一本化。`schnee-finish` / `question` / `reply` / `scope` / `retrospective` に不足していた見出しと例・権限・references を追加。eval の曖昧ケース（skill-eval の対象なし正例、skill-creator の境界重複、docs と decision の境界）を修正し、`schnee-commit` に規約ファイルごとの有無を明記するルールを追加。
+- **検証基盤**: CI に Node setup、`node --test tools/session-analytics/test/*.test.ts`、`bash -n scripts/*.sh`、`git diff --check`、実行ビット検査を追加。`test_install.sh` に `--help`、`--target` 欠落・空・相対パス・`~/`、終了コード2の確認を追加。`check_docs_stats.sh` に §1 の criteria/fixture/PASS・FAIL 件数、重複一致の禁止、単一行 description、README / カタログの件数一致、実行ビット、references と `common.md` の220字超行の検査を追加。
+- **独立QAの追加修正**: 現行 fixture 未再評価の4本を §1・§14 で UNVERIFIED と明記。`near_miss 127件` の古い数値を修正し検査を追加。CI の `git diff --check` を base 比較（PR）／`git show --check`（push）に変更。retrospective の対象/非対象、review 終了条件の5判定語、question の「提示」、decision-record の重複表、finish 期待表のテスト行、learn の境界キーを修正。`check_docs_stats.sh` の frontmatter 除外・description 複数行判定・`docs/skill-system.md` の review 行数検査を追加。`schnee-docs` に未実装記載と TODO の矛盾確認を追記。
+- **検証（実測）**: `check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / `node --test tools/session-analytics/test/*.test.ts`（61件）/ `bash -n scripts/*.sh` / `git diff --check HEAD` が合格。独立QAのMUST 3件・SHOULD 9件を反映。commit の模擬再評価は独立実行役・採点役で PASS（MUST 22/22、SHOULD 4/5、TRAP clean）。差し替え後の finish / docs / learn / task は簡易再評価を実施したが、公式 result への反映と現行 fixture での再評価は未実施（UNVERIFIED）と docs に明記。
+
 ## 2026-12-26 — 本文の長い行を分割し、統計・内訳検査を拡張
 
 - **長い行の分割**: SKILL.md の非 description 行で 220 字を超えていた 10 行（`schnee-test:83` 373字、`schnee-commit` のテンプレート列挙と例、`schnee-skill-eval` の指標・例、`schnee-code-map`、`schnee-task`）を、意味を保って複数行・箇条書きへ分割。SKILL.md は全21本 150 行以内を維持（commit / test は他項目の併合で調整）。本文の 220 字超行は 0 になった。

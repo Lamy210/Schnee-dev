@@ -50,7 +50,8 @@ README、CONTRIBUTING、AGENTS.md、CLAUDE.md、CODEOWNERS、docs/、ADR、RFC�
 
 ## 4. 差分だけではなく周辺コードを見る
 
-必要に応じて caller、callee、interface、implementation、repository、service、handler、middleware、DB schema、migration、serializer、validator、cache、job、queue consumer、configuration、tests、public API、frontend caller、deployment configuration を確認する。
+必要に応じて次を確認する: caller、callee、interface、implementation、repository、service、handler、middleware、DB schema、migration。
+serializer、validator、cache、job、queue consumer、configuration、tests、public API、frontend caller、deployment configuration。
 
 変更がどこから呼ばれ、どこへ影響するかを追跡する。
 
@@ -58,7 +59,8 @@ README、CONTRIBUTING、AGENTS.md、CLAUDE.md、CODEOWNERS、docs/、ADR、RFC�
 
 ### 5.1 Correctness（最優先）
 
-条件分岐漏れ、inverted condition、off-by-one、null / nil、empty、duplicate、unexpected state、error handling、return value、mutation、state transition、transaction、ordering、time handling、timezone、overflow、underflow、parsing、serialization、encoding、Unicode、floating point、partial failure。
+条件分岐漏れ、inverted condition、off-by-one、null / nil、empty、duplicate、unexpected state、error handling、return value、mutation。
+state transition、transaction、ordering、time handling、timezone、overflow、underflow、parsing、serialization、encoding、Unicode、floating point、partial failure。
 
 「通常動く」ではなく、**壊れる入力や状態が存在しないか**を探す。
 
@@ -78,7 +80,8 @@ request、response、status code、error format、headers、backward compatibili
 
 ### 5.5 Database
 
-migration safety、schema compatibility、NULL、default、index、unique constraint、foreign key、transaction、locking、deadlock、long-running query、N+1、full scan、rollback、backward-compatible migration。Expand / Migrate / Contract が必要な変更かも考える。
+migration safety、schema compatibility、NULL、default、index、unique constraint、foreign key、transaction、locking、deadlock、long-running query、N+1。
+full scan、rollback、backward-compatible migration。Expand / Migrate / Contract が必要な変更かも考える。
 
 ### 5.6 Concurrency
 
@@ -90,11 +93,13 @@ timeout、retry、backoff、circuit breaker、partial failure、fallback、resou
 
 ### 5.8 Performance（必要な場合のみ）
 
-N+1、repeated computation、excessive allocation、unnecessary serialization、blocking I/O、synchronous processing、large payload、unbounded memory / queue / concurrency、inefficient algorithm、excessive network calls / DB round trips。micro optimizationは避け、問題として指摘する場合は影響しうる理由を示す。
+N+1、repeated computation、excessive allocation、unnecessary serialization、blocking I/O、synchronous processing、large payload、unbounded memory / queue / concurrency。
+inefficient algorithm、excessive network calls / DB round trips。micro optimizationは避け、問題として指摘する場合は影響しうる理由を示す。
 
 ### 5.9 Security
 
-authentication、authorization、IDOR、tenant isolation、injection、XSS、SSRF、path traversal、secrets、privilege escalation、insecure defaults、sensitive logging、token handling、cryptography misuse、dependency vulnerability。根拠なく「セキュリティ上危険」と断定しない。
+authentication、authorization、IDOR、tenant isolation、injection、XSS、SSRF、path traversal、secrets、privilege escalation。
+insecure defaults、sensitive logging、token handling、cryptography misuse、dependency vulnerability。根拠なく「セキュリティ上危険」と断定しない。
 
 ### 5.10 Observability（必要な場合）
 
@@ -170,7 +175,8 @@ Confirmed / Likely について、可能なら比較する:
 
 > この修正によって何が壊れる可能性があるか？
 
-validationを厳しくする → 既存クライアントを拒否しないか。lockingを追加する → throughput低下・deadlockはないか。retryを追加する → duplicate operationにならないか。cacheを追加する → stale data問題はないか。transactionを広げる → lock durationが増えないか。indexを追加する → write負荷・migration時間は問題ないか。async化する → orderingやerror visibilityを壊さないか。
+validationを厳しくする → 既存クライアントを拒否しないか。lockingを追加する → throughput低下・deadlockはないか。retryを追加する → duplicate operationにならないか。
+cacheを追加する → stale data問題はないか。transactionを広げる → lock durationが増えないか。indexを追加する → write負荷・migration時間は問題ないか。async化する → orderingやerror visibilityを壊さないか。
 
 ## 15. 最新技術・最新仕様を確認する条件
 
@@ -191,7 +197,8 @@ naming、formatting、import、directory structure、error handling、comments�
 
 ## 18. Error Handling
 
-error ignored、exception swallowed、generic catch、incorrect status mapping、insufficient context、sensitive context exposure、error handling duplication、retryable / non-retryable の混同を確認する。特に `catch -> log -> continue` は意図を確認する。
+error ignored、exception swallowed、generic catch、incorrect status mapping、insufficient context、sensitive context exposure を確認する。
+error handling duplication、retryable / non-retryable の混同にも注意する。特に `catch -> log -> continue` は意図を確認する。
 
 ## 19. Public Interface の変更
 
