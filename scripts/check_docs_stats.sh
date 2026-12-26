@@ -54,7 +54,26 @@ for path in sorted(glob.glob("evals/*/evals.json")):
         fixture_count += 1
 eval_total = sum(eval_counts.values())
 dup_neg_groups = sum(1 for owners in neg_owners.values() if len(owners) > 1)
-hard_neg_count = sum(1 for q in neg_owners if q in pos_owners)
+hard_neg_by_skill = collections.Counter()
+for q in neg_owners:
+    if q in pos_owners:
+        for owner in neg_owners[q]:
+            hard_neg_by_skill[owner] += 1
+hard_neg_count = sum(hard_neg_by_skill.values())
+near_by_skill = collections.Counter()
+for path in sorted(glob.glob("evals/*/evals.json")):
+    data = json.load(open(path, encoding="utf-8"))
+    for item in data.get("near_miss", []):
+        near_by_skill[item.get("expected_skill")] += 1
+near_total = sum(near_by_skill.values())
+near_top5 = " / ".join(
+    f"{name} {count}" for name, count in sorted(near_by_skill.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
+)
+long_body_lines = []
+for name in skills:
+    for idx, line in enumerate(open(f"skills/{name}/SKILL.md", encoding="utf-8").read().splitlines(), 1):
+        if idx != 3 and len(line) > 220:
+            long_body_lines.append(f"skills/{name}/SKILL.md:{idx} ({len(line)} 文字)")
 
 mock_results = glob.glob("evals/*/result-*-mock.md")
 all_results = glob.glob("evals/*/result-*.md")
@@ -93,7 +112,13 @@ if min_size < 300:
     errors.append(f"パッケージ最小が 300 行未満: {min_skill} {min_size}")
 check_match(r"- fixture を持つのは(\d+)本", "fixture 保有数", {1: str(fixture_count)})
 check_match(r"使い回していない（(\d+)組", "負例の重複組数", {1: str(dup_neg_groups)})
-check_match(r"「難しい負例」は .*?（計(\d+)件）", "難しい負例の件数", {1: str(hard_neg_count)})
+hard_breakdown = " / ".join(
+    f"{name} {count}" for name, count in sorted(hard_neg_by_skill.items(), key=lambda kv: (-kv[1], kv[0]))
+)
+check_match(r"「難しい負例」は (\d+)件（([^）]+)）", "難しい負例",
+            {1: str(hard_neg_count), 2: hard_breakdown})
+check_match(r"- near_miss の行き先（(\d+)件）の上位5: ([^\n]+)", "near_miss 行き先",
+            {1: str(near_total), 2: near_top5})
 check_match(r"- 結果ファイル `evals/<name>/result-\*\.md` は(\d+)件（コードマップ検証・発動実測 (\d+)件、模擬評価 (\d+)件）",
             "結果ファイル数", {1: str(len(all_results)), 2: str(non_mock_results), 3: str(len(mock_results))})
 
@@ -103,12 +128,15 @@ for name in skills:
     if f"| {name} |" not in catalog:
         errors.append(f"docs/skill-catalog.md: {name} の行がない")
 
+if long_body_lines:
+    errors.append("220 字を超える本文行がある: " + ", ".join(long_body_lines))
 if errors:
     print("\n".join("NG: " + e for e in errors))
     sys.exit(1)
 print(
     f"OK: docs 統計一致（skills={len(skills)}, desc={desc_total}, SKILL={skill_lines_total}, "
     f"refs={ref_lines_total}, eval={eval_total}, fixtures={fixture_count}, "
-    f"results={len(all_results)}/{len(mock_results)} mock, dup_neg={dup_neg_groups}, hard_neg={hard_neg_count}）"
+    f"results={len(all_results)}/{len(mock_results)} mock, dup_neg={dup_neg_groups}, hard_neg={hard_neg_count}, "
+    f"near_top={near_top5}, long_body={len(long_body_lines)}）"
 )
 PY
