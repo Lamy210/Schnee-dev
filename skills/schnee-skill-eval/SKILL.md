@@ -1,6 +1,6 @@
 ---
 name: schnee-skill-eval
-description: "Evaluate skill: 既存スキルの有効性評価、発動精度・誤発動の測定、A/B比較、採点基準の設計に使う。should-trigger/should-not-triggerのプロンプトで分離実行し、発動率と出力品質を測る。スキルの新規作成・改稿や、作成・改稿に伴うevalケース・fixtureの追加が主目的なら schnee-skill-creator を使わない。"
+description: "Evaluate skill: 既存スキルの有効性評価、発動精度・誤発動の測定、A/B比較、採点基準の設計に使う。should-trigger/should-not-triggerのプロンプトで分離実行し、発動率と出力品質を測る。スキルの新規作成・改稿や、作成・改稿に伴うevalケース・fixtureの追加が主目的なら、このスキルではなく schnee-skill-creator を使う。"
 ---
 
 # スキルの有効性を測る

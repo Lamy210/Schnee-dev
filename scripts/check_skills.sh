@@ -28,9 +28,11 @@ for dir in skills/*/; do
     fail=1
   fi
   lines="$(wc -l < "$f" | tr -d ' ')"
-  if [ "$lines" -gt 150 ]; then
-    echo "NG: $f が 150 行を超えている（${lines} 行）"
+  if [ "$lines" -gt 500 ]; then
+    echo "NG: $f が上限 500 行を超えている（${lines} 行）"
     fail=1
+  elif [ "$lines" -gt 150 ]; then
+    echo "WARN: $f が推奨 150 行を超えている（${lines} 行。上限 500 行）"
   fi
 done
 

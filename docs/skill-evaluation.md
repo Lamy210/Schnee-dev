@@ -4,6 +4,8 @@
 
 「スキルが動いた」と「スキルが効いた」は別。効果を3層に分け、層ごとに証拠を集める。
 
+> 注: §6〜§13 は 2026-12-24 時点の分析を土台に、状態・数値の一部を更新した記録。現状の数値と評価は §2 と §14 を正本とする。
+
 ## 1. 効果の3層
 
 | 層 | 問い | 主な指標 | 現在の証拠 |
@@ -16,7 +18,7 @@
 
 ## 2. 現状の数値（2026-12-26）
 
-- スキル: 21本。description の合計は 5,300 文字（常時コンテキストに入る索引。トークン数は未計測）
+- スキル: 21本。description の合計は 5,308 文字（常時コンテキストに入る索引。トークン数は未計測）
 - 本文: 合計 3,081 行。references: 合計 5,057 行（うち schnee-review が 417 行）
 - eval ケース: 合計 664 件
   - should_trigger 191 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 125
@@ -68,9 +70,9 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 | 項目 | 公式 skill-creator | plugin-dev skill-development | Schnee-dev |
 |---|---|---|---|
 | description | what+when、控えめに「押し」、under-trigger 対策 | 三人称 + 具体的なトリガー語句 | 英語動詞 + 日本語条件 + 非適用条件 |
-| 本文 | 500行未満、段階開示 | 1,500〜2,000語が理想、5k未満 | 100行目安 / 上限500行 |
-| 同梱物 | scripts / references / assets | + examples | 今はなし（SKILL.mdのみ） |
-| eval | expected_output・files・assertions | 発動確認中心 | 発動ケース + code-map の criteria |
+| 本文 | 500行未満、段階開示 | 1,500〜2,000語が理想、5k未満 | 推奨100〜150行 / 上限500行（150超は警告、500超は失敗） |
+| 同梱物 | scripts / references / assets | + examples | references を同梱（assets / scripts はなし） |
+| eval | expected_output・files・assertions | 発動確認中心 | 全スキルに発動ケース・criteria・fixture。assertions は未導入 |
 | 実行 | ケースごとに with/without をサブエージェントで同時実行 | - | trigger_eval.py（claude -p） |
 | 評価 | grader → benchmark → viewer → 盲検比較 | チェックリスト | A/B と train/validation の方針記述 |
 | description最適化 | run_loop.py（20クエリ、60/40、3回、最大5反復） | - | 方針記述のみ |
@@ -80,7 +82,10 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 - **取り込む価値**: `expected_output` / `assertions` の eval スキーマ、benchmark（合格率・時間・トークン）、独立 comparator による盲検 A/B、description 最適化の自動ループ、繰り返すスクリプトの同梱。
 - **今は入れない**: HTML の eval viewer とパッケージ配布（個人リポジトリには重い）。
 
-## 7. 次の優先順
+## 7. 次の優先順（2026-12-24 時点の記録）
+
+2026-12-24 時点の候補。2〜3 は §14 の fixture 追加・評価でおおむね解消した。1（trigger 実測）は §13 で試行したが CLI エラーが多く未確認、4 の汎用負例は §2 のとおり残る、5（利用者効果の集計）は未着手。
+
 
 1. trigger 実測をサンプリングで回す（1ケース132秒のため、まず5ケース×1回）
 2. review の description を削り、finish との境界を測る
@@ -88,7 +93,7 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 4. 共通の負例を、スキル固有の near_miss に置き換える
 5. 利用者効果（繰り返し・訂正・再開）の集計を小さく始める
 
-## 8. 導入・追加の候補
+## 8. 導入・追加の候補（2026-12-24 起票。状態は随時更新）
 
 ### 8.1 先に必要な基盤
 
@@ -97,14 +102,14 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 | P0 | `claude -p` の実測を動かす | 発動率が測れないと評価全体が止まる | 済（1ケース、132秒） |
 | P0 | 全スキルに `output_quality` の criteria | 出力の効果を定義する | 済 |
 | P0 | `scripts/install.sh` | `~/.claude/skills` との drift を手作業にしない | 済（2026-12-26。dry-run 既定・`--apply`・`--target`、CI で `test_install.sh`） |
-| P1 | `expected_output` / `assertions` | 公式 skill-creator と同じ比較ができる | 未 |
-| P1 | `result-YYYY-MM-DD.md` の記録 | 改善の履歴が残らない | 未 |
+| P1 | `expected_output` / `assertions` | 公式 skill-creator と同じ比較ができる | 一部済（expected_output / expected_path / expected_findings を fixture に使用。assertions は未導入） |
+| P1 | `result-YYYY-MM-DD.md` の記録 | 改善の履歴が残らない | 済（模擬評価・発動実測を `evals/*/result-*.md` に保存） |
 
 ### 8.2 既存スキルの強化
 
 - 高頻度の review / learn / task / reply / finish は should_trigger を 8〜10 件に増やす。
 - 「返信文を考えて」「コードの意味を教えて」など汎用の負例を、スキル固有のニアミスに置き換える。
-- creator / eval は方法論が増えているので、長い説明を `references/` に分離して本文を100行目安（上限500行）に保つ。
+- creator / eval は方法論が増えているので、長い説明を `references/` に分離して本文を推奨100〜150行（上限500行）に保つ。
 - 公式 skill-creator の比較結果を `references/` に保存し、本文は判断だけにする。
 
 ### 8.3 新規スキルの候補
@@ -112,12 +117,12 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 | 候補 | 埋めるギャップ | 既存との境界 | 優先 |
 |---|---|---|---|
 | schnee-debug | 再現→切り分け→仮説→検証→原因 | review は差分の判断、code-map は経路 | **済（2026-12-24）** |
-| schnee-test | 何をテストするか、境界値、回帰テスト | finish は提出判断、review は差分 | P1 |
+| schnee-test | 何をテストするか、境界値、回帰テスト | finish は提出判断、review は差分 | **済（2026-12-24）** |
 | schnee-commit | コミット分割、メッセージ、PR本文 | task は作業管理、reply は対人文 | **済（2026-12-24）** |
 | schnee-docs | README・設計メモ・変更履歴 | reply は対人向けの短文 | **済（2026-12-26）** |
 | schnee-perf | 計測→ボトルネック→改善 | code-map は経路の可視化 | P2 |
 
-- 追加は最大3本。増やすときは description と near_miss を同時に足す。
+- 追加は最大3本（2026-12-24 時点の目安）。増やすときは description と near_miss を同時に足す。
 - research / memory / decision / timebox は作らない（保留、または common.md と既存スキルで代替）。
 
 ### 8.4 公式プラグインの導入候補
