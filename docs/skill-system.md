@@ -94,7 +94,7 @@ evals/<name>/
 
 - SKILL.md と references が上記の構成を満たす。
 - eval に発動・非発動・境界・情報不足・near_miss・output_quality がある。
-- `bash scripts/check_skills.sh` と `bash scripts/check_evals.sh` が通る。
+- `bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh` が通る。
 - 代表 fixture で実行役と採点役を1回ずつ回したか、未実施と明記する。
 - 変更履歴と README（カタログ）を更新する。
 

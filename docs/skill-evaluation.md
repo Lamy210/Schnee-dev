@@ -108,7 +108,7 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 ### 8.2 既存スキルの強化
 
 - 高頻度の review / learn / task / reply / finish は should_trigger を 8〜10 件に増やす。
-- 「返信文を考えて」「コードの意味を教えて」など汎用の負例を、スキル固有のニアミスに置き換える。
+- 「返信文を考えて」「コードの意味を教えて」など汎用の負例を、スキル固有のニアミスに置き換える。**済（2026-12-26、重複0組）**
 - creator / eval は方法論が増えているので、長い説明を `references/` に分離して本文を推奨100〜150行（上限500行）に保つ。
 - 公式 skill-creator の比較結果を `references/` に保存し、本文は判断だけにする。
 

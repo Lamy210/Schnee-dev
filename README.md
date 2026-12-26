@@ -72,7 +72,7 @@ OpenCode は互換ディレクトリとして `~/.claude/skills/` と `~/.agents
 - 担当範囲外の改善で完了を延期せず、必要な検証が残っていれば保留する。
 
 発動精度は `python3 scripts/trigger_eval.py --skill <name>` で実測できます（claude CLI と配置済みスキルが必要）。
-導入状況は `bash scripts/inventory.sh`（`--all` でマーケットプレイス全件）、変更の全体像は `bash scripts/change_report.sh` で確認できます。
+導入状況は `bash scripts/inventory.sh`（`--all` でマーケットプレイス全件）、変更の全体像は `bash scripts/change_report.sh`、ドキュメントの統計値とカタログの整合は `bash scripts/check_docs_stats.sh` で確認できます。
 
 ## セッションの時間を分析する
 
