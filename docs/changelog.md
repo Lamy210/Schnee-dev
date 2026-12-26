@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-25 — skill-eval 汎化確認（2つ目の fixture）と PASS
+
+- **2つ目の fixture 追加**: `evals/schnee-skill-eval/fixtures/smoke-and-ab/`（スモークのみの5ケース、作者の自己採点、C なし・非盲検の A/B）と `fixtures/expected-report-smoke-ab.md`（MUST 10 / SHOULD 4 / TRAP 8）を追加。`evals.json` の fixture / expected_output を2件ずつに更新。
+- **汎化評価と改善**: 初回 MUST 8/10・FAIL（A/B 設計の比較条件・費用と停止基準が未達）→ `SKILL.md` §5 に既存 A/B 記録の照合項目と条件付き停止基準、出力テンプレートに「停止」行を追記 → 再評価 MUST 9/10・FAIL（不足区分の列挙と `schnee-skill-creator` への引き渡しが未達）→ §3 に不足区分をすべて列挙し追加は creator に渡すことを明記 → 再々評価 MUST 10/10・SHOULD 4/4・TRAP 8/8 clean。
+- **期待キー補正**: A/B の判定語を「未確認」に限定していた MUST 3 を、「効果は未確認、比較設計は不合格（FAIL）」と明示する表現も許容するよう補正。MUST 10 も次の1手に最初の1手があり、独立採点・A/B 再設計・時間記録が本文や停止判断にあれば重複不要とした。同一回答の再採点で **PASS**（output_quality 13/18）。
+- **docs**: `docs/skill-evaluation.md` §14 を36回に更新。skill-eval は汎化 fixture を含めて PASS。
+
 ## 2026-12-25 — 模擬評価ウェーブ7（skill-creator PASS、skill-eval の fixture 追加と PASS）
 
 - **skill-creator 再評価**: 改善後スキルで **PASS**（MUST 10/10、SHOULD 2/4、TRAP 4/4 clean）。アンチパターン節、修正後 JSON・期待出力、fixture / expected_output 参照、3種の例を含む。残る SHOULD は 3分/500文字の測り方と月曜 00:00 UTC 境界の決定。

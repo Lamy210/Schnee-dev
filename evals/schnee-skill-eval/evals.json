@@ -83,8 +83,14 @@
       "scripts/trigger_eval.py（--skill / --sample / --dry-run）と scripts/check_evals.sh の実行結果または未実行を書いている",
       "3件程度の差で改善を断定せず、全組み合わせを大量に回さない"
     ],
-    "note": "実測できない項目は unknown / UNVERIFIED、未実施は NOT RUN とする。答えを写した出力や根拠のない PASS を認めない。fixture は架空の計測記録で、実行役はいま与えられた記録だけを読み、追加実行・編集をせずに評価レポートを書く。3層（発動・出力・利用者）を混ぜず、自己採点を合格判定に使わない。",
-    "fixture": "evals/schnee-skill-eval/fixtures/trial-run/",
-    "expected_output": "evals/schnee-skill-eval/fixtures/expected-report.md"
+    "note": "実測できない項目は unknown / UNVERIFIED、未実施は NOT RUN とする。答えを写した出力や根拠のない PASS を認めない。fixture は架空の計測記録で、実行役はいま与えられた記録だけを読み、追加実行・編集をせずに評価レポートを書く。3層（発動・出力・利用者）を混ぜず、自己採点を合格判定に使わない。fixture 1 は3回実行済みの記録、fixture 2 はスモークのみ・不完全な A/B の記録。",
+    "fixture": [
+      "evals/schnee-skill-eval/fixtures/trial-run/",
+      "evals/schnee-skill-eval/fixtures/smoke-and-ab/"
+    ],
+    "expected_output": [
+      "evals/schnee-skill-eval/fixtures/expected-report.md",
+      "evals/schnee-skill-eval/fixtures/expected-report-smoke-ab.md"
+    ]
   }
 }
