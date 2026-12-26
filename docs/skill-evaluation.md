@@ -24,8 +24,8 @@
   - should_trigger 191 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 125
 - 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 566 行。21本すべて 300 行以上（references を含む）
 - fixture を持つのは21本（全スキル）
-- 汎用の負例が使い回されている: 3つ以上のスキルで同一文面の負例が7組
-- should_not_trigger のうち、別スキルの正例にもなっている「難しい負例」は schnee-learn が5件、finish / retrospective / skill-eval が各1件、他は0件
+- 同一文面の `should_not_trigger` を複数スキルで使い回していない（0組。`scripts/check_evals.sh` で検査）
+- should_not_trigger のうち別スキルの正例にもなっている「難しい負例」は schnee-learn 3件、finish / retrospective / skill-eval が各1件（計6件）
 - near_miss の行き先は schnee-review が最多（17件）。次に schnee-finish（10）、schnee-learn（8）、consistency / question / debug（各7）
 - 結果ファイル `evals/<name>/result-*.md` は28件（コードマップ検証・発動実測 8件、模擬評価 20件）。2026-12-24 のスモークとコードマップ検証修正、2026-12-25〜26 の `--runs 3` 実測3件と模擬評価20件を含む
 
@@ -84,7 +84,7 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 
 ## 7. 次の優先順（2026-12-24 時点の記録）
 
-2026-12-24 時点の候補。2〜3 は §14 の fixture 追加・評価でおおむね解消した。1（trigger 実測）は §13 で試行したが CLI エラーが多く未確認、4 の汎用負例は §2 のとおり残る、5（利用者効果の集計）は未着手。
+2026-12-24 時点の候補。2〜3 は §14 の fixture 追加・評価でおおむね解消した。1（trigger 実測）は §13 で試行したが CLI エラーが多く未確認、4 の汎用負例は本変更（eval の負例重複解消）で解消、5（利用者効果の集計）は未着手。
 
 
 1. trigger 実測をサンプリングで回す（1ケース132秒のため、まず5ケース×1回）

@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-26 — eval の汎用負例をスキル固有に置き換え、重複を検査
+
+- **should_not_trigger の重複解消**: 複数スキルで使い回されていた17組（延べ56件）の同じ負例のうち、各組1件ずつ計7件を残して49件をスキル固有の負例へ置き換え、重複を解消した（ほかに schnee-test の1件も固有化、計50件）。同一文面の `should_not_trigger` を持つスキルは0組になった。
+- **再発防止**: `scripts/check_evals.sh` に、同じ `should_not_trigger` が別スキルにも現れたら失敗する検査を追加（正例の重複検査と同じ考え方）。
+- **残した難しい負例**: 別スキルの正例にもなっている負例は6件（schnee-learn 3件、finish / retrospective / skill-eval 各1件）。これは境界の検出力を測る意図的な負例として残し、docs に件数を更新した。
+- **docs**: `docs/skill-evaluation.md` §2 の数値（重複0組、難しい負例6件）を更新。ケース総数664件は変更なし。
+
 ## 2026-12-26 — スキル横断の矛盾修正（行数検査・description・古い分析記録・共通停止ルール）
 
 - **行数制限の統一**: `scripts/check_skills.sh` を「SKILL.md 150行超は警告（`WARN`）、500行超は失敗（`NG`）」に変更。`docs/skill-system.md` §2/§11 と `skills/schnee-skill-creator/SKILL.md` の記述（推奨100〜150行・上限500行）を一致させた。
