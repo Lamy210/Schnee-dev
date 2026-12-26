@@ -43,6 +43,7 @@ required = {
 }
 errors = []
 positive_owner = {}
+negative_owner = {}
 eval_files = sorted(glob.glob("evals/*/evals.json"))
 
 for path in eval_files:
@@ -90,6 +91,12 @@ for path in eval_files:
         if owner and owner != name:
             errors.append(f'{path}: 「{query}」が {owner} と {name} の両方の should_trigger になっている')
         positive_owner[query] = name
+    # 同じ負例を複数スキルで使い回すと、境界の検出力が落ちる。
+    for query in data.get("should_not_trigger", []):
+        owner = negative_owner.get(query)
+        if owner and owner != name:
+            errors.append(f'{path}: 「{query}」が {owner} と {name} の両方の should_not_trigger になっている')
+        negative_owner[query] = name
     # その他の重複は同一スキル内だけを見る。別スキルで同じプロンプトが
     # 正例・負例になるのは near_miss として意図的なため。
     seen = set()
