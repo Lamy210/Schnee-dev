@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-26 — 新規スキル schnee-docs の追加と読みやすさ規約
+
+- **新規スキル `schnee-docs`**: README・手順書・リファレンス・設計メモ・変更履歴・runbook を、読者と現行コードに合わせて書くスキル。SKILL.md 125行＋references 231行（`doc-types.md` 159行、`editing-checklist.md` 72行）＝356行。対象/非対象・発動例・入力と不足時・手順、終了条件、通常/詳細出力、権限・副作用、アンチパターン、3種の例を備える。
+- **評価**: fixture `evals/schnee-docs/fixtures/readme-update/`（Node 18→20、ポート 3000→8080、`SEARCH_PORT`→`PORT`、`/search`→`/api/v1/search`、配列→`{"results":[]}`、認証未実装の誤記を直す架空 README）と `fixtures/expected-output.md`、eval 31ケース（should_trigger 8 / should_not_trigger 8 / boundary 5 / insufficient_info 4 / near_miss 6）を追加。独立実行役・独立採点役の初回模擬評価で **PASS**（MUST 8/8、SHOULD 3/4、TRAP 8/8 clean）。結果は `evals/schnee-docs/result-2026-12-26-mock.md`。
+- **読みやすさの規約**: `docs/skill-system.md` §11 に、最初の15行で用途と境界が分かる・1行1主張・220字超は分割・見出しで探せる・詳細は references へ、を明記。`scripts/check_skills.sh` に SKILL.md 150行上限の検査を追加。
+- **登録・統計**: README の使い分け表、`docs/skill-catalog.md`、`docs/skill-system.md` のルーティング、`docs/skill-evaluation.md`（21スキル、description 5,240文字、本文 3,081行、references 5,057行、eval 664件、模擬評価20本すべて PASS、37回、結果ファイル28件）を更新。§8.3 の schnee-docs を済にした。
+
 ## 2026-12-26 — 監査修正: install.sh、ドキュメント実測値、schnee-review 150行化
 
 - **`scripts/install.sh` 追加**: スキルを個人環境へ同期する。既定は dry-run で差分（`new` / `update` / `same`）だけを表示し、`--apply` で反映、`--target DIR` で配置先を変更（既定 `~/.claude/skills`）。`skills/*` だけを対象にし、配置先の他のスキルは消さない。リポジトリの `skills/` を配置先に指定すると拒否する。`scripts/test_install.sh` を追加し、GitHub Actions の check に組み込み。

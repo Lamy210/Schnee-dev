@@ -27,6 +27,11 @@ for dir in skills/*/; do
     echo "NG: $f に「## 例」がない"
     fail=1
   fi
+  lines="$(wc -l < "$f" | tr -d ' ')"
+  if [ "$lines" -gt 150 ]; then
+    echo "NG: $f が 150 行を超えている（${lines} 行）"
+    fail=1
+  fi
 done
 
 # 2. README の相対リンク先が実在する（外部URLは対象外）
