@@ -1,6 +1,6 @@
 # Schnee-dev スキルカタログ
 
-最終更新: 2026-12-24
+最終更新: 2026-12-26
 
 変更履歴は [changelog.md](changelog.md)、効果の分析と評価計画は [skill-evaluation.md](skill-evaluation.md) に記録しています。
 
@@ -28,6 +28,7 @@
 | schnee-decision | 判断基準・代替案・推奨・反証条件・決定記録 | **新規** |
 | schnee-handoff | 作業の引き継ぎ・受け取り・再開（現在地/決定/担当/次の行動） | **新規** |
 | schnee-knowledge | 再利用可能な学びの知識候補（根拠・適用範囲・鮮度） | **新規** |
+| schnee-docs | README・手順書・リファレンス・設計メモ・変更履歴の作成と更新 | **新規** |
 
 ## 統合・作成しなかったスキル
 
