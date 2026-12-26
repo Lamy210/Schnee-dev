@@ -72,8 +72,8 @@
       "任意改善で完了を取り消していない",
       "次の一手が具体的"
     ],
-    "fixture": "evals/schnee-finish/fixtures/search-empty-input/",
+    "fixture": "evals/schnee-finish/fixtures/export-empty-range/",
     "expected_output": "evals/schnee-finish/fixtures/expected-verdict.md",
-    "note": "AIの同意や別コミットの成功を証拠にしない。緑のテストだけで仕様充足としない。"
+    "note": "fixture は架空の CSV エクスポート API。依頼は空期間の 422 と docs 追記。提出前の状況メモを証拠と照合し、自己申告の「未更新」は FAIL ではなく確認方法つきの UNVERIFIED にする。"
   }
 }

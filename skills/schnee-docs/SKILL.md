@@ -1,6 +1,6 @@
 ---
 name: schnee-docs
-description: "Write docs: README・設計メモ・変更履歴・運用手順などのドキュメントを書き、現在のコードと読者に合わせて直すときに使う。読者が何をするために読むかを先に決め、事実と未確認を分け、短く辿れる構成にする。コードの意味の解説（schnee-learn）、差分の良否（schnee-review）、スキル本体の作成（schnee-skill-creator）、対人メッセージ（schnee-reply）、作業の振り返り（schnee-retrospective）、仕様の完成イメージ（schnee-visual-spec）が目的なら使わない。"
+description: "Write docs: README・設計メモ・変更履歴・運用手順などのドキュメントを書き、現在のコードと読者に合わせて直すときに使う。読者が何をするために読むかを先に決め、事実と未確認を分け、短く辿れる構成にする。コードの意味の解説（schnee-learn）、差分の良否（schnee-review）、スキル本体の作成（schnee-skill-creator）、対人メッセージ（schnee-reply）、作業の振り返り（schnee-retrospective）、仕様の完成イメージ（schnee-visual-spec）、方針の比較・決定（schnee-decision）が目的なら使わない。"
 ---
 
 # 読者が動ける文書を書く
@@ -8,7 +8,7 @@ description: "Write docs: README・設計メモ・変更履歴・運用手順な
 README・手順書・リファレンス・設計メモ・変更履歴を、現在のコードと読者に合わせて書くスキル。**読者がその文書で何をするか**を決めてから書き、確認していないことを事実として書かない。
 
 - **対象**: README、導入手順、API/CLI リファレンス、設定表、設計メモ、ADR、変更履歴、runbook の新規作成と更新。
-- **非対象**: コードの意味の解説（schnee-learn）、差分の良否（schnee-review）、スキル本体の作成（schnee-skill-creator）、対人メッセージ（schnee-reply）、作業の振り返り（schnee-retrospective）。
+- **非対象**: コードの意味の解説（schnee-learn）、差分の良否（schnee-review）、スキル本体の作成（schnee-skill-creator）、対人メッセージ（schnee-reply）、作業の振り返り（schnee-retrospective）、方針の比較・決定（schnee-decision）。
 - 依頼されていない範囲の書き換えはしない。コードを直す依頼でなければ編集はドキュメントだけに留める。
 
 ## 発動する例
@@ -40,6 +40,7 @@ README・手順書・リファレンス・設計メモ・変更履歴を、現�
 - 先に実物を読む: コード、設定、`package.json`、CLI のヘルプ、テスト、CI 定義、実行結果。
 - 主張には根拠を付ける: `file:line`、コマンドと出力、実測した画面やレスポンス。
 - **確認したこと / 未確認 / 未実装**を分ける。コードにない機能・既定値・制限を書かない。
+- 未実装と書いた機能について、同じ文書の TODO・制限・ロードマップに矛盾する記述が残っていないか確認する。
 - コマンド例は実際に実行できる形にする。実行していないコマンドは「未実行」と書く。
 - 既存文書の良い構成と用語は残す。古い記述は差分で示し、関係のない部分を整え直さない。
 

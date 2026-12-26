@@ -7,6 +7,20 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 target="$tmp/skills"
 
+expect_exit() {
+  local want="$1" label="$2"; shift 2
+  local rc=0
+  "$@" >/dev/null 2>&1 || rc=$?
+  if [ "$rc" -ne "$want" ]; then
+    echo "NG: $label の終了コードが $rc（期待 $want）"
+    exit 1
+  fi
+}
+
+# --help は成功し、使い方を表示する
+out="$(bash "$ROOT/scripts/install.sh" --help)"
+printf '%s\n' "$out" | grep -q '^使い方:' || { echo 'NG: --help に使い方が出ない'; exit 1; }
+
 # dry-run は何も作らない
 out="$(bash "$ROOT/scripts/install.sh" --target "$target")"
 printf '%s\n' "$out" | grep -q '^new    schnee-review$' || { echo 'NG: new が出ない'; exit 1; }
@@ -39,16 +53,24 @@ printf 'local\n' > "$target/local-skill/SKILL.md"
 bash "$ROOT/scripts/install.sh" --target "$target" --apply >/dev/null
 [ -f "$target/local-skill/SKILL.md" ] || { echo 'NG: ローカルスキルが消えた'; exit 1; }
 
-# リポジトリの skills/ を配置先にはできない
-if bash "$ROOT/scripts/install.sh" --target "$ROOT/skills" >/dev/null 2>&1; then
-  echo 'NG: skills/ への配置が通った'
-  exit 1
-fi
+# リポジトリの skills/ を配置先にはできない（終了コード2）
+expect_exit 2 'リポジトリ skills/' bash "$ROOT/scripts/install.sh" --target "$ROOT/skills"
 
-# 不明なオプションは失敗する
-if bash "$ROOT/scripts/install.sh" --bogus >/dev/null 2>&1; then
-  echo 'NG: 不明なオプションが通った'
-  exit 1
-fi
+# 不明なオプション・--target の欠落・空の --target は終了コード2
+expect_exit 2 '不明なオプション' bash "$ROOT/scripts/install.sh" --bogus
+expect_exit 2 '--target の引数なし' bash "$ROOT/scripts/install.sh" --target
+expect_exit 2 '--target が空' bash "$ROOT/scripts/install.sh" --target ""
+
+# 相対パスの target を受け付ける
+(
+  cd "$tmp"
+  bash "$ROOT/scripts/install.sh" --target rel-skills --apply >/dev/null
+)
+[ -f "$tmp/rel-skills/schnee-review/SKILL.md" ] || { echo 'NG: 相対 target にコピーされない'; exit 1; }
+
+# ~/ で始まる target は HOME を展開する
+mkdir -p "$tmp/home"
+HOME="$tmp/home" bash "$ROOT/scripts/install.sh" --target '~/skills' --apply >/dev/null
+[ -f "$tmp/home/skills/schnee-review/SKILL.md" ] || { echo 'NG: ~/ target が展開されない'; exit 1; }
 
 echo 'OK: install.sh テスト合格'

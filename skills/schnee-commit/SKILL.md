@@ -31,7 +31,7 @@ description: "Commit changes: 変更をコミットに分けて、リポジト�
 
 ## 1. ルールとテンプレートを読む
 
-存在するものを必要な範囲だけ読む。無いものは「無いので一般則に従った」と書く。ただしファイル一覧が提示されていない設定・テンプレートは「無い」と断定せず「提示範囲では未確認」と書く。
+存在するものを必要な範囲だけ読む。規約ファイルごとにコミット・PR 規約の有無を1行で示し（例: `README.md:1-3 にコミット規約の記載なし`）、無いものは「無いので一般則に従った」と書く。ただしファイル一覧が提示されていない設定・テンプレートは「無い」と断定せず「提示範囲では未確認」と書く。
 
 1. `README` / `CONTRIBUTING*` / `AGENTS.md` / `CLAUDE.md` / `docs/` / ADR
 2. テンプレート: `.github/PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` ディレクトリ・`docs/PULL_REQUEST_TEMPLATE*`・ルートの `PULL_REQUEST_TEMPLATE*`（複数あれば `?template=<名前>` やファイル名で選ぶ）

@@ -1,7 +1,7 @@
 {
   "skill": "schnee-skill-eval",
   "should_trigger": [
-    "スキルの有効性を評価して",
+    "schnee-review の有効性を評価して",
     "schnee-xxx の発動精度を測って",
     "このスキルの採点基準だけを設計して",
     "既存スキルのA/Bを比較して",

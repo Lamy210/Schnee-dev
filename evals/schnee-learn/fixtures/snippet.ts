@@ -1,7 +1,8 @@
-type User = { name: string; nickname?: string | null; active: boolean };
+type CartItem = { price: number; quantity?: number | null };
 
-export function activeNames(users: User[]): string[] {
-  return users
-    .filter((u) => u.active)
-    .map((u) => u.nickname ?? u.name);
+export function cartTotal(items: CartItem[]): number {
+  return items.reduce(
+    (sum, item) => sum + item.price * (item.quantity ?? 1),
+    0,
+  );
 }

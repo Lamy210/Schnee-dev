@@ -56,7 +56,7 @@
       "指摘ごとに根拠・発生条件・影響がある",
       "修正案が新しい問題を生まない",
       "テストの弱点を具体的に指摘する",
-      "マージ判定が証拠と一致する"
+      "期待判定 BLOCK と根拠が一致する"
     ],
     "fixture": "evals/schnee-review/fixtures/order-api/",
     "expected_findings": "evals/schnee-review/fixtures/expected-findings.md",

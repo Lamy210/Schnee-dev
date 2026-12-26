@@ -1,6 +1,8 @@
 # 模擬評価: schnee-finish (2026-12-25)
 
-- 方法: 独立した実行役がスキル本文と入力 fixture（`fixtures/search-empty-input/` の request.md・status.md）だけを読み、採点用の期待出力は読まずに回答。別の独立採点役が `fixtures/expected-verdict.md` と `evals.json` の `output_quality` に照合した。
+> 注: 2026-12-27 に fixture を SKILL の例と別題材（CSV エクスポートの空期間 422、docs 追記）へ差し替えた。この記録は差し替え前の fixture に対する評価。現在の fixture での再評価は未実施。
+
+- 方法: 独立した実行役がスキル本文と当時の入力 fixture（`fixtures/search-empty-input/` の request.md・status.md）だけを読み、採点用の期待出力は読まずに回答。別の独立採点役が `fixtures/expected-verdict.md` と `evals.json` の `output_quality` に照合した。
 - 1回の模擬評価であり、実際の Claude Code / Codex / OpenCode の自動発動・モデル間比較ではない。データは架空。
 
 ## 初回評価（当時の期待キー: MUST 6行＋SHOULD 1行、TRAP 5項目）

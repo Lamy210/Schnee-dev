@@ -1,6 +1,6 @@
 # Schnee-dev スキルカタログ
 
-最終更新: 2026-12-26
+最終更新: 2026-12-27
 
 変更履歴は [changelog.md](changelog.md)、効果の分析と評価計画は [skill-evaluation.md](skill-evaluation.md) に記録しています。
 
@@ -42,7 +42,7 @@
 
 ## description 統一ルール
 
-- 英語動詞 + 日本語条件の併記形式（例: `Understand code: ...とき`）
+- 英語の役割ラベル（例: `Review diff:`）+ 日本語の条件・境界の併記形式
 - トリガー精度向上のため、自然な日本語依頼と英語技術用語の両方に対応
 - 「Use when …とき。」の重複は解消済み
 

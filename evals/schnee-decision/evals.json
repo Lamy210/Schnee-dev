@@ -60,6 +60,10 @@
     {
       "query": "2案の実装の違いが何かコードで教えて",
       "expected_skill": "schnee-learn"
+    },
+    {
+      "query": "決めた方針を README と設計メモに残して",
+      "expected_skill": "schnee-docs"
     }
   ],
   "output_quality": {

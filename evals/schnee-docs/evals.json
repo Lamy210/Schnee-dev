@@ -57,6 +57,10 @@
     {
       "query": "今回の作業を振り返って次回の改善実験を決めて",
       "expected_skill": "schnee-retrospective"
+    },
+    {
+      "query": "設計メモに残す前に、A案とB案のどちらにするか決めて",
+      "expected_skill": "schnee-decision"
     }
   ],
   "output_quality": {
@@ -74,6 +78,6 @@
     ],
     "fixture": "evals/schnee-docs/fixtures/readme-update/",
     "expected_output": "evals/schnee-docs/fixtures/expected-output.md",
-    "note": "fixture は架空の Search API。README は現行実装と食い違っており、認証は未実装。実行役はファイルを編集せず、修正後の README 本文と要約を返す。"
+    "note": "fixture は架空の Billing API。README は現行実装と食い違っており、認証は未実装。実行役はファイルを編集せず、修正後の README 本文と要約を返す。"
   }
 }

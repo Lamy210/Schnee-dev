@@ -16,7 +16,7 @@ description: "Evaluate skill: 既存スキルの有効性評価、発動精度�
 ## 進め方
 
 1. **対象と層を決める** — スキル名・層・現行版・実行環境を確認する。不足は §2 の1問で補う。
-2. **ケースを点検する** — 既存の eval ケースの区分と件数、near_miss の行き先、重複を確認する。作成・改稿に伴う追加は schnee-skill-creator に渡す。触ったら `bash scripts/check_evals.sh` を実行する。
+2. **ケースを点検する** — 既存の eval ケースの区分と件数、near_miss の行き先、重複を確認する。作成・改稿に伴う追加は schnee-skill-creator に渡す。creator が修正した後は `bash scripts/check_evals.sh` を再実行する。
 3. **発動を測る** — dry-run → サンプル5件×1回 → 失敗ケースを個別に3回再実行。スモークと発動率を分けて記録する。
 4. **出力を採点する** — 用意された fixture と必須点で採点し、実行役と独立採点役を分ける。答えを実行役に渡さない。
 5. **必要なら A/B を回す** — 代表タスク2〜3件で A/B/C。費用と時間を見て止める判断を1行残す。
@@ -94,7 +94,7 @@ description: "Evaluate skill: 既存スキルの有効性評価、発動精度�
 - 測った層ごとに、判定語と根拠（ケース ID・回数・モデル・日付）がある。
 - 測っていない層・項目は `未実行（NOT RUN）` / `未確認（UNVERIFIED）` と明記している。
 - 再現に必要な設定と集計が残り、実データ・個人情報・秘密情報を含んでいない。
-- `bash scripts/check_evals.sh` を実行し、スキル本体を触ったなら `bash scripts/check_skills.sh` も実行して結果を報告している。
+- `bash scripts/check_evals.sh` と `bash scripts/check_docs_stats.sh` を実行し、スキル本体を触ったなら `bash scripts/check_skills.sh` も実行して結果を報告している。評価結果ファイルを増減したら `docs/skill-evaluation.md` の統計も更新する。
 
 ## 出力の形
 通常は短く:
