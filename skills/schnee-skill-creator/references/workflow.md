@@ -83,5 +83,5 @@ SKILL.md の手順を段階ごとに展開する。矛盾したら SKILL.md の�
 - リポジトリ直下で `bash scripts/check_skills.sh`・`bash scripts/check_evals.sh`・`bash scripts/check_docs_stats.sh` を実行する。評価結果ファイルを増減したら `docs/skill-evaluation.md` の統計も更新する。
 - 自分の担当パスの失敗は直す。担当外のパスの失敗は、編集せずにパスとエラーを報告する。
 - 代表 fixture で実行役と採点役を1回ずつ回す。回していない回は「未実施」と明記する。
-- README カタログと docs/changelog は、並行作業ならリーダー、単独作業で依頼範囲なら担当が更新する。依頼外・共有担当なら未更新と報告する。
+- README.md の使い分け表、docs/skill-catalog.md、docs/changelog.md、docs/skill-evaluation.md の統計は、並行作業ならリーダー、単独作業で依頼範囲なら担当が更新する。依頼外・共有担当なら未更新と報告する。
 - 最後に、変更ファイル・Before/After・理由・代替案・根拠/ソース・実行した検証・確認方法・未実施・残りの疑問をまとめる。

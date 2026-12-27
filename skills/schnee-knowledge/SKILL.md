@@ -8,11 +8,10 @@ description: "Capture knowledge: 何度も調べ直した知見・教訓を、�
 調査・障害・レビューで繰り返し出た教訓を、証拠・適用範囲・鮮度つきの候補ノートに整理する。
 このスキルは**候補を作るところまで**。スキル本文・共通ルール・システム規約は自動で書き換えない。
 
-## 1. 使う場面と使わない場面
+## 1. 対象 / 非対象
 
-使う: 同じ問題を2回以上調べた／調査・障害・レビューで出た教訓を残す／古いメモ・誤ったメモを訂正する／ルールやスキルへの昇格可否を整理する。
-
-使わない: スキル本文・評価ケースの実装や改修 → schnee-skill-creator（測定は schnee-skill-eval）／時間配分・ボトルネック分析 → schnee-retrospective／コードや構文の意味 → schnee-learn／選択肢の比較・決定 → schnee-decision／未解決の調査 → schnee-research。
+- **対象**: 同じ問題を2回以上調べた知見、調査・障害・レビューで出た教訓、古い・誤ったメモの訂正、ルールやスキルへの昇格可否の整理。
+- **非対象**: スキル本文・評価ケースの実装や改修（schnee-skill-creator。測定は schnee-skill-eval）、時間配分・ボトルネック分析（schnee-retrospective）、コードや構文の意味（schnee-learn）、選択肢の比較・決定（schnee-decision）、未解決の調査（schnee-research）。
 
 境界の目安: 「知見を残す・直す」が目的なら knowledge。「スキルや規約を変える」が目的なら creator。「時間を分析する」が目的なら retrospective。
 

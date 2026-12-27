@@ -8,7 +8,7 @@ description: "Write docs: README・設計メモ・変更履歴・運用手順な
 README・手順書・リファレンス・設計メモ・変更履歴を、現在のコードと読者に合わせて書くスキル。**読者がその文書で何をするか**を決めてから書き、確認していないことを事実として書かない。
 
 - **対象**: README、導入手順、API/CLI リファレンス、設定表、設計メモ、ADR、変更履歴、runbook の新規作成と更新。
-- **非対象**: コードの意味の解説（schnee-learn）、差分の良否（schnee-review）、スキル本体の作成（schnee-skill-creator）、対人メッセージ（schnee-reply）、作業の振り返り（schnee-retrospective）、方針の比較・決定（schnee-decision）。
+- **非対象**: コードの意味の解説（schnee-learn）、差分の良否（schnee-review）、スキル本体の作成（schnee-skill-creator）、対人メッセージ（schnee-reply）、作業の振り返り（schnee-retrospective）、方針の比較・決定（schnee-decision）、仕様の完成イメージ（schnee-visual-spec）。
 - 依頼されていない範囲の書き換えはしない。コードを直す依頼でなければ編集はドキュメントだけに留める。
 
 ## 発動する例

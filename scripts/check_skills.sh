@@ -68,6 +68,28 @@ for f in skills/*/SKILL.md; do
   done < <(grep -oE 'references/[A-Za-z0-9._/-]+' "$f" | sort -u)
 done
 
+# 5. スキルはプラットフォーム固有語を含めない（docs/README は対象外）
+if grep -rnE 'MCP|OpenCode|Claude Code|Codex' skills/ >/dev/null 2>&1; then
+  echo "NG: skills/ にプラットフォーム固有語（MCP/OpenCode/Claude Code/Codex）がある"
+  grep -rnE 'MCP|OpenCode|Claude Code|Codex' skills/ || true
+  fail=1
+fi
+
+# 6. 読みやすさ・例の契約: 最初の15行に対象/非対象、## 例 に正常・境界・情報不足
+for f in skills/*/SKILL.md; do
+  if ! head -n 15 "$f" | grep -q '非対象'; then
+    echo "NG: $f の最初の15行に「非対象」がない"
+    fail=1
+  fi
+  example="$(awk '/^## 例/{flag=1} flag' "$f")"
+  for label in 正常 境界 情報不足; do
+    if ! printf '%s' "$example" | grep -q "$label"; then
+      echo "NG: $f の「## 例」に $label の例がない"
+      fail=1
+    fi
+  done
+done
+
 if [ "$fail" -eq 0 ]; then
   echo "OK: 全チェック合格"
 else
