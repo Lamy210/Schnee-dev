@@ -1,6 +1,6 @@
 ---
 name: schnee-review
-description: "Review diff: PRや差分のコードレビュー、LGTMしてよいかの判断、既存規約との違いの確認に使う。TypeScript / JavaScript / React も対象。「このPRマージして大丈夫？」「前回から変わったところだけ」「必須修正と疑問を分けて」が代表例。完了条件と成果物の照合だけ（schnee-finish）、返信文の下書き（schnee-reply）、コードの意味の解説（schnee-learn）なら使わない。"
+description: "Review diff: PRや差分のコードレビュー、LGTMしてよいかの判断、規約に反する欠陥の確認に使う。TypeScript / JavaScript / React も対象。「このPRマージして大丈夫？」「前回から変わったところだけ」「必須修正と疑問を分けて」が代表例。完了条件と成果物の照合だけ（schnee-finish）、返信文の下書き（schnee-reply）、コードの意味の解説（schnee-learn）、既存規約との一貫性の分類だけ（schnee-consistency）なら使わない。"
 ---
 
 # 差分と承認判断
@@ -94,7 +94,7 @@ Intended Change / Current Behavior / New Behavior / Motivation / Scope / Out of 
 - 正常系・異常系・境界値・状態遷移・regression を見る。weak test: assertion がない/弱い、実装と同じロジックで期待値を作る、mock しすぎ、snapshot だけ、happy path だけ。
 - mutation 的に考える: `>` を `>=`、条件の反転、戻り値の変更、validation の削除で落ちるか。
 
-## 9. 出力する
+## 9. 出力する（通常は下の13項目。詳細は根拠と再現手順を足す）
 
 1. 結論（1行）/ 2. 変更の概要 / 3. 良い点（無理に褒めない）/ 4. 必須の指摘（なければ「なし」）/ 5. 任意の指摘 / 6. 誤検知として確認したもの / 7. テストの評価
 8. CI の解釈 / 9. 回帰・副作用の分析 / 10. 推奨する修正（優先順）/ 11. マージ判定 / 12. Confidence（High / Medium / Low）/ 13. 未確認・残るリスク

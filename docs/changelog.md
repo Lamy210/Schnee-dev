@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-28 — 矛盾チェック: 責務境界・説明と本文・検査の整合
+
+- **責務の矛盾修正**: `schnee-review` の description から「既存規約との違いの確認」を外し、既存規約との一貫性分類は schnee-consistency の非対象だと明記。`schnee-retrospective` の description を本文（未完了・中断も振り返る対象）に合わせ、「応答が終わっただけの場面」という矛盾する表現を削除。`schnee-task` / `schnee-handoff` の中断・再開メモの境界を description でも明示し、`schnee-research` は推奨が判断材料で決定は依頼者と本文で明記。
+- **説明と本文の一致**: `schnee-docs` の本文非対象に schnee-visual-spec、`schnee-finish` の本文非対象に schnee-reply を追加。`schnee-knowledge` の §1 を対象/非対象の明示ラベルへ統一（最初の15行）。`schnee-question` / `reply` に詳細出力の扱い、`finish` / `question` / `test` / `review` に図・詳細出力の表現を追記。`schnee-task` / `test` の例に正常・境界・情報不足のラベルを明示。
+- **ルール・統計の整合**: `schnee-skill-creator` の行数記述を docs/skill-system §2（references は上限なし、超過理由はパッケージ合計）へ統一。workflow の最終更新対象を SKILL §7 と同じ一覧へ修正。`docs/skill-evaluation.md` §1・§3・§14 の「模擬評価20本すべて PASS」に fixture 差し替え前の記録である注記を追加し、task は overrun 未変更と明記。最新値（description 5,411 文字、本文 3,106 行、references 5,001 行、パッケージ最小 schnee-finish 308 行・最大 schnee-review 573 行）へ更新。
+- **再発防止検査**: `scripts/check_skills.sh` に、skills/ へのプラットフォーム固有語（MCP/OpenCode/Claude Code/Codex）混入、最初の15行の「非対象」欠落、`## 例` の正常・境界・情報不足欠落の検査を追加。
+- **検証（実測）**: `check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / `node --test tools/session-analytics/test/*.test.ts`（61件）/ `bash -n scripts/*.sh` / `git diff --check HEAD` が合格。
+
 ## 2026-12-27 — 独立レビュー指摘の修正（契約・fixture 独立性・検査強化）
 
 - **`schnee-review` の契約適合**: description の非対象に競合スキル名（schnee-finish / schnee-reply / schnee-learn）を明記し、本文に発動例・対象/非対象・終了条件・権限・副作用・連携先を追加。例を正常・境界・情報不足の3種に整理し、149 行を維持。fixture の期待判定を **BLOCK** と明記し、eval の判定 criterion も合わせた。

@@ -1,6 +1,6 @@
 # Schnee-dev スキルカタログ
 
-最終更新: 2026-12-27
+最終更新: 2026-12-28
 
 変更履歴は [changelog.md](changelog.md)、効果の分析と評価計画は [skill-evaluation.md](skill-evaluation.md) に記録しています。
 
