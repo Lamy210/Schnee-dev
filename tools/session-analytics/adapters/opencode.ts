@@ -174,6 +174,33 @@ export function mapOpenCodeApiEvent(payload: unknown, opts: OpenCodeMapOptions =
   }
 }
 
+/**
+ * Infer a session.start when OpenCode does not emit session.created to the plugin
+ * (observed in OpenCode v2.3.2). Recorded once per session with estimated confidence.
+ */
+export function mapOpenCodeInferredSessionStart(
+  sessionIdRaw: string,
+  opts: OpenCodeMapOptions & { ts?: string; evidenceRef?: string } = {},
+): SessionEvent[] {
+  if (!sessionIdRaw) return [];
+  const ts = opts.ts ?? openCodeTs(undefined, opts.now);
+  if (!ts) return [];
+  const cliVersion = opts.cliVersion ?? process.env.SCHNEE_ANALYTICS_CLI_VERSION ?? 'unknown';
+  const ev = buildEvent('opencode', {
+    sourceType: 'inferred.session.start',
+    kind: 'session.start.inferred',
+    identity: 'first-observed',
+    sessionIdRaw,
+    ts,
+    cliVersion,
+    repo: opts.repo,
+    type: 'session.start',
+    confidence: 'estimated',
+    extra: { result: 'inferred', evidenceRef: opts.evidenceRef },
+  });
+  return ev ? [ev] : [];
+}
+
 /** Map the documented session prompt hook (admission metadata only; ignores prompt text/files). */
 export function mapOpenCodePromptHook(payload: unknown, opts: OpenCodeMapOptions = {}): SessionEvent[] {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return [];
@@ -365,6 +392,8 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
       }
       // ctx.location is the plugin instance location, not necessarily the session/event location.
       const sessionDirectories = new Map<string, string>();
+      const seenSessions = new Set<string>();
+      const MAX_SEEN_SESSIONS = 1024;
       const directoryForSession = (sessionId?: string): string | undefined =>
         (sessionId ? sessionDirectories.get(sessionId) : undefined) ?? fallbackDirectory;
       const nowDate = (): Date => (options.now ? options.now() : new Date());
@@ -399,6 +428,34 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
           log('record', err);
         }
       };
+      const recordWithSessionStart = (events: SessionEvent[], directory?: string): void => {
+        if (events.length === 0) return;
+        const sessionId = events[0].sessionId;
+        const alreadySeen = seenSessions.has(sessionId);
+        let next = events;
+        if (alreadySeen) {
+          next = events.filter((e) => e.type !== 'session.start');
+          if (next.length === 0) return;
+        } else {
+          seenSessions.add(sessionId);
+          while (seenSessions.size > MAX_SEEN_SESSIONS) {
+            const oldest = seenSessions.values().next().value;
+            if (typeof oldest === 'string') seenSessions.delete(oldest);
+            else break;
+          }
+          if (!events.some((e) => e.type === 'session.start')) {
+            const inferred = mapOpenCodeInferredSessionStart(sessionId, {
+              now: nowIso(),
+              cliVersion,
+              repo: basenameOf(directory),
+              ts: events[0].ts,
+              evidenceRef: events[0].eventId,
+            });
+            next = [...inferred, ...events];
+          }
+        }
+        record(next, directory);
+      };
       const callKey = (event: unknown): string | null => {
         if (!event || typeof event !== 'object' || Array.isArray(event)) return null;
         const e = event as Record<string, unknown>;
@@ -429,7 +486,7 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
                       else break;
                     }
                   }
-                  record(mapOpenCodeApiEvent(ev, mapOpts(directory)), directory);
+                  recordWithSessionStart(mapOpenCodeApiEvent(ev, mapOpts(directory)), directory);
                   if (info.type === 'session.deleted' && info.sessionId) {
                     sessionDirectories.delete(info.sessionId);
                     for (const key of startedAt.keys()) {
@@ -463,7 +520,7 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
                 else break;
               }
             }
-            record(mapOpenCodeToolHook('execute.before', event, mapOpts(directory)), directory);
+            recordWithSessionStart(mapOpenCodeToolHook('execute.before', event, mapOpts(directory)), directory);
           } catch (err) {
             log('tool.before', err);
           }
@@ -485,7 +542,7 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
                 if (Number.isFinite(d) && d >= 0) durationMs = d;
               }
             }
-            record(
+            recordWithSessionStart(
               mapOpenCodeToolHook('execute.after', event, { ...mapOpts(directory), durationMs }),
               directory,
             );
@@ -502,7 +559,7 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
         await ctx.session?.hook?.('prompt', async (event) => {
           try {
             const directory = directoryForSession(hookSessionId(event));
-            record(mapOpenCodePromptHook(event, mapOpts(directory)), directory);
+            recordWithSessionStart(mapOpenCodePromptHook(event, mapOpts(directory)), directory);
           } catch (err) {
             log('prompt', err);
           }
@@ -519,6 +576,7 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
         }
         startedAt.clear();
         sessionDirectories.clear();
+        seenSessions.clear();
       };
     },
   };

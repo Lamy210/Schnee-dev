@@ -1,10 +1,10 @@
 # セッション時間分析（session analytics）設計メモ
 
-最終更新: 2026-12-30
+最終更新: 2026-12-31
 
 ローカル優先でセッションのメタデータイベントを集め、elapsed（観測区間の UNION）・内訳・ボトルネック・推定原因・反実仮想を Markdown / JSON で出す仕組み。実装は `tools/session-analytics/`、薄いラッパーは `scripts/session_analytics.sh`。ネットワーク送信は一切しない。プロンプト本文・ツール入力引数・ファイル内容は保存しない。
 
-対象外: 個人の評価・責任追及、会話本文の保存、クラウド集計、実ホストでの自動テスト。Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。Codex / OpenCode は未検証（後述）。
+対象外: 個人の評価・責任追及、会話本文の保存、クラウド集計、実ホストでの自動テスト。Claude Code は実機確認（2026-12-31: 実 CLI 2.1.357・一時 settings/DB で 12 hook イベント・契約 14 種別を確認。StopFailure / Interrupt は対話 TUI で確認し、`-p` では未発火を観測。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。OpenCode は一部実機確認（v2.3.2 でプラグインロード・8 種別。`session.start` は推定補完）、Codex は未検証（後述）。
 
 ## 1. 構成
 
@@ -143,14 +143,14 @@ JSONL の1行 = 1イベント。SQLite に保存するときも同じフィー�
 - **実スキル発動と実行**: `Skill` ツールの `PreToolUse` を `skill.invoke`、`PostToolUse` / `PostToolUseFailure` を `skill.executed` として記録する。Skill ツールは権限確認で承認待ちになることがあるが、`PreToolUse` 時点の発動要求を `skill.invoke` とし、結果は `skill.executed` を見る。
 - **tokens / costUsd**: 公式 hook 入力に無いためレコーダーは作らない。レポートでは「不明」。
 - **テスト成否**: `Bash` のコマンド文字列をメモリ上でテスト実行パターン（`npm test` / `node --test` / `pytest` / `go test` / `cargo test` / `vitest` / `jest` / `scripts/check_*.sh` 等）に照合し、`PostToolUse` / `PostToolUseFailure` と `tool_response` の失敗らしさから判定するヒューリスティック。`confidence: estimated` とし、コマンドや出力本文は保存しない。PostToolUseFailure は公式に「ツール失敗後」なので failed とする。
-- 実ホストでの発火・実セッション取り込み: Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。
+- 実ホストでの発火・実セッション取り込み: Claude Code は実機確認（2026-12-31: 実 CLI 2.1.357・一時 settings/DB で 12 hook イベント・契約 14 種別を確認。StopFailure / Interrupt は対話 TUI で確認し、`-p` 実行では発火せず `turn.end` が無かった。予算超過時も `turn.end` 欠落を観測。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。
 
 ## 5. 他ホストのイベントアダプター（Codex / OpenCode）
 
 Claude Code アダプター（`src/recorder.ts` / `bin/hook-recorder.ts` / `src/hooks.ts`）の動作は変更せず、別ホスト向けのアダプターを `tools/session-analytics/adapters/` に分離している。
 
 - **Codex**: 公式 hooks（https://developers.openai.com/codex/hooks 、2026-12-25 取得）の `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt` を契約 v1 に変換する。`adapters/codex-hook-recorder.ts` は stdin JSON を読み常に exit 0。`adapters/codex-install.ts` は `$CODEX_HOME/hooks.json`（既定 `~/.codex/hooks.json`）への opt-in installer で、既定 dry-run、自分の handler だけを管理する。Codex CLI は未導入のため**公式記載のみ・実機未検証**。`PostToolUseFailure` やスキル発動イベントは公式に無いため `tool.failure` / `skill.invoke` は生成しない。
-- **OpenCode**: 公式 V2 プラグイン API（https://opencode.ai/docs/build/plugins/server/ 、https://opencode.ai/docs/build/api/ 、2026-12-25 取得）に基づく `adapters/opencode.ts` と `adapters/opencode-plugin/index.ts`。`ctx.event.subscribe` と `ctx.tool.hook("execute.before"/"execute.after")` / `ctx.session.hook("prompt")` から契約 v1 イベントを作り、既存の JSONL spool + SQLite に書く。例外を投げず、失敗はローカル `errors.log` に安全なエラー種別だけを残す。`opencode --version` v2.3.2 は確認したが実サーバーでのロード・発火は未検証。`tokens`/`costUsd` は公式イベントにあるが契約 v1 に対応種別が無く未変換、スキル提案・`skill.executed`・`hook.failure` は生成しない。
+- **OpenCode**: 公式 V2 プラグイン API（https://opencode.ai/docs/build/plugins/server/ 、https://opencode.ai/docs/build/api/ 、2026-12-25 取得）に基づく `adapters/opencode.ts` と `adapters/opencode-plugin/index.ts`。`ctx.event.subscribe` と `ctx.tool.hook("execute.before"/"execute.after")` / `ctx.session.hook("prompt")` から契約 v1 イベントを作り、既存の JSONL spool + SQLite に書く。例外を投げず、失敗はローカル `errors.log` に安全なエラー種別だけを残す。2026-12-31 に一時 HOME・一時プロジェクトで v2.3.2 の実サーバーロードと 8 イベント種別（`session.start` は推定）を確認した。`session.created` が発火しないため、最初に観測したセッションイベントから `session.start`（`confidence: estimated`, `result: inferred`）を1回だけ補完する。`tokens`/`costUsd` は公式イベントにあるが契約 v1 に対応種別が無く未変換、スキル提案・`skill.executed`・`hook.failure` は生成しない。`session.skill.activated`・`session.execution.failed` / `interrupted` は未確認。
 - **共通の制約**: どちらもメタデータのみ（プロンプト本文・ツール入力/出力・ファイル内容・エラー本文を保存しない）、実行時ネットワークなし、`SCHNEE_ANALYTICS_DB` / `SCHNEE_ANALYTICS_DISABLED` / `config.json` の `excludedRepos` を尊重、`eventId` で冪等。詳細な比較表・導入手順・未観測ギャップは `docs/session-analytics-adapters.md` を参照。テストは架空 payload と一時ディレクトリのみで、実ユーザーの `~/.codex` / `~/.config/opencode` は変更していない。
 
 ## 6. 分析（report）
@@ -202,11 +202,11 @@ bash scripts/session_analytics.sh uninstall-hooks --apply
 
 ## 9. 既知の制約・未検証
 
-- **実ホスト**: Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得）のスキーマに基づく単体テストと fictional payload の記録テスト、`install-hooks` の一時ディレクトリ settings テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。
+- **実ホスト**: Claude Code は実機確認（2026-12-31: 実 CLI 2.1.357・一時 settings/DB で 12 hook イベント・契約 14 種別を確認。StopFailure / Interrupt は対話 TUI で確認し、`-p` では未発火を観測。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。OpenCode は一部実機確認（v2.3.2 の一時環境でプラグインロードと 8 種別、`session.start` は推定補完）。公式ドキュメント（2026-12-24 取得）のスキーマに基づく単体テストと fictional payload の記録テスト、`install-hooks` の一時ディレクトリ settings テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。
 - **提案・却下は hooks で観測不能**: 公式 hooks に該当イベントが無いため、`proposal.shown` はレコーダーから生成しない。契約・レポートは他ホストからの取り込みを想定して対応するが、実データでは未確認。
 - **hook.failure**: 同様に公式 hooks からは生成しない。レコーダー内部エラーはローカルの `errors.log` に残す。
 - **tokens / cost**: 公式 hook 入力に無いため、そのままでは常に「不明」。イベントに `tokens` / `costUsd` を追加して取り込んだ場合のみ集計する。
-- **claude のバージョン**: `async` など最新の hook 設定フィールドは公式ドキュメント（2026-12-24 時点）に基づく。古い Claude Code では設定が無視・拒否される可能性がある。`cliVersion` は hook から取れないため `unknown` になり得る。実機では `Stop` 系を `async: true` にすると CLI 終了と競合して `turn.end` を取りこぼすことがあったため同期実行にしている（`docs/session-analytics-live-check.md`）。
+- **claude のバージョン**: `async` など最新の hook 設定フィールドは公式ドキュメント（2026-12-24 時点）に基づく。古い Claude Code では設定が無視・拒否される可能性がある。`cliVersion` は hook から取れないため `unknown` になり得る。実機では `Stop` 系を `async: true` にすると CLI 終了と競合して `turn.end` を取りこぼすことがあったため同期実行にしている。StopFailure / Interrupt は対話 TUI では発火したが、`-p` 実行の API エラー／control_request interrupt ではフック未発火を観測した。予算超過時も `turn.end` が欠けることがある（`docs/session-analytics-live-check.md`）。
 - **テスト成否は推定**: Bash コマンドの正規表現判定と `PostToolUse` / `PostToolUseFailure` の分岐に依存する。`confidence: estimated`。テストランナー以外の失敗や、ツールが失敗を返さず出力に失敗を含むケースは取りこぼす可能性がある。
 - **SQLite 失敗時**: レコーダーは JSONL spool に残して exit 0 で退避するが、自動での再取り込みはしない。必要なら `ingest <data-dir>/incoming.jsonl` を実行する（SQLite 復旧後）。spool は重複行を含み得るが、eventId で冪等に取り込まれる。
 - **カテゴリ分類は機械的**: ツール名・スキル名の対応表に基づく。`Bash` の通常実行はテスト判定に当たらなければ `other`。モデルの思考時間そのものは turn 区間の `other` に含まれる。
@@ -219,3 +219,4 @@ bash scripts/session_analytics.sh uninstall-hooks --apply
 - 2026-12-24: 初版。契約 v1、SQLite/JSONL ingest、hook アダプター、install/uninstall/doctor、UNION ベースのレポート、架空 fixture とテスト（37件）を追加。
 - 2026-12-24: 独立 QA の指摘を修正。turn 対応付けの厳密化（stale `user.prompt` フォールバック廃止・turnId 不一致を位置で補わない）、値フラグの空/欠落を exit 1、settings のパーミッション保持と新規 0600、uninstall の不要な書き込み抑止、purge の `secure_delete` + `VACUUM` + WAL checkpoint、導出区間を含むデータ期間、空行の `badLines` 統一、途中行の累計カウンタ除外、隔離の重複防止、所有者判定の厳密化、重複指標の分離と `--all` タイムライン省略、週別/タスク別見積もりの一部不明表示、テスト追加（48件）。
 - 2026-12-25: Codex / OpenCode 用の分離アダプター（`tools/session-analytics/adapters/`）、架空 payload のテスト、比較・導入手順ドキュメント `docs/session-analytics-adapters.md` を追加。Claude Code アダプターの動作は変更なし。Codex は公式記載のみ・実機未検証、OpenCode は実サーバー未検証。
+- 2026-12-31: Claude Code 実機確認を拡張（12 hook イベント・契約 14 種別、StopFailure / Interrupt は対話 TUI で確認、`-p` では未発火）。OpenCode v2.3.2 の一時環境でプラグインロードと 8 種別を確認し、`session.created` が届かない実測に合わせて最初の観測イベントから `session.start` を推定補完するよう修正。テストを 63 件へ追加。
