@@ -15,7 +15,7 @@
 4. MDN/規格/公式版資料はresearchで照合。Context7/BCDは版とプライバシーを検証した後に任意導入し、Context7は構造化allowlistクエリvalidator実装まで有効化しない。
 5. 既存評価の正負・境界・情報不足・near_miss・品質を維持し、cross-skill traceケースを増やす。`check_evals.sh`の正例重複検査を正規化完全一致と文字3-gram高類似警告へ拡張し、候補プロンプトは既存ケースとの監査後に登録する。
 6. SKILL.mdは150行超WARN/500行超NGを維持し、P0では本文を150行以内に保って詳細をreferencesへ移す。新規参照は段階開示・1行ポインタ・統計同期で管理する。
-7. P1の`change_report.sh` branch modeは `--mode branch --base <ref> [--head <ref>]` の明示CLIとし、既定のworktree modeと終了コード0/2/3/4をdesign.mdで固定する。OpenSpec validateはCLI未導入の間 `not-run` とし合格扱いしない。
+7. P1の`change_report.sh` branch modeは `--mode branch --base <ref> [--head <ref>]` の明示CLIとし、既定のworktree modeと終了コード0/2/3/4をdesign.mdで固定する。OpenSpec CLIはv1.6.0固定で `openspec validate integrate-code-understanding --strict` を実行し合格（1件PASS、exit 0、2026-12-31）。受入条件照合は5.1後に再実行する。
 
 ## Risks / Trade-offs
 行解説の長文化・モデル/解析器誤り・動的処理不明・版不一致・外部データ漏洩・ルーティング競合。チャンク/カバレッジ、根拠照合、unknown、版適合、allowlist、A/Bで軽減。詳細 [統合設計](../../../docs/code-understanding/design.md)、[出力契約](../../../docs/code-understanding/evidence-and-output.md)、[OSSと版](../../../docs/code-understanding/official-docs-and-oss.md)。

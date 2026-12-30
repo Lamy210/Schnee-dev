@@ -73,7 +73,7 @@
 
 ## 現行の制約と変更方針
 
-docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150行目安・500上限、references段階開示、既存eval契約。instructions/common.md: 証拠再利用・短文・実行と推定の区別・権限・hook候補と実読込の区別。現在 OpenSpec ディレクトリはツリーにないため、新しい change のみ提案し、全体系の初期化は別作業。main最終コミット #24 はクロスファイル矛盾解消のため、排他を無条件に解除せず「主担当 vs 補助」の明示的な境界を保つ。
+docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150行目安・500上限、references段階開示、既存eval契約。instructions/common.md: 証拠再利用・短文・実行と推定の区別・権限・hook候補と実読込の区別。固定コミット21b3798時点では OpenSpec ディレクトリはツリーになく、新しい change のみ提案し、全体系の初期化は別作業とした。現在は PR #25 で `openspec/changes/integrate-code-understanding/` を追加し、OpenSpec CLI v1.6.0 で validate 済み（2026-12-31）。main最終コミット #24 はクロスファイル矛盾解消のため、排他を無条件に解除せず「主担当 vs 補助」の明示的な境界を保つ。
 
 ## fixture監査（2026-12-31追記）
 

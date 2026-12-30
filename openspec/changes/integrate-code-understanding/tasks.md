@@ -1,4 +1,6 @@
-# 実装タスク（Draft、全て未着手）
+# 実装タスク（Draft、実装は未着手）
+
+進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。
 
 ## 実行方針（並列化）
 - G0 = 1.1の設計レビュー承認。G0前でも契約・調査の下書き（1.2、1.6、3.1の契約）は並行して進めてよい。
@@ -39,6 +41,6 @@
 ## 5. CU-11 評価・リリース（各phaseごと）
 - [ ] 5.1 下記eval計画から既存evals.json・架空fixtures・隔離採点データを追加、競合正負/near_miss見直し。1.6の割当に従い、既存fixtureは再利用する。前提: 1.5・1.6。
 - [ ] 5.2 各変更PRで `bash scripts/check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、shell/whitespace、session analytics既存テストを実行する。
-- [ ] 5.3 OpenSpec CLI固定版で `openspec validate integrate-code-understanding --strict` を実行し、変更の受入条件照合を行う。CLI未導入の間は `validate: not-run（CLI未導入）` と記録し、合格扱いしない。導入は承認後。前提: 5.1とCLI導入承認。
+- [ ] 5.3 OpenSpec CLI固定版（v1.6.0）で `openspec validate integrate-code-understanding --strict` を実行し、変更の受入条件照合を行う。2026-12-31時点のDraftはCLI導入後に1件PASS（exit 0）を確認済み。受入条件照合と5.1完了後の再実行は未実施。前提: 5.1。
 - [ ] 5.4 Claude Code/OpenCode/Codex別に実ロード証拠付きのA/B評価（有料/外部環境は許可後）。サンプル数・主要指標・解析方法を事前登録し、理解時間は非劣化を必須、20%削減は探索的仮目標として少標本で採否を決めない。前提: P0実装、大規模評価はP1以降。
 - [ ] 5.5 結果に基づき採用/縮小/rollback、docs統計・changelog同期、独立レビュー、ユーザーの承認後のみ実装PRのマージ判断。前提: 5.1–5.4。
