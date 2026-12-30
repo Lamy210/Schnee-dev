@@ -39,5 +39,7 @@ jobs:
               exit 1
             fi
           done
+      - name: Run trigger eval tests
+        run: python3 scripts/test_trigger_eval.py
       - name: Run session analytics tests
         run: node --test tools/session-analytics/test/*.test.ts
