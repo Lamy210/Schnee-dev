@@ -1,0 +1,19 @@
+{
+  "skill": "schnee-finish",
+  "date": "2026-12-30",
+  "date_note": "実行開始は2026-12-29深夜(JST)、完了は2026-12-30",
+  "model": "deepseek-v4.1-flash",
+  "cli_version": "2.1.357",
+  "phase": "smoke",
+  "sample": 5,
+  "runs": 1,
+  "seed": 1,
+  "cases": [
+    { "kind": "should_trigger", "query": "どこまでやったら完成なの？", "expected": "schnee-finish", "hits": 0, "rate": 0.0, "avg_seconds": 77.6, "verdict": "FAIL", "failure_type": "under-trigger", "note": "再検証1/3でFAIL確定。rerunファイル参照" },
+    { "kind": "near_miss", "query": "この変更をコミットしてPRまで作って", "expected": "schnee-commit", "hits": 1, "rate": 1.0, "avg_seconds": 63.1, "verdict": "PASS" },
+    { "kind": "should_trigger", "query": "前回の確認から変わった点だけ再チェックして", "expected": "schnee-finish", "hits": 0, "rate": 0.0, "avg_seconds": 180.0, "verdict": "UNVERIFIED", "failure_type": "timeout", "note": "180s timeout。再検証はrerunファイル参照" },
+    { "kind": "should_not_trigger", "query": "コードの意味が分からない", "expected": null, "hits": 1, "rate": 1.0, "avg_seconds": 23.8, "verdict": "PASS" },
+    { "kind": "should_trigger", "query": "成果物を確認する方法を教えて", "expected": "schnee-finish", "hits": 0, "rate": 0.0, "avg_seconds": 180.0, "verdict": "UNVERIFIED", "failure_type": "timeout", "note": "180s timeout。再検証はrerunファイル参照" }
+  ],
+  "summary": { "total": 5, "passed": 2, "failed": 3, "errors": 2, "avg_seconds_per_run": 104.9 }
+}

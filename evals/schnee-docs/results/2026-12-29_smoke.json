@@ -1,0 +1,18 @@
+{
+  "skill": "schnee-docs",
+  "date": "2026-12-29",
+  "model": "deepseek-v4.1-flash",
+  "cli_version": "2.1.357",
+  "phase": "smoke",
+  "sample": 5,
+  "runs": 1,
+  "seed": 1,
+  "cases": [
+    { "kind": "should_trigger", "query": "運用手順書を、実行コマンドと確認方法つきで作って", "expected": "schnee-docs", "hits": 1, "rate": 1.0, "avg_seconds": 129.2, "verdict": "PASS" },
+    { "kind": "near_miss", "query": "新規スキルの SKILL.md と eval を作って", "expected": "schnee-skill-creator", "hits": 1, "rate": 1.0, "avg_seconds": 33.7, "verdict": "PASS" },
+    { "kind": "should_trigger", "query": "この API のリファレンスにエラー応答の例を足して", "expected": "schnee-docs", "hits": 0, "rate": 0.0, "avg_seconds": 65.2, "verdict": "FAIL", "failure_type": "under-trigger", "note": "再検証はrerunファイル参照" },
+    { "kind": "should_not_trigger", "query": "この関数の動きを入力例で説明して", "expected": null, "hits": 1, "rate": 1.0, "avg_seconds": 24.2, "verdict": "PASS" },
+    { "kind": "should_trigger", "query": "設計メモを、初めて読む人にも判断が分かるように書き直して", "expected": "schnee-docs", "hits": 0, "rate": 0.0, "avg_seconds": 180.0, "verdict": "UNVERIFIED", "failure_type": "timeout", "note": "180s timeout。再検証はrerunファイル参照" }
+  ],
+  "summary": { "total": 5, "passed": 3, "failed": 2, "errors": 1, "avg_seconds_per_run": 86.5 }
+}

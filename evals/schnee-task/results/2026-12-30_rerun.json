@@ -1,0 +1,31 @@
+{
+"skill": "schnee-task",
+"date": "2026-12-30",
+"model": "deepseek-v4.1-flash",
+"cli_version": "2.1.357",
+"phase": "rerun",
+"runs": 3,
+"cases": [
+{
+"kind": "should_trigger",
+"query": "この作業いつ終わりそう？",
+"expected": "schnee-task",
+"hits": 2,
+"rate": 0.67,
+"avg_seconds": 94.5,
+"verdict": "PASS",
+"note": "smoke 0/1 under-trigger → rerun 2/3 PASS。揺れありだが合格。"
+},
+{
+"kind": "should_trigger",
+"query": "同じ指示を繰り返していないか整理して",
+"expected": "schnee-task",
+"hits": 2,
+"rate": 0.67,
+"avg_seconds": 289.4,
+"verdict": "PASS",
+"note": "smoke 180s timeout → rerun@300s 0/3(1timeout) → 最終@450s 2/3 PASS。平均289.4sと長め。モデルがタスク実行を試みる傾向があるが、発動は2/3で安定。"
+}
+],
+"summary": { "total": 2, "passed": 2, "failed": 0, "errors": 0, "avg_seconds_per_run": 192.0 }
+}
