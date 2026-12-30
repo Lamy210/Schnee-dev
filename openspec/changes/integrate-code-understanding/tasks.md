@@ -1,6 +1,6 @@
 # 実装タスク（Draft、実装は未着手）
 
-進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。1.5完了（正規化完全一致NG・3-gram高類似警告、`scripts/test_check_evals.py` 6件）。1.2・1.4はP0共通出力契約の正本referenceと4スキル同一コピー、配布検査、docs統計同期まで実装済み（G0承認の記録は1.1で扱う）。1.3は4スキルのdescription・非対象/補助条件・モード・クライアント別ロード方針を更新済み（各SKILL.mdは150行以内）。1.6は `docs/code-understanding/fixture-allocation.md` に128ファイルの再利用/不足マップとE01–E25の割当を確定済み（新規fixture本体は5.1で作成）。次は1.1とP0実装2.1–2.6。
+進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。1.5完了（正規化完全一致NG・3-gram高類似警告、`scripts/test_check_evals.py` 6件）。1.2・1.4はP0共通出力契約の正本referenceと4スキル同一コピー、配布検査、docs統計同期まで実装済み（G0承認の記録は1.1で扱う）。1.3は4スキルのdescription・非対象/補助条件・モード・クライアント別ロード方針を更新済み（各SKILL.mdは150行以内）。1.6は `docs/code-understanding/fixture-allocation.md` に128ファイルの再利用/不足マップとE01–E25の割当を確定済み（新規fixture本体は5.1で作成）。2.1–2.6はP0説明機能の各referenceとスキルポインタを実装済み（2.6の安全境界は6スキル配布コピーを `check_skills.sh` で検査）。次は1.1と5.1のfixture・eval整備。
 
 ## 実行方針（並列化）
 - G0 = 1.1の設計レビュー承認。G0前でも契約・調査の下書き（1.2、1.6、3.1の契約）は並行して進めてよい。
@@ -17,12 +17,12 @@
 - [x] 1.6 既存fixture（128ファイル）の再利用/不足マップとE01–E25のfixture割当を確定する。新規fixtureは入力と期待出力を分離する。前提: なし（1.1と並行）。（2026-12-31: `docs/code-understanding/fixture-allocation.md` に再利用/不足マップとE01–E25の入力・期待出力パスを確定。`eval-cases.draft.json` に fixtureAllocation を追加。新規fixture本体は5.1で作成）
 
 ## 2. P0 説明機能（1.2・1.3・1.4完了後、2.1–2.6を並列）
-- [ ] 2.1 CU-01/02 code-mapに現状・branch/PR比較・全変更一覧・変更前後図を追加する。
-- [ ] 2.2 CU-03/06 learnに全行・式評価・関数/アロー/型・scope/closure/短絡/原理解説を追加する。
-- [ ] 2.3 CU-04/05 code-mapにTB trace、周回/再帰/非同期、値/参照/型/状態、複数シナリオ、例とASCII/Mermaid fallbackを追加する。
-- [ ] 2.4 CU-07 debug/review/testに原因連鎖、潜在問題、仮説の反証、修正前後、再発防止を追加する。
-- [ ] 2.5 CU-08 researchにversion resolver方針、公式根拠/互換判定、MDNと規格の使い分けを追加する。
-- [ ] 2.6 CU-09/10 共通権限・secret/redaction・外部照会許可・構造化クエリ・未知/部分出力、再開と証拠無効化を整備する。前提: 1.2完了。2.1–2.5と並行可。
+- [x] 2.1 CU-01/02 code-mapに現状・branch/PR比較・全変更一覧・変更前後図を追加する。（2026-12-31: `references/snapshot-and-branch.md` と SKILL.md の参照ポインタを追加）
+- [x] 2.2 CU-03/06 learnに全行・式評価・関数/アロー/型・scope/closure/短絡/原理解説を追加する。（2026-12-31: `references/line-and-expression.md` と SKILL.md の参照ポインタを追加）
+- [x] 2.3 CU-04/05 code-mapにTB trace、周回/再帰/非同期、値/参照/型/状態、複数シナリオ、例とASCII/Mermaid fallbackを追加する。（2026-12-31: `references/execution-and-trace.md` と SKILL.md の参照ポインタを追加）
+- [x] 2.4 CU-07 debug/review/testに原因連鎖、潜在問題、仮説の反証、修正前後、再発防止を追加する。（2026-12-31: debug `root-cause-and-fixes.md`、review `diff-trace-and-regression.md`、test `assertions.md` を拡充）
+- [x] 2.5 CU-08 researchにversion resolver方針、公式根拠/互換判定、MDNと規格の使い分けを追加する。（2026-12-31: `references/version-resolution.md` と SKILL.md の参照ポインタを追加）
+- [x] 2.6 CU-09/10 共通権限・secret/redaction・外部照会許可・構造化クエリ・未知/部分出力、再開と証拠無効化を整備する。前提: 1.2完了。2.1–2.5と並行可。（2026-12-31: `safety-and-permissions.md` を正本として6スキルへ配布し、SKILL.md から参照。`check_skills.sh` / `test_install.sh` で同一性と配置を検査）
 
 ## 3. P1 決定論的補助（1.2完了とPoC承認後、3.1–3.4を並列）
 - [ ] 3.1 `change_report.sh`の既定互換を保つbranch modeをdesign.mdのCLI契約（`--mode branch --base <ref> [--head <ref>]`、終了コード0/2/3/4、NUL安全）通りに実装し、fixture（clean/diverged/rename/binary/untracked/shallow/merge-base複数）を追加する。前提: G0承認。

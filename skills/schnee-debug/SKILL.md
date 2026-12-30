@@ -103,8 +103,8 @@ description: "Debug problem: バグや想定外の動作について、症状・
 ## 10. 連携先と references
 
 - 証拠の残し方・仮説と反証条件の詳細 → [references/evidence-and-hypotheses.md](references/evidence-and-hypotheses.md)（仮説が多い、否定が続くとき）
-- 原因分類・重大度・緩和策・修正比較・境界値 → [references/root-cause-and-fixes.md](references/root-cause-and-fixes.md)（本番影響がある、修正案を比べるとき）
-- 短い例・出力例 → [references/examples.md](references/examples.md)（出力の形に迷うとき）
+- 原因分類・最初の逸脱・潜在問題・修正比較・再発防止 → [references/root-cause-and-fixes.md](references/root-cause-and-fixes.md)（本番影響・修正案・再発防止）
+- 短い例・出力例 → [references/examples.md](references/examples.md) ／ 権限・secret・外部照会 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 - 原因が分かった後の回帰テスト設計 → schnee-test
 - コードの意味 → schnee-learn / 複数ファイルの経路 → schnee-code-map / 差分の良否 → schnee-review
 - 提出・完了確認 → schnee-finish

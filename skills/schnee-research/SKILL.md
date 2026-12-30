@@ -103,13 +103,13 @@ description: "Research: 技術調査・OSS の実装確認・選択肢の比較�
 ## 9. 連携先と references
 
 - 調査計画・質問の型・終了判断 → [references/research-plan.md](references/research-plan.md)（計画を立てる・迷うとき）
-- 情報源の質・取得記録・鮮度・4区分 → [references/sources-and-evidence.md](references/sources-and-evidence.md)（根拠を集めるとき）
+- 情報源・取得記録・4区分 → [references/sources-and-evidence.md](references/sources-and-evidence.md) ／ 版解決・公式根拠・互換判定 → [references/version-resolution.md](references/version-resolution.md)
 - 比較表・推奨・反証・出力テンプレ → [references/comparison-and-report.md](references/comparison-and-report.md)（比較・まとめるとき）
 - 選択肢の判断・決定 → schnee-decision
 - 手元のコードの意味 → schnee-learn
 - 再利用できる知見の保存 → schnee-knowledge
 - 聞くべきかの相談 → schnee-question
-- 差分のレビュー → schnee-review
+- 差分のレビュー → schnee-review ／ 権限・secret・外部照会 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 - 時間管理・調査の見直し → schnee-task
 - 依頼外の改善を今回やるかの仕分け → schnee-scope
 

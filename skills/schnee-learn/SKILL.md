@@ -114,13 +114,13 @@ description: "Understand code: コードの動作・構文・型・既存実装�
 
 ## 11. 連携先と references
 
-- TypeScript の実例集（filter, map, Promise, async/await, Generics, `?.`, `??`）→ [references/examples-typescript.md](references/examples-typescript.md)
+- 実例（filter/map/Promise/async/Generics/`?.`/`??`）→ [references/examples-typescript.md](references/examples-typescript.md) ／ 全行・式評価 → [references/line-and-expression.md](references/line-and-expression.md)
 - 説明の組み立て方（深さの調整、比較表、確認質問の作り方）→ [references/explanation-patterns.md](references/explanation-patterns.md)
 - 差分の良否・マージ判断 → schnee-review
 - 既存の規約との一貫性 → schnee-consistency
 - 複数ファイルの処理経路 → schnee-code-map
 - バグの原因調査 → schnee-debug
-- 仕様の完成イメージ → schnee-visual-spec
+- 仕様の完成イメージ → schnee-visual-spec ／ 権限・secret・外部照会 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 
 ## 12. アンチパターン
 

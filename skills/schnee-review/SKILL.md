@@ -128,7 +128,8 @@ Intended Change / Current Behavior / New Behavior / Motivation / Scope / Out of 
 ## 連携先と references
 
 - PR・マージ可否の詳細な手順 → [references/review-protocol.md](references/review-protocol.md)（PR 全体・マージ判断のとき）
-- TypeScript / JavaScript の観点 → [references/typescript.md](references/typescript.md)（TS/JS の差分のとき）
+- TS/JS の観点 → [references/typescript.md](references/typescript.md) ／ 前後trace・潜在問題・再発防止 → [references/diff-trace-and-regression.md](references/diff-trace-and-regression.md)
+- 権限・secret・外部照会・部分出力 → [references/safety-and-permissions.md](references/safety-and-permissions.md)（機密・許可・未確認を扱うとき）
 - 完了判定・提出証拠 → schnee-finish / 一貫性だけ → schnee-consistency / 原因調査 → schnee-debug / テスト設計 → schnee-test / 範囲の仕分け → schnee-scope
 
 ## 権限・副作用

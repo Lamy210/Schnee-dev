@@ -39,6 +39,15 @@ cmp -s "$target/schnee-code-map/references/ir-lite-contract.md" "$target/schnee-
   echo 'NG: 配置先で共通出力契約の正本とコピーが一致しない'; exit 1;
 }
 
+# 安全境界の正本と6スキルの配布コピーも配置先で解決できる
+for name in schnee-code-map schnee-learn schnee-debug schnee-research schnee-review schnee-test; do
+  ref="$target/$name/references/safety-and-permissions.md"
+  [ -f "$ref" ] || { echo "NG: 安全境界の参照が $name に配置されない"; exit 1; }
+  cmp -s "$target/schnee-code-map/references/safety-and-permissions.md" "$ref" || {
+    echo "NG: 配置先で $name の安全境界参照が正本と一致しない"; exit 1;
+  }
+done
+
 # 再実行は same
 out="$(bash "$ROOT/scripts/install.sh" --target "$target")"
 printf '%s\n' "$out" | grep -q '^same   schnee-review$' || { echo 'NG: same が出ない'; exit 1; }

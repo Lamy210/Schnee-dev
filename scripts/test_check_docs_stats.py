@@ -120,16 +120,16 @@ class CheckDocsStatsTest(unittest.TestCase):
     def test_review_size_checked_even_when_another_skill_is_max(self):
         # question を review より大きくして最大を入れ替え、docs の数値も合わせる。
         question = self.repo / "skills" / "schnee-question" / "SKILL.md"
-        question.write_text(question.read_text(encoding="utf-8") + "\n" * 300, encoding="utf-8")
-        self.replace_in("docs/skill-evaluation.md", "本文: 合計 3,108 行", "本文: 合計 3,408 行")
-        self.replace_in("docs/skill-evaluation.md", "| 本文 + references | 3,108 行", "| 本文 + references | 3,408 行")
+        question.write_text(question.read_text(encoding="utf-8") + "\n" * 500, encoding="utf-8")
+        self.replace_in("docs/skill-evaluation.md", "本文: 合計 3,110 行", "本文: 合計 3,610 行")
+        self.replace_in("docs/skill-evaluation.md", "| 本文 + references | 3,110 行", "| 本文 + references | 3,610 行")
         self.replace_in(
             "docs/skill-evaluation.md",
-            "パッケージ最小は schnee-question 309 行、最大は schnee-code-map 614 行",
-            "パッケージ最小は schnee-finish 310 行、最大は schnee-question 609 行",
+            "パッケージ最小は schnee-question 309 行、最大は schnee-code-map 798 行",
+            "パッケージ最小は schnee-finish 310 行、最大は schnee-question 809 行",
         )
         # review は最大ではなくなるが、skill-system の行数は引き続き検査される。
-        self.replace_in("docs/skill-system.md", "ため 573 行）", "ため 574 行）")
+        self.replace_in("docs/skill-system.md", "ため 659 行", "ため 660 行")
         result = self.run_check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("docs/skill-system.md: schnee-review の行数が不一致", result.stdout)
