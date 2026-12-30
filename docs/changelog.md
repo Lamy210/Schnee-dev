@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-30 — trigger_eval の timeout 誤判定を修正（部分出力から Skill 呼び出しを検出）
+
+- **原因**: `scripts/trigger_eval.py` の `run_once` は `subprocess.TimeoutExpired` 時に部分 stdout を破棄していた。schnee-docs「設計メモを、初めて読む人にも判断が分かるように書き直して」は開始数秒で `Skill(schnee-docs)` を呼び出していたが、モデルがタスク実行を続けて timeout に達し、発動なしとして記録されていた。45秒 timeout の実測では stdout 126,442 文字・65 イベントを記録し、line 6（08:00:13Z）に `Skill` tool_use があった。
+- **修正**: timeout 時も部分 stdout を `extract_skill_calls` で走査し、Skill 呼び出しがあれば発動として扱う。無い場合のみ `timeout (<秒>s)` エラー。抽出処理を `find_skill_calls` から分離した。
+- **再発防止**: `scripts/test_trigger_eval.py` を追加（fake claude で timeout 時の部分出力・Skill なし timeout・非ゼロ終了を検証、6 tests）。CI に `python3 scripts/test_trigger_eval.py` を追加。
+- **検証（実測）**: 修正後 `python3 scripts/trigger_eval.py --skill schnee-docs --kind should_trigger --contains "設計メモを" --runs 1 --timeout 45` が PASS 1.00 (1/1)。記録は `evals/schnee-docs/results/2026-12-30_timeout-fix.json`。`test_trigger_eval.py` 6件 OK。`check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / `bash -n scripts/*.sh` / `node --test tools/session-analytics/test/*.test.ts` / `git diff --check HEAD` が合格。
+
 ## 2026-12-28 — 矛盾チェック: 責務境界・説明と本文・検査の整合
 
 - **責務の矛盾修正**: `schnee-review` の description から「既存規約との違いの確認」を外し、既存規約との一貫性分類は schnee-consistency の非対象だと明記。`schnee-retrospective` の description を本文（未完了・中断も振り返る対象）に合わせ、「応答が終わっただけの場面」という矛盾する表現を削除。`schnee-task` / `schnee-handoff` の中断・再開メモの境界を description でも明示し、`schnee-research` は推奨が判断材料で決定は依頼者と本文で明記。
