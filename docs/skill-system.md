@@ -57,7 +57,7 @@ evals/<name>/
 
 - `near_miss` は「別スキルが正解になる近い依頼」。
 - `output_quality` は criteria（合格条件）を持つ。採点用 expected_output / expected_path / expected_findings は、`output_quality.fixture` に列挙した入力パス（ディレクトリ/ファイル）の内側に置かない。共通の `fixtures/` 直下に置くのは可だが、実行役には `fixture` に列挙した入力パスだけを渡し、採点ファイルは渡さない（この検査は配置の静的チェックでありアクセス制御ではない。実評価では入力だけを作業領域へコピーするか閲覧範囲を制限する）。
-- 同じプロンプトを複数スキルの正例にしない（`check_evals.sh` が検査）。
+- 同じプロンプトを複数スキルの正例にしない（`check_evals.sh` が正規化完全一致を検査し、高類似は警告）。
 - fixture の題材・数値は SKILL.md の例と重ねない（例を写すだけで答えられることを防ぐ）。QA で独立性を確認する。
 - 実データ・実会話ログ・個人情報を入れない。
 

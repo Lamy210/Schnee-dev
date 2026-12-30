@@ -31,7 +31,7 @@ done
 
 # 2. eval の構造・件数・重複・near_miss の参照先
 python3 - <<'PY' || fail=1
-import glob, json, os, sys
+import glob, json, os, sys, unicodedata
 
 skills = {os.path.basename(d.rstrip("/")) for d in glob.glob("skills/*/")}
 required = {
@@ -41,10 +41,34 @@ required = {
     "insufficient_info": 2,
     "near_miss": 3,
 }
+SIMILARITY_WARN_THRESHOLD = 0.50
 errors = []
+warnings = []
 positive_owner = {}
 negative_owner = {}
+positive_entries = []
+should_trigger_by_skill = {}
+near_miss_entries = []
 eval_files = sorted(glob.glob("evals/*/evals.json"))
+
+
+def normalize(text):
+    normalized = unicodedata.normalize("NFKC", text).lower()
+    return "".join(
+        ch for ch in normalized
+        if not ch.isspace() and unicodedata.category(ch)[0] not in ("P", "Z")
+    )
+
+
+def trigram_set(text):
+    return {text[i:i + 3] for i in range(max(0, len(text) - 2))}
+
+
+def jaccard(a, b):
+    grams_a, grams_b = trigram_set(a), trigram_set(b)
+    union = grams_a | grams_b
+    return len(grams_a & grams_b) / len(union) if union else 0.0
+
 
 for path in eval_files:
     name = os.path.basename(os.path.dirname(path))
@@ -85,26 +109,38 @@ for path in eval_files:
                     (os.path.isdir(fixture_path) and
                      os.path.commonpath([fixture_path, answer_path]) == fixture_path)):
                     errors.append(f"{path}: 採点用 {key} {answer} が入力 fixture {fixture} に含まれる")
-    # 同じプロンプトが複数スキルの正例になると、どちらが正解か決められない。
-    for query in data.get("should_trigger", []):
-        owner = positive_owner.get(query)
-        if owner and owner != name:
-            errors.append(f'{path}: 「{query}」が {owner} と {name} の両方の should_trigger になっている')
-        positive_owner[query] = name
+    # その他の重複は同一スキル内だけを見る。別スキルで同じプロンプトが
+    # 正例・負例になるのは near_miss として意図的なため。
+    # 表記ゆれ・句読点差も重複とみなすため正規化して比較する。
+    seen = {}
+    for key in ("should_trigger", "should_not_trigger", "boundary", "insufficient_info"):
+        for query in data.get(key, []):
+            query_norm = normalize(query)
+            if query_norm in seen:
+                errors.append(
+                    f"{path}: 同一スキル内で正規化後に重複クエリ「{query}」"
+                    f"（{seen[query_norm]} と）"
+                )
+            else:
+                seen[query_norm] = key
+            if key == "should_trigger":
+                # 同じプロンプトが複数スキルの正例になると、どちらが正解か決められない。
+                owner = positive_owner.get(query_norm)
+                if owner and owner[0] != name:
+                    errors.append(
+                        f"{path}: should_trigger「{query}」が "
+                        f"{owner[0]} の「{owner[1]}」と正規化後に同一"
+                    )
+                elif not owner:
+                    positive_owner[query_norm] = (name, query)
+                positive_entries.append((name, query, query_norm))
+                should_trigger_by_skill.setdefault(name, []).append((query, query_norm))
     # 同じ負例を複数スキルで使い回すと、境界の検出力が落ちる。
     for query in data.get("should_not_trigger", []):
         owner = negative_owner.get(query)
         if owner and owner != name:
             errors.append(f'{path}: 「{query}」が {owner} と {name} の両方の should_not_trigger になっている')
         negative_owner[query] = name
-    # その他の重複は同一スキル内だけを見る。別スキルで同じプロンプトが
-    # 正例・負例になるのは near_miss として意図的なため。
-    seen = set()
-    for key in ("should_trigger", "should_not_trigger", "boundary", "insufficient_info"):
-        for query in data.get(key, []):
-            if query in seen:
-                errors.append(f"{path}: 同一スキル内で重複クエリ「{query}」")
-            seen.add(query)
     for item in data.get("near_miss", []):
         query = item.get("query")
         target = item.get("expected_skill")
@@ -115,13 +151,57 @@ for path in eval_files:
             errors.append(f'{path}: near_miss の expected_skill "{target}" が存在しない')
         if target == name:
             errors.append(f'{path}: near_miss の expected_skill が自分自身 "{target}"')
-        if query in seen:
-            errors.append(f'{path}: 同一スキル内で重複クエリ「{query}」')
-        seen.add(query)
+        query_norm = normalize(query)
+        if query_norm in seen:
+            errors.append(
+                f"{path}: 同一スキル内で正規化後に重複クエリ「{query}」"
+                f"（{seen[query_norm]} と）"
+            )
+        else:
+            seen[query_norm] = "near_miss"
+        near_miss_entries.append((path, query, target, query_norm))
 
 covered = {os.path.basename(os.path.dirname(p)) for p in eval_files}
 for name in sorted(skills - covered):
     errors.append(f"evals/{name}/evals.json がない")
+
+# should_trigger 同士の高類似警告（同一スキル内・異スキル間の両方）。
+for i, (skill_a, query_a, norm_a) in enumerate(positive_entries):
+    for skill_b, query_b, norm_b in positive_entries[i + 1:]:
+        if norm_a == norm_b:
+            continue
+        score = jaccard(norm_a, norm_b)
+        if score >= SIMILARITY_WARN_THRESHOLD:
+            scope = "異スキル" if skill_a != skill_b else "同スキル"
+            warnings.append((
+                score,
+                f"WARN: should_trigger 高類似 Jaccard={score:.3f}（{scope}）: "
+                f"{skill_a}「{query_a}」 / {skill_b}「{query_b}」",
+            ))
+
+# near_miss は expected_skill の should_trigger と比較する。
+for path, query, target, query_norm in near_miss_entries:
+    for target_query, target_norm in should_trigger_by_skill.get(target, []):
+        if query_norm == target_norm:
+            errors.append(
+                f"{path}: near_miss「{query}」(expected_skill={target}) が "
+                f"{target} の should_trigger「{target_query}」と正規化後に同一"
+            )
+            continue
+        score = jaccard(query_norm, target_norm)
+        if score >= SIMILARITY_WARN_THRESHOLD:
+            warnings.append((
+                score,
+                f"WARN: near_miss 高類似 Jaccard={score:.3f}: "
+                f"{path}「{query}」(expected_skill={target}) / "
+                f"{target} should_trigger「{target_query}」",
+            ))
+
+warnings.sort(key=lambda item: (-item[0], item[1]))
+for _, message in warnings:
+    print(message)
+if warnings:
+    print(f"WARN: 高類似の正例ペア {len(warnings)} 件（閾値 {SIMILARITY_WARN_THRESHOLD:.2f}）")
 
 if errors:
     print("\n".join("NG: " + e for e in errors))

@@ -1,6 +1,6 @@
 # 実装タスク（Draft、実装は未着手）
 
-進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。
+進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。1.5完了（正規化完全一致NG・3-gram高類似警告、`scripts/test_check_evals.py` 6件）。
 
 ## 実行方針（並列化）
 - G0 = 1.1の設計レビュー承認。G0前でも契約・調査の下書き（1.2、1.6、3.1の契約）は並行して進めてよい。
@@ -13,7 +13,7 @@
 - [ ] 1.2 共通出力契約とP0 IR-lite項目（Snapshot/Evidence/Claim/Coverage/Step-lite/Scenario-lite/DocEvidence-lite）を確定する。P0ではJSON Schema・validator・`schemaVersion=1`を要求せず、P1完全IRはP1実装で固定する。common/skill-systemとの矛盾を解消する。前提: 1.1と並行下書き、G0で承認。
 - [ ] 1.3 既存主担当（code-map/learn/debug/research）のdescription・非対象/補助条件・モード・クライアント別ロード方針を調整する。SKILL.mdは150行以内（WARN回避）を維持し、詳細はreferencesへ置く。前提: 1.2の用語案。
 - [ ] 1.4 referencesの配置・インストール後の解決確認、150行/500行検査とdocs統計更新方針、共通出力参照の配布時コピー/ハッシュ方針を決める。前提: 1.2と並行可、確定後1.3へ反映。
-- [ ] 1.5 `scripts/check_evals.sh` に `should_trigger` / `near_miss` の正規化完全一致と文字3-gram高類似警告を追加し、既存ケースと候補の重複監査を自動化する。前提: 1.2の用語案と並行可。
+- [x] 1.5 `scripts/check_evals.sh` に `should_trigger` / `near_miss` の正規化完全一致と文字3-gram高類似警告を追加し、既存ケースと候補の重複監査を自動化する。前提: 1.2の用語案と並行可。
 - [ ] 1.6 既存fixture（128ファイル）の再利用/不足マップとE01–E25のfixture割当を確定する。新規fixtureは入力と期待出力を分離する。前提: なし（1.1と並行）。
 
 ## 2. P0 説明機能（1.2・1.3・1.4完了後、2.1–2.6を並列）
