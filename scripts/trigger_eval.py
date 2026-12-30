@@ -18,6 +18,11 @@ evals/<skill>/evals.json のケースを claude CLI に流し、Skill ツール�
 前提:
   - claude CLI にログイン済み
   - 対象スキルが ~/.claude/skills など Claude Code の探索先に配置済み
+
+タイムアウト:
+  発動はタスク実行より前に起きる。timeout で打ち切った場合も、部分出力に
+  Skill tool_use が記録されていれば発動として数える。記録されていない場合だけ
+  実行エラーにする。
 """
 import argparse
 import json
@@ -77,6 +82,28 @@ def build_command(claude, query, allowed_tools, max_turns):
     return cmd
 
 
+def _decode_text(data):
+    if data is None:
+        return ""
+    if isinstance(data, bytes):
+        return data.decode("utf-8", "replace")
+    return data
+
+
+def extract_skill_calls(stdout):
+    """stream-json の各行から Skill ツール呼び出しの skill 名を集める。"""
+    calls = []
+    for line in _decode_text(stdout).splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            calls.extend(find_skill_calls(json.loads(line)))
+        except json.JSONDecodeError:
+            continue
+    return calls
+
+
 def run_once(claude, query, timeout, allowed_tools, max_turns):
     try:
         proc = subprocess.run(
@@ -85,17 +112,14 @@ def run_once(claude, query, timeout, allowed_tools, max_turns):
             text=True,
             timeout=timeout,
         )
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
+        # タイムアウト時も部分出力を調べる。Skill 呼び出しはタスク実行より
+        # 前に記録されるため、発動の判定にタスク完了は不要。
+        calls = extract_skill_calls(exc.stdout)
+        if calls:
+            return calls, None
         return None, f"timeout ({timeout}s)"
-    calls = []
-    for line in proc.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            calls.extend(find_skill_calls(json.loads(line)))
-        except json.JSONDecodeError:
-            continue
+    calls = extract_skill_calls(proc.stdout)
     if proc.returncode != 0 and not calls:
         return None, (proc.stderr or proc.stdout).strip()[:200]
     return calls, None

@@ -1,0 +1,21 @@
+{
+  "skill": "schnee-docs",
+  "date": "2026-12-30",
+  "model": "deepseek-v4.1-flash",
+  "cli_version": "2.1.357",
+  "phase": "timeout-fix verification",
+  "runs": 1,
+  "cases": [
+    {
+      "kind": "should_trigger",
+      "query": "設計メモを、初めて読む人にも判断が分かるように書き直して",
+      "expected": "schnee-docs",
+      "hits": 1,
+      "rate": 1.0,
+      "avg_seconds": 45.0,
+      "verdict": "PASS",
+      "note": "修正前はtimeoutでUNVERIFIED。45s timeout時に部分出力からSkill呼び出しを検出（開始後数秒で発動済み）。プロセスはtimeoutまで待つため45.0s。"
+    }
+  ],
+  "summary": { "total": 1, "passed": 1, "errors": 0 }
+}
