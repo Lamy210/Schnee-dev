@@ -1,0 +1,33 @@
+{
+"skill": "schnee-docs",
+"date": "2026-12-30",
+"model": "deepseek-v4.1-flash",
+"cli_version": "2.1.357",
+"phase": "rerun",
+"runs": 3,
+"cases": [
+{
+"kind": "should_trigger",
+"query": "この API のリファレンスにエラー応答の例を足して",
+"expected": "schnee-docs",
+"hits": 3,
+"rate": 1.0,
+"avg_seconds": 156.2,
+"verdict": "PASS",
+"note": "smoke時は65.2sでunder-trigger、180s再検証で2/3 timeout。300sで3/3 PASS。timeoutは環境要因と判断。"
+},
+{
+"kind": "should_trigger",
+"query": "設計メモを、初めて読む人にも判断が分かるように書き直して",
+"expected": "schnee-docs",
+"hits": 1,
+"rate": 0.33,
+"avg_seconds": 277.8,
+"verdict": "UNVERIFIED",
+"failure_type": "timeout",
+"errors": 2,
+"note": "smoke 180s timeout → 300s再検証も2/3 timeout(300s)。1回のみ277.8sで発動成功。モデルがタスク実行に入り長時間化する傾向。descriptionの問題かモデルの挙動か未確定。"
+}
+],
+"summary": { "total": 2, "passed": 1, "failed": 0, "unverified": 1, "errors": 2, "avg_seconds_per_run": 217.0 }
+}

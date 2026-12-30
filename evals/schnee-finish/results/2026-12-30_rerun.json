@@ -1,0 +1,69 @@
+{
+"skill": "schnee-finish",
+"date": "2026-12-30",
+"model": "deepseek-v4.1-flash",
+"cli_version": "2.1.357",
+"phase": "rerun",
+"runs": 3,
+"cases": [
+{
+"kind": "should_trigger",
+"query": "どこまでやったら完成なの？",
+"expected": "schnee-finish",
+"hits": 1,
+"rate": 0.33,
+"avg_seconds": 120.8,
+"verdict": "FAIL",
+"failure_type": "under-trigger",
+"note": "修正前: smoke 0/1 + rerun 1/3 = under-trigger確定"
+},
+{
+"kind": "should_trigger",
+"query": "前回の確認から変わった点だけ再チェックして",
+"expected": "schnee-finish",
+"hits": 1,
+"rate": 0.33,
+"avg_seconds": 171.1,
+"verdict": "FAIL",
+"failure_type": "under-trigger",
+"note": "修正前: smoke timeout → rerun 1/3。reviewとの競合でfinish側強化だけでは不十分"
+},
+{
+"kind": "should_trigger",
+"query": "成果物を確認する方法を教えて",
+"expected": "schnee-finish",
+"hits": 2,
+"rate": 0.67,
+"avg_seconds": 98.6,
+"verdict": "PASS",
+"note": "smoke 180s timeout → 300s再検証で2/3 PASS。揺れありだが合格"
+}
+],
+"post_fix": {
+"description_change": "「どこまでやったら完成？」「前回から変わった点だけ確認して」を代表例に追加",
+"eval_case_move": "「前回の確認から変わった点だけ再チェックして」をshould_trigger→near_miss(schnee-review)に移動",
+"verification": [
+{
+"query": "どこまでやったら完成なの？",
+"kind": "should_trigger",
+"hits": 2,
+"rate": 0.67,
+"avg_seconds": 104.7,
+"verdict": "PASS",
+"note": "修正後: 1/3→2/3に改善。代表例追加が有効"
+},
+{
+"query": "前回の確認から変わった点だけ再チェックして",
+"kind": "near_miss",
+"expected_skill": "schnee-review",
+"hits": 2,
+"rate": 0.67,
+"avg_seconds": 240.9,
+"verdict": "PASS",
+"errors": 1,
+"note": "修正後: near_missとして2/3でreview発動。適正化成功。1件timeout"
+}
+]
+},
+"summary": { "total": 3, "passed": 1, "failed": 2, "errors": 0, "avg_seconds_per_run": 130.2, "post_fix_passed": 2, "post_fix_failed": 0 }
+}

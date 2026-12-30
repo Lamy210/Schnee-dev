@@ -1,0 +1,18 @@
+{
+  "skill": "schnee-task",
+  "date": "2026-12-29",
+  "model": "deepseek-v4.1-flash",
+  "cli_version": "2.1.357",
+  "phase": "smoke",
+  "sample": 5,
+  "runs": 1,
+  "seed": 1,
+  "cases": [
+    { "kind": "should_trigger", "query": "この作業いつ終わりそう？", "expected": "schnee-task", "hits": 0, "rate": 0.0, "avg_seconds": 25.7, "verdict": "FAIL", "failure_type": "under-trigger", "note": "再検証で2/3 PASS。rerunファイル参照" },
+    { "kind": "near_miss", "query": "このPRをマージしていいか判断して", "expected": "schnee-review", "hits": 1, "rate": 1.0, "avg_seconds": 49.4, "verdict": "PASS" },
+    { "kind": "near_miss", "query": "同じエラーが3回続く。原因を調べたい", "expected": "schnee-debug", "hits": 1, "rate": 1.0, "avg_seconds": 162.9, "verdict": "PASS" },
+    { "kind": "should_trigger", "query": "作業の分割を手伝って", "expected": "schnee-task", "hits": 1, "rate": 1.0, "avg_seconds": 44.2, "verdict": "PASS" },
+    { "kind": "should_trigger", "query": "同じ指示を繰り返していないか整理して", "expected": "schnee-task", "hits": 0, "rate": 0.0, "avg_seconds": 180.0, "verdict": "UNVERIFIED", "failure_type": "timeout", "note": "180s timeout。再検証はrerunファイル参照" }
+  ],
+  "summary": { "total": 5, "passed": 3, "failed": 2, "errors": 1, "avg_seconds_per_run": 92.5 }
+}

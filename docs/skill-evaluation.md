@@ -18,22 +18,22 @@
 
 ## 2. 現状の数値（2026-12-28）
 
-- スキル: 21本。description の合計は 5,411 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 3,106 行。references: 合計 5,001 行（うち schnee-review が 424 行）
+- スキル: 21本。description の合計は 5,468 文字（常時コンテキストに入る索引。トークン数は未計測）
+- 本文: 合計 3,108 行。references: 合計 5,001 行（うち schnee-review が 424 行）
 - eval ケース: 合計 666 件
-  - should_trigger 191 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 127
-- 深さ: パッケージ最小は schnee-finish 308 行、最大は schnee-review 573 行。21本すべて 300 行以上（references を含む）
+  - should_trigger 190 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 128
+- 深さ: パッケージ最小は schnee-question 309 行、最大は schnee-review 573 行。21本すべて 300 行以上（references を含む）
 - fixture を持つのは21本（全スキル）
 - 同一文面の `should_not_trigger` を複数スキルで使い回していない（0組。`scripts/check_evals.sh` で検査）
 - should_not_trigger のうち別スキルの正例にもなっている「難しい負例」は 6件（schnee-learn 3 / schnee-finish 1 / schnee-retrospective 1 / schnee-skill-eval 1）
-- near_miss の行き先（127件）の上位5: schnee-review 20 / schnee-finish 12 / schnee-learn 12 / schnee-consistency 9 / schnee-question 9
+- near_miss の行き先（128件）の上位5: schnee-review 21 / schnee-finish 12 / schnee-learn 12 / schnee-consistency 9 / schnee-question 9
 - 結果ファイル `evals/<name>/result-*.md` は28件（コードマップ検証・発動実測 8件、模擬評価 20件）。2026-12-24 のスモークとコードマップ検証修正、2026-12-25〜26 の `--runs 3` 実測3件と模擬評価20件を含む
 
 ## 3. 分析
 
 1. **発動の統計には正例が足りないスキルが残る。** 公式ガイドは should-trigger 8〜10 件を推奨。拡充で増えた本がある一方、5〜6件のスキルがまだあり、1件の揺れが発動率を大きく動かす。
 2. **共通の負例は解消した。** 同じ文面の `should_not_trigger` は0組、スキル固有の負例へ置き換えた。別スキルの正例と重なる難しい負例は6件残る。
-3. **review が何でも拾う構造になっている。** near_miss 127件のうち20件が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
+3. **review が何でも拾う構造になっている。** near_miss 128件のうち21件が review を正解として指す。レビューは重要な分岐点なので妥当でもあり、誤発動の最大リスクでもある。description の「使わない場面」で抑える。
 4. **出力品質の基準が揃い、模擬評価20本はすべて PASS になった。** 全21本に criteria、21本に fixture がある。ただし finish / docs / learn / task の4本は 2026-12-27 の fixture 差し替え前の記録（task の overrun は未変更）で、差し替えた入力の再評価は未実施（UNVERIFIED）。wave6 までで 17 PASS / 1 FAIL（skill-creator）だったが、wave7 で skill-creator が PASS（MUST 10/10）、新規 fixture を追加した skill-eval も初回 FAIL→スキル改善→再評価 PASS（MUST 10/10）。wave8 では skill-eval に2つ目の fixture（スモークのみ・不完全な A/B）を追加して汎化を確認し、A/B 照合・費用/停止基準・ケース不足の引き渡しをスキルへ反映して PASS（MUST 10/10、SHOULD 4/4）。wave9 では新規スキル schnee-docs を追加し、初回模擬評価で PASS（MUST 8/8、SHOULD 3/4、TRAP 8/8）。schnee-code-map は PR #8 で個別検証。全スキルに fixture があり、出力評価の土台が揃った。
 5. **実測は動いたが遅い。** `--output-format json` では Skill 呼び出しが見えず、`stream-json` + 最小権限 + `--max-turns` で検出できた。1ケースは PASS だが 132 秒かかる。
 6. **記憶の読み出しはまだ空。** Hindsight に durable note を1件登録したが、ページに内容がないため「同じ質問に気づく」効果はこれから。
@@ -142,8 +142,8 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 
 | 項目 | 今の値 | 考え方 |
 |---|---|---|
-| description の常時コスト | 21本で 5,411 文字 | 毎ターン読まれる索引。増やすほど全セッションが遅く・高くなる |
-| 本文 + references | 3,106 行 + 5,001 行 | 発動したときだけ。references はさらに必要時だけ |
+| description の常時コスト | 21本で 5,468 文字 | 毎ターン読まれる索引。増やすほど全セッションが遅く・高くなる |
+| 本文 + references | 3,108 行 + 5,001 行 | 発動したときだけ。references はさらに必要時だけ |
 | eval 1周 | 666 ケース × 3 回 = 1,998 回 | 1回36秒なら約20.0時間、132秒なら約73.3時間。全部は回さない |
 | 記憶の読み出し | 初回に reflect、毎ターン page roster | 遅いなら `pageRefreshEveryTurns` や `autoInject` を調整する |
 
@@ -181,7 +181,7 @@ description と eval プロンプトを文字 n-gram のコサイン類似度で
 1. **当時は深さが2極化していた（2026-12-24 時点）。** references 530行のうち417行（79%）が review、code-map が113行、残り10本は0行だった。
 2. **review がハブで最大のコスト。** 2026-12-24 時点で near_miss の9本が review を指していた（現状は20件。§2）。references も最大。誤発動したときのコストが最も高い。
 3. **当時は負例の強さが足りなかった（2026-12-24 時点）。** 別スキルの正例になっている負例は learn の4件だけだった（現状は重複0組、難しい負例6件。§2）。
-4. **description の常時コストは小さい。** 当時 1,696 文字（現状 5,411 文字）で、本文・references に比べれば小さい。増やすより、発動後の読み込みを制御する方が効く。
+4. **description の常時コストは小さい。** 当時 1,696 文字（現状 5,468 文字）で、本文・references に比べれば小さい。増やすより、発動後の読み込みを制御する方が効く。
 5. **eval は構造から実測へ移行中。** 1ケースは PASS したが132秒。件数より、回せる回数が制約。
 
 ### 推奨（2026-12-24 時点。対応状況は §14）

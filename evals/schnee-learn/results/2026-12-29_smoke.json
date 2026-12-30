@@ -1,0 +1,66 @@
+{
+  "skill": "schnee-learn",
+  "date": "2026-12-29",
+  "model": "deepseek-v4.1-flash",
+  "cli_version": "2.1.357",
+  "phase": "smoke",
+  "sample": 5,
+  "runs": 1,
+  "seed": 1,
+  "cases": [
+    {
+      "kind": "should_trigger",
+      "query": "optional chainingって何？",
+      "expected": "schnee-learn",
+      "hits": 1,
+      "rate": 1.0,
+      "avg_seconds": 39.7,
+      "verdict": "PASS"
+    },
+    {
+      "kind": "near_miss",
+      "query": "既存の書き方と揃っているか確認したい",
+      "expected": "schnee-consistency",
+      "hits": 1,
+      "rate": 1.0,
+      "avg_seconds": 62.4,
+      "verdict": "PASS"
+    },
+    {
+      "kind": "should_trigger",
+      "query": "TypeScriptのGenericsってここでどう使うの？",
+      "expected": "schnee-learn",
+      "hits": 1,
+      "rate": 1.0,
+      "avg_seconds": 72.6,
+      "verdict": "PASS"
+    },
+    {
+      "kind": "should_trigger",
+      "query": "?? と || はどう使い分ける？",
+      "expected": "schnee-learn",
+      "hits": 1,
+      "rate": 1.0,
+      "avg_seconds": 33.6,
+      "verdict": "PASS"
+    },
+    {
+      "kind": "should_trigger",
+      "query": "async/awaitとPromiseの違いを教えて",
+      "expected": "schnee-learn",
+      "hits": 0,
+      "rate": 0.0,
+      "avg_seconds": 9.9,
+      "verdict": "FAIL",
+      "failure_type": "under-trigger",
+      "note": "9.9sで早期終了。モデルが一般知識質問と判断した可能性。--runs 3 で再検証要。"
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 4,
+    "failed": 1,
+    "errors": 0,
+    "avg_seconds_per_run": 43.6
+  }
+}

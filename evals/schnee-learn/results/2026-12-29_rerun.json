@@ -1,0 +1,22 @@
+{
+  "skill": "schnee-learn",
+  "date": "2026-12-29",
+  "model": "deepseek-v4.1-flash",
+  "cli_version": "2.1.357",
+  "phase": "rerun",
+  "runs": 3,
+  "filter": "--contains 'async/awaitとPromiseの違いを教えて'",
+  "cases": [
+    {
+      "kind": "should_trigger",
+      "query": "async/awaitとPromiseの違いを教えて",
+      "expected": "schnee-learn",
+      "hits": 3,
+      "rate": 1.0,
+      "avg_seconds": 37.4,
+      "verdict": "PASS",
+      "note": "smoke(1回)でのFAILは一過性の揺れ。3/3で安定発動を確認。smoke結果は2026-12-29_smoke.json参照。"
+    }
+  ],
+  "summary": { "total": 1, "passed": 1, "failed": 0, "errors": 0, "avg_seconds_per_run": 37.4 }
+}
