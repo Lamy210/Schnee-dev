@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — OpenCode グローバル検出・location 実測と session.start 二重記録の修正
+
+- **OpenCode グローバル設定・自動検出**: 一時 HOME で `~/.config/opencode/opencode.json` の `plugins` 配列と、`~/.config/opencode/plugins/schnee-session-analytics` から `adapters/opencode-plugin` へのディレクトリシンボリックリンクによる自動検出の両方を確認した。ローカル設定の無いプロジェクトの `--standalone run` で `session.start(inferred, estimated)` → `user.prompt` → `turn.start` → `turn.end(completed)` が記録され、`repo` はプロジェクト名、`errors.log` は無かった。実 `~/.config/opencode` は未変更。
+- **location と複数プロジェクト**: `opencode serve` の1プロセスで `workA` / `workB` の2プロジェクトを扱い、プラグイン `setup` と `ctx.location.directory` がプロジェクトごとに分かれることをプローブで確認した。`session.created` は top-level `location.directory` と `data.location.directory` を持ち、durable 系イベントにも top-level `location.directory` が付いた。`session.execution.started` / `succeeded` 等には `location` が無く、アダプターは登録済みセッションディレクトリまたは `ctx.location.directory` で補完して `repo` を正しく分けた。
+- **修正**: グローバル自動検出・複数プロジェクトでは別プラグインインスタンスが同じセッションを観測し、measured `session.start(created)` と推定 `session.start(inferred)` が二重記録される不具合を実測した。`tools/session-analytics/adapters/opencode.ts` の推定補完前に SQLite の既存 `session.start` を確認するよう修正し、回帰テストを `tools/session-analytics/test/adapters.test.ts` に追加した。修正後の実機再実行では各セッション1件の start（`workA` は `inferred/estimated`、`workB` は `created/measured`）のみで、`errors.log` は無かった。
+- **ドキュメント**: `docs/session-analytics-live-check.md`（4.3 追加）、`docs/session-analytics.md`、`docs/session-analytics-adapters.md`、`tools/session-analytics/README.md`、`README.md` を実測に合わせて更新した。
+- **検証（実測）**: `node --test tools/session-analytics/test/*.test.ts`（65件）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`bash -n scripts/*.sh`、`git diff --check HEAD` を実行して確認する。
+
 ## 2026-12-31 — 残課題検証: OpenCode skill 補完・非同期フック測定・予算超過
 
 - **OpenCode 追加検証**: 一時 HOME・一時プロジェクトで `serve` + `run --server` と `--standalone run` を比較し、`serve` では `session.created` が届き `session.start(created, measured)` が記録されることを確認した。`execution.failed`（存在しないモデルで RC=1）と `execution.interrupted`（`opencode api session.interrupt`）も契約 `turn.end` に変換されることを確認した。API 直接起動の `session.skill.activated` は `skill.invoke` に変換される一方、モデルの `skill` ツールではイベントが届かずツールフックだけが発火した。

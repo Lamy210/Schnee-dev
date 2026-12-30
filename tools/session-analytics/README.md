@@ -76,7 +76,7 @@ Claude Code アダプターとは分離して、`tools/session-analytics/adapter
   node tools/session-analytics/adapters/codex-install.ts install --hooks /tmp/codex-hooks/hooks.json --apply
   node tools/session-analytics/adapters/codex-install.ts uninstall --hooks /tmp/codex-hooks/hooks.json --apply
   ```
-- **OpenCode**: `adapters/opencode.ts` と `adapters/opencode-plugin/index.ts`（OpenCode v2 プラグイン形式）。`opencode.json(c)` の `plugins` に `adapters/opencode-plugin` ディレクトリの絶対パスを追加して有効化する。2026-12-31 に v2.3.2 の一時環境でプラグインロードと契約 11 種別を確認（一部実機確認）。`serve` + `run --server` では `session.created` が届くが、`--standalone run` では届かないため最初に観測したセッションイベントから `session.start` を `confidence: estimated`, `result: inferred` で1回だけ補完する。モデルの `skill` ツールは `session.skill.activated` を発火しないため、ツールフックの `tool: "skill"` から `skill.invoke` / `skill.executed` を生成する。
+- **OpenCode**: `adapters/opencode.ts` と `adapters/opencode-plugin/index.ts`（OpenCode v2 プラグイン形式）。`opencode.json(c)` の `plugins` に `adapters/opencode-plugin` ディレクトリの絶対パスを追加して有効化する。2026-12-31 に v2.3.2 の一時環境でプラグインロードと契約 11 種別を確認（一部実機確認）。`serve` + `run --server` では `session.created` が届くが、`--standalone run` では届かないため最初に観測したセッションイベントから `session.start` を `confidence: estimated`, `result: inferred` で1回だけ補完する。グローバル設定 `~/.config/opencode/opencode.json` の `plugins` と `~/.config/opencode/plugins/` へのディレクトリシンボリックリンク自動検出の両方を実機確認し、複数プロジェクトでインスタンスが分かれても DB の既存 start を確認して二重 start を防ぐ。モデルの `skill` ツールは `session.skill.activated` を発火しないため、ツールフックの `tool: "skill"` から `skill.invoke` / `skill.executed` を生成する。
 - 観測できるイベント・未観測のもの・tokens/cost やスキル提案などのギャップ・導入手順・アンインストールは `docs/session-analytics-adapters.md` を参照。
 
 ## プライバシー
@@ -119,7 +119,7 @@ fixture はすべて架空: `fixtures/fictional-events.jsonl`（並列サブエ�
 
 ## 未検証・限界
 
-- **実ホストでのフック発火・ライブ取り込み**: Claude Code は実機確認（2026-12-31: 実 CLI 2.1.357・一時 settings/DB で 12 hook イベント・契約 14 種別を確認。StopFailure / Interrupt は対話 TUI で確認し、`-p` 実行では未発火を観測。非同期フックの取りこぼしは 20/30 Read 連続、3 セッション同時、68.8 秒セッションの測定範囲で 0 件。詳細: [docs/session-analytics-live-check.md](../../docs/session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得: https://code.claude.com/docs/en/hooks 、https://code.claude.com/docs/en/tools-reference 、https://code.claude.com/docs/en/skills ）のスキーマに基づく単体テストと、架空 payload を stdin に渡す CLI テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。OpenCode は v2.3.2 の一時環境でプラグインロードと契約 11 種別を確認（一部実機確認。`serve` では `session.created` が届き、`--standalone run` では `session.start` を推定補完。skill はツールフックから生成）。
+- **実ホストでのフック発火・ライブ取り込み**: Claude Code は実機確認（2026-12-31: 実 CLI 2.1.357・一時 settings/DB で 12 hook イベント・契約 14 種別を確認。StopFailure / Interrupt は対話 TUI で確認し、`-p` 実行では未発火を観測。非同期フックの取りこぼしは 20/30 Read 連続、3 セッション同時、68.8 秒セッションの測定範囲で 0 件。詳細: [docs/session-analytics-live-check.md](../../docs/session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得: https://code.claude.com/docs/en/hooks 、https://code.claude.com/docs/en/tools-reference 、https://code.claude.com/docs/en/skills ）のスキーマに基づく単体テストと、架空 payload を stdin に渡す CLI テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。OpenCode は v2.3.2 の一時環境でプラグインロードと契約 11 種別を確認（一部実機確認。`serve` では `session.created` が届き、`--standalone run` では `session.start` を推定補完。skill はツールフックから生成。グローバル設定・自動検出・複数プロジェクトの location と start 二重記録防止も確認）。
 - **スキル提案の表示・却下は Claude Code hooks では観測できない**（公式 hooks 一覧に該当イベントが無い）。レコーダーは `proposal.shown` を生成しない。提案・却下は他ホストの JSONL 取り込み時のみ扱う。
 - **hook.failure も公式 hooks からは生成しない**。レコーダー内部エラーは `errors.log` に残す。`hook.failure` は他ホスト由来の契約イベントとして取り込み可能。
 - **tokens / costUsd** は公式 hook 入力に無いため、そのままでは常に「不明」。
@@ -129,7 +129,7 @@ fixture はすべて架空: `fixtures/fictional-events.jsonl`（並列サブエ�
 - SQLite 書き込み失敗時は JSONL spool に退避するが自動再取り込みはしない（`ingest <data-dir>/incoming.jsonl` で復旧）。
 - カテゴリ分類は機械的で、`Bash` の通常実行は `other`、モデルの思考時間は turn 区間の `other` に含まれる。反実仮想・原因仮説・実験は推定であり因果を実測したものではない。
 - `purge` のスクラブ（`secure_delete` + `VACUUM` + WAL truncate）はベストエフォート。バックアップ・OS スナップショット・外部コピーに残った過去データは消さない。
-- 予算超過時は `SessionEnd(reason=other)` のみで `turn.end` が残らず、フック入力から理由を判別できない（推定 `turn.end` は生成せず未完了スパンとして報告する）。OpenCode のイベントごとの `location`、`--standalone run` での `session.created`、グローバル設定の自動検出、Codex の実機検証は未確認（詳細は上記ライブ確認ドキュメントを参照）。
+- 予算超過時は `SessionEnd(reason=other)` のみで `turn.end` が残らず、フック入力から理由を判別できない（推定 `turn.end` は生成せず未完了スパンとして報告する）。OpenCode の `location` は `session.created` と durable イベントで確認し、無いイベントは登録済みディレクトリまたは `ctx.location.directory` で補完する。グローバル設定・自動検出は確認済みで、残る OpenCode の未確認は `--standalone run` での `session.created` 実発火（serve では確認）。Codex の実機検証は未確認（詳細は上記ライブ確認ドキュメントを参照）。
 
 ## 変更ファイル
 
