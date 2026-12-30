@@ -1,0 +1,76 @@
+# 現状調査（2026-12-30 JST）
+
+対象: [固定 main コミット 21b3798](https://github.com/Lamy210/Schnee-dev/tree/21b37983915f37aacece48984510a2a6fc4952fc)。調査時の open PR 0、リモート main のみ（過去の確認も同一 SHA）。ローカル未プッシュは調査外。Git tree は truncated=false、312 blob。全21 SKILL.md、51 references、21 evals.json、9 scripts、common、README、skill-system/catalog/evaluation、CI、session analytics の README/package/主要 src/adapters を取得（122ファイル）。下表は内容・見出し・ケース数の棚卸しで、147 fixture ファイルすべての中身、全実行結果、全ツールのテスト本文を読了・実測したという意味ではない。
+
+## 既存21スキルの参照と評価の棚卸し
+
+ケース欄は正例/負例/境界/情報不足/near_miss。品質欄は criteria 数。
+
+| スキル | references（.md省略） | ケース | 品質 |
+|---|---|---|---:|
+| schnee-code-map | diagram-patterns, output-templates, path-verification | 23/12/12/6/10 | 19 |
+| schnee-commit | commit-conventions, pr-body | 8/8/12/4/8 | 27 |
+| schnee-consistency | classification, report-patterns | 7/5/6/4/7 | 16 |
+| schnee-debug | evidence-and-hypotheses, examples, root-cause-and-fixes | 7/5/5/3/5 | 10 |
+| schnee-decision | decision-patterns, decision-record | 8/8/5/3/8 | 15 |
+| schnee-docs | doc-types, editing-checklist | 8/8/5/4/7 | 10 |
+| schnee-finish | acceptance, evidence | 8/6/6/3/6 | 12 |
+| schnee-handoff | handoff-formats, trust-and-resume | 10/9/4/4/6 | 15 |
+| schnee-knowledge | schema-and-gate, storage-and-lifecycle, worked-examples | 8/8/6/3/6 | 13 |
+| schnee-learn | examples-typescript, explanation-patterns | 9/7/6/3/4 | 12 |
+| schnee-question | blocked-work, question-patterns | 5/5/3/2/4 | 10 |
+| schnee-reply | reply-patterns, safety-and-escalation | 10/10/4/4/9 | 10 |
+| schnee-research | comparison-and-report, research-plan, sources-and-evidence | 8/7/4/3/4 | 12 |
+| schnee-retrospective | antipatterns, metrics, report-template | 5/5/3/2/3 | 13 |
+| schnee-review | review-protocol, typescript | 10/5/4/2/4 | 8 |
+| schnee-scope | classification, scope-control | 9/8/9/3/5 | 16 |
+| schnee-skill-creator | common-defects, evals-and-fixtures, workflow | 11/9/7/5/7 | 15 |
+| schnee-skill-eval | output-eval, report-example, trigger-eval | 9/10/5/4/6 | 18 |
+| schnee-task | estimation, overrun, progress-and-resume | 13/5/6/3/7 | 17 |
+| schnee-test | antipatterns, assertions, cases | 5/5/3/2/3 | 9 |
+| schnee-visual-spec | output-and-criteria, screen-states | 10/9/7/5/8 | 16 |
+
+## 対応済み・不足の整理
+
+| スキル | 現行の資産 | 今回の扱い |
+|---|---|---|
+| code-map | Level 1–3、図/実コードID、path verification、変更一覧、静的/観測/未確認 | 主担当: 現状・branch・全体→詳細・垂直 trace。巨大依存図禁止は維持し、モジュール概要図のみ許容。1–3行抜粋/15–30行目安は詳細指示時に解除 |
+| learn | 1疑問1回答、通常4行、TS例、言語/ライブラリ/規約 | 主担当: 一行/関数/式評価・原理・型・参照。全行モードには短文制限を適用しない |
+| debug | 再現→仮説→根本原因→修正→回帰、evidence-and-hypotheses | 主担当: 失敗trace、原因木、反証、最小再現。新規 RCA スキル不要 |
+| research | 一次情報、取得日、版と鮮度、情報源の評価 | 主担当: バージョン検出・適合判定・引用、任意 docs provider |
+| review | 欠陥・CI・規約・テスト・影響と重大度 | 既存判定維持、trace/evidence補助で潜在問題を評価 |
+| consistency | 規約・既存先例・6分類 | 命名や設計差の根拠を提供、欠陥レビューと混ぜない |
+| finish | 受入条件と証拠の照合 | status の実装と検証軸を分離、提出判定はここ |
+| test | 正常/異常/境界、assertion、mutation思考 | シナリオと回帰・最小再現の評価 |
+| visual-spec | 仕様の画面・操作・状態 | 完成イメージと実コード経路を区別、要件対応 |
+| commit | Git変更・PRテンプレート・実行権限 | branch snapshotを再利用、書込みは明示指示時のみ |
+| decision | 比較・反証条件 | 修正方法やOSS選定、学習の主目的で強制しない |
+| docs | 読者に応じた文書作成 | レポートを永続化する依頼でのみ利用 |
+| handoff | 証拠・再開前照合 | ページ分割・snapshot invalidationと接続 |
+| knowledge | 根拠・範囲・鮮度・保存ゲート | 版付き知識のみ再利用、保存は既存権限 |
+| question | 早期相談 | 重要な比較基準/権限不足だけ聞く |
+| reply | 返信草案 | 変更なし、説明を勝手に送信しない |
+| retrospective | セッション時間・ボトルネック | 理解時間の任意測定、内容や個人評価は保存しない |
+| scope | 今回/別件/判断待ち | 大規模差分や追加欠陥の範囲管理 |
+| skill-creator | 本文・参照・fixture・QA | 既存スキル改修手順と据え置き契約 |
+| skill-eval | trigger/quality/A-B | 既存判定を基準に実測、候補提案と実行を分ける |
+| task | 分割・時間・再開 | 大規模解析の進捗/残り範囲 |
+
+## スクリプト・ツールの事実
+
+| パス | 現状 / ギャップ |
+|---|---|
+| scripts/change_report.sh | HEAD既定、作業ツリー状態・numstat・untracked・直近commit。cleanなら早期終了するので別refとのコミット済み差分を出せない。改名/バイナリ/特殊ファイル名・集計の扱い要テスト。互換を壊さず独立した明示 branch mode を設計 |
+| scripts/inventory.sh | Claude CLIやインストール済みスキル・pluginの棚卸し。アプリコード構造とは別物、流用しない |
+| scripts/install.sh / test_install.sh | skills/* をコピー、既定dry-run、--target、同名更新。他のスキルを消さない。共通参照をrepo直下だけに置くと配布時に欠落するためスキル内正本＋生成/整合性検査を検討。外部ツール導入は別opt-in |
+| scripts/check_skills.sh | 本文・frontmatter・references等の静的チェック、行数上限 |
+| scripts/check_evals.sh | 6区分、最低件数5/5/3/2/3、正負重複・near_miss参照・fixture/期待出力分離 |
+| scripts/check_docs_stats.sh | docs とケース・ファイル統計の整合、変更時に更新 |
+| scripts/trigger_eval.py | Claude CLI stream-json の Skill tool_useを測定する設計。OpenCode/Codex 実行証拠にはそのまま使えない。既存しきい値は各ケース多数決 >0.5 |
+| scripts/session_analytics.sh | 既存 session analytics CLI ラッパー |
+| tools/session-analytics/ | README/contract/config/hooks/recorder/report/storage・Codex/OpenCode adapter。メタデータだけ、ローカルSQLite、実行時間の集計。コード値/ログ本文は対象外。同じDBへトレース本文を入れない |
+| .github/workflows/check.yml | Node 22、static/evals/install/docs/shell/差分・executable・session analytics node test。READMEの Node 24以上とCI Node 22の差は別途互換確認事項（現時点で不具合とは断定しない） |
+
+## 現行の制約と変更方針
+
+docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150行目安・500上限、references段階開示、既存eval契約。instructions/common.md: 証拠再利用・短文・実行と推定の区別・権限・hook候補と実読込の区別。現在 OpenSpec ディレクトリはツリーにないため、新しい change のみ提案し、全体系の初期化は別作業。main最終コミット #24 はクロスファイル矛盾解消のため、排他を無条件に解除せず「主担当 vs 補助」の明示的な境界を保つ。
