@@ -1,10 +1,10 @@
 # セッション時間分析（session analytics）設計メモ
 
-最終更新: 2026-12-25
+最終更新: 2026-12-30
 
 ローカル優先でセッションのメタデータイベントを集め、elapsed（観測区間の UNION）・内訳・ボトルネック・推定原因・反実仮想を Markdown / JSON で出す仕組み。実装は `tools/session-analytics/`、薄いラッパーは `scripts/session_analytics.sh`。ネットワーク送信は一切しない。プロンプト本文・ツール入力引数・ファイル内容は保存しない。
 
-対象外: 個人の評価・責任追及、会話本文の保存、クラウド集計、実ホストでの自動テスト。Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。Codex / OpenCode は未検証（後述）。
+対象外: 個人の評価・責任追及、会話本文の保存、クラウド集計、実ホストでの自動テスト。Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。Codex / OpenCode は未検証（後述）。
 
 ## 1. 構成
 
@@ -129,7 +129,7 @@ JSONL の1行 = 1イベント。SQLite に保存するときも同じフィー�
 | `TaskCompleted` | `task.end` | `session_id`, `task_id`（`task_subject` 等は読まない） |
 
 - matcher: `PreToolUse` / `PostToolUse` / `PostToolUseFailure` は公式の全ツール一致 `"*"`。matcher 非対応のイベント（`UserPromptSubmit` / `Stop` / `TaskCompleted` 等）は matcher を付けない。`StopFailure` / `Interrupt` 等は matcher なし（全件）。
-- handler: `{ "type": "command", "command": "node '<repo>/tools/session-analytics/bin/hook-recorder.ts' --tag schnee-session-analytics", "timeout": 5, "async": true }`。`--tag` がこのツールの目印。
+- handler: `{ "type": "command", "command": "node '<repo>/tools/session-analytics/bin/hook-recorder.ts' --tag schnee-session-analytics", "timeout": 5, "async": <bool> }`。`Stop` / `StopFailure` / `Interrupt` は終了時の取りこぼしを防ぐため `async: false`（同期）、それ以外は `async: true`。`--tag` がこのツールの目印。
 - `duration_ms` が hook 入力にあるときだけ `durationMs` を入れる。無いときは `durationMs` を省略し（0 にしない）、解析側で `tool.start`→`tool.end` や `skill.invoke`→`skill.executed` の境界から区間を計算する。
 - `cliVersion` は hook 入力に無いため、環境変数 `SCHNEE_ANALYTICS_CLI_VERSION` があればそれ、無ければ `unknown`。
 - `ts` はレコーダー実行時刻（ISO 8601）。hook 入力に公式のタイムスタンプフィールドは無い。
@@ -143,7 +143,7 @@ JSONL の1行 = 1イベント。SQLite に保存するときも同じフィー�
 - **実スキル発動と実行**: `Skill` ツールの `PreToolUse` を `skill.invoke`、`PostToolUse` / `PostToolUseFailure` を `skill.executed` として記録する。Skill ツールは権限確認で承認待ちになることがあるが、`PreToolUse` 時点の発動要求を `skill.invoke` とし、結果は `skill.executed` を見る。
 - **tokens / costUsd**: 公式 hook 入力に無いためレコーダーは作らない。レポートでは「不明」。
 - **テスト成否**: `Bash` のコマンド文字列をメモリ上でテスト実行パターン（`npm test` / `node --test` / `pytest` / `go test` / `cargo test` / `vitest` / `jest` / `scripts/check_*.sh` 等）に照合し、`PostToolUse` / `PostToolUseFailure` と `tool_response` の失敗らしさから判定するヒューリスティック。`confidence: estimated` とし、コマンドや出力本文は保存しない。PostToolUseFailure は公式に「ツール失敗後」なので failed とする。
-- 実ホストでの発火・実セッション取り込み: Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。
+- 実ホストでの発火・実セッション取り込み: Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。
 
 ## 5. 他ホストのイベントアダプター（Codex / OpenCode）
 
@@ -202,11 +202,11 @@ bash scripts/session_analytics.sh uninstall-hooks --apply
 
 ## 9. 既知の制約・未検証
 
-- **実ホスト**: Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得）のスキーマに基づく単体テストと fictional payload の記録テスト、`install-hooks` の一時ディレクトリ settings テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。
+- **実ホスト**: Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。公式ドキュメント（2026-12-24 取得）のスキーマに基づく単体テストと fictional payload の記録テスト、`install-hooks` の一時ディレクトリ settings テストも実施。実際の `~/.claude/settings.json` は変更・テストしていない。
 - **提案・却下は hooks で観測不能**: 公式 hooks に該当イベントが無いため、`proposal.shown` はレコーダーから生成しない。契約・レポートは他ホストからの取り込みを想定して対応するが、実データでは未確認。
 - **hook.failure**: 同様に公式 hooks からは生成しない。レコーダー内部エラーはローカルの `errors.log` に残す。
 - **tokens / cost**: 公式 hook 入力に無いため、そのままでは常に「不明」。イベントに `tokens` / `costUsd` を追加して取り込んだ場合のみ集計する。
-- **claude のバージョン**: `async: true` など最新の hook 設定フィールドは公式ドキュメント（2026-12-24 時点）に基づく。古い Claude Code では設定が無視・拒否される可能性がある。`cliVersion` は hook から取れないため `unknown` になり得る。
+- **claude のバージョン**: `async` など最新の hook 設定フィールドは公式ドキュメント（2026-12-24 時点）に基づく。古い Claude Code では設定が無視・拒否される可能性がある。`cliVersion` は hook から取れないため `unknown` になり得る。実機では `Stop` 系を `async: true` にすると CLI 終了と競合して `turn.end` を取りこぼすことがあったため同期実行にしている（`docs/session-analytics-live-check.md`）。
 - **テスト成否は推定**: Bash コマンドの正規表現判定と `PostToolUse` / `PostToolUseFailure` の分岐に依存する。`confidence: estimated`。テストランナー以外の失敗や、ツールが失敗を返さず出力に失敗を含むケースは取りこぼす可能性がある。
 - **SQLite 失敗時**: レコーダーは JSONL spool に残して exit 0 で退避するが、自動での再取り込みはしない。必要なら `ingest <data-dir>/incoming.jsonl` を実行する（SQLite 復旧後）。spool は重複行を含み得るが、eventId で冪等に取り込まれる。
 - **カテゴリ分類は機械的**: ツール名・スキル名の対応表に基づく。`Bash` の通常実行はテスト判定に当たらなければ `other`。モデルの思考時間そのものは turn 区間の `other` に含まれる。
