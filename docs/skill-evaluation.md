@@ -1,6 +1,6 @@
 # スキル効果の分析と評価計画
 
-最終更新: 2026-12-28
+最終更新: 2026-12-30
 
 「スキルが動いた」と「スキルが効いた」は別。効果を3層に分け、層ごとに証拠を集める。
 
@@ -28,6 +28,7 @@
 - should_not_trigger のうち別スキルの正例にもなっている「難しい負例」は 6件（schnee-learn 3 / schnee-finish 1 / schnee-retrospective 1 / schnee-skill-eval 1）
 - near_miss の行き先（128件）の上位5: schnee-review 21 / schnee-finish 12 / schnee-learn 12 / schnee-consistency 9 / schnee-question 9
 - 結果ファイル `evals/<name>/result-*.md` は28件（コードマップ検証・発動実測 8件、模擬評価 20件）。2026-12-24 のスモークとコードマップ検証修正、2026-12-25〜26 の `--runs 3` 実測3件と模擬評価20件を含む
+- 発動実測の JSON 記録 `evals/<name>/results/*.json` は9件（schnee-docs 3 / schnee-finish 2 / schnee-learn 2 / schnee-task 2）
 
 ## 3. 分析
 

@@ -22,6 +22,8 @@ jobs:
         run: bash scripts/test_install.sh
       - name: Run docs stats check
         run: bash scripts/check_docs_stats.sh
+      - name: Run docs stats tests
+        run: python3 scripts/test_check_docs_stats.py
       - name: Check shell syntax and whitespace
         run: |
           bash -n scripts/*.sh
