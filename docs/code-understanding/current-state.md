@@ -1,6 +1,6 @@
 # 現状調査（2026-12-30 JST）
 
-対象: [固定 main コミット 21b3798](https://github.com/Lamy210/Schnee-dev/tree/21b37983915f37aacece48984510a2a6fc4952fc)。調査時の open PR 0、リモート main のみ（過去の確認も同一 SHA）。ローカル未プッシュは調査外。Git tree は truncated=false、312 blob。全21 SKILL.md、51 references、21 evals.json、9 scripts、common、README、skill-system/catalog/evaluation、CI、session analytics の README/package/主要 src/adapters を取得（122ファイル）。下表は内容・見出し・ケース数の棚卸しで、147 fixture ファイルすべての中身、全実行結果、全ツールのテスト本文を読了・実測したという意味ではない。
+対象: [固定 main コミット 21b3798](https://github.com/Lamy210/Schnee-dev/tree/21b37983915f37aacece48984510a2a6fc4952fc)。調査時の open PR 0、リモート main のみ（過去の確認も同一 SHA）。ローカル未プッシュは調査外。Git tree は truncated=false、312 blob。全21 SKILL.md、51 references、21 evals.json、9 scripts、common、README、skill-system/catalog/evaluation、CI、session analytics の README/package/主要 src/adapters を取得（122ファイル）。下表は内容・見出し・ケース数の棚卸しで、128 fixture ファイル（`evals/*/fixtures/**`、固定コミットで実測）すべての中身、全実行結果、全ツールのテスト本文を読了・実測したという意味ではない（初稿の147は誤記）。
 
 ## 既存21スキルの参照と評価の棚卸し
 
@@ -60,7 +60,7 @@
 
 | パス | 現状 / ギャップ |
 |---|---|
-| scripts/change_report.sh | HEAD既定、作業ツリー状態・numstat・untracked・直近commit。cleanなら早期終了するので別refとのコミット済み差分を出せない。改名/バイナリ/特殊ファイル名・集計の扱い要テスト。互換を壊さず独立した明示 branch mode を設計 |
+| scripts/change_report.sh | HEAD既定、作業ツリー状態・numstat・untracked・直近commit。cleanなら早期終了するので別refとのコミット済み差分を出せない。改名/バイナリ/特殊ファイル名・集計の扱い要テスト。互換を壊さず独立した明示 branch mode を設計（CLI契約は design.md に固定） |
 | scripts/inventory.sh | Claude CLIやインストール済みスキル・pluginの棚卸し。アプリコード構造とは別物、流用しない |
 | scripts/install.sh / test_install.sh | skills/* をコピー、既定dry-run、--target、同名更新。他のスキルを消さない。共通参照をrepo直下だけに置くと配布時に欠落するためスキル内正本＋生成/整合性検査を検討。外部ツール導入は別opt-in |
 | scripts/check_skills.sh | 本文・frontmatter・references等の静的チェック、行数上限 |
@@ -74,3 +74,19 @@
 ## 現行の制約と変更方針
 
 docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150行目安・500上限、references段階開示、既存eval契約。instructions/common.md: 証拠再利用・短文・実行と推定の区別・権限・hook候補と実読込の区別。現在 OpenSpec ディレクトリはツリーにないため、新しい change のみ提案し、全体系の初期化は別作業。main最終コミット #24 はクロスファイル矛盾解消のため、排他を無条件に解除せず「主担当 vs 補助」の明示的な境界を保つ。
+
+## fixture監査（2026-12-31追記）
+
+固定コミット21b3798の `evals/*/fixtures/**` は128ファイル。内訳は code-map 25、reply 14、review/consistency 各10、commit/debug 各7、task/skill-creator/handoff/docs/skill-eval 各6、test 4、finish/research/visual-spec 各3、decision/question/knowledge/scope/retrospective/learn 各2。主担当・補助スキル（code-map/learn/debug/research/review/test/finish）の入力fixtureと期待出力は本文まで確認した。残りはeval定義・一覧・criteriaを確認し、本文未読を明記する。
+
+| スキル | 確認したfixture | 再利用できる資産 | 今回の設計に対する不足 |
+|---|---|---|---|
+| code-map | search-sample + expected-path/output、branch-sample、change-sample、multi-change-sample + expected-* | 検索経路、`??`/`||`分岐、変更前後、複数変更一覧 | merge-base専用、shallow、rename/binary/mode-only/特殊文字path、全行coverage、巨大差分、深い未確認 |
+| learn | snippet.ts（reduce/`??`）、expected-points.md | 短文の式・境界・層の区別 | 全行モード、loop/closure/async/Promise.all、短絡右辺の副作用、mutable参照 |
+| debug | search-bug/（route/search/db/test）、expected-cause.md | ページ境界のoff-by-one、反証仮説、修正前後・回帰 | Step ID付き実行trace、深いnested/async原因、契約不一致の別fixture |
+| research | brief.md / sources.md / expected-points.md | 架空2候補、版付きURL・取得日、古い版の矛盾 | lockfile/runtimeの3版差、BCD flags/partial、branch間の版差、外部送信拒否 |
+| review | order-api/、expected-findings.md | MUST/SHOULD/TRAP、回帰・弱いテスト、複数欠陥 | 差分比較の前後trace、CI不明時の仮説分離 |
+| test | discount/（spec/code/test）、expected-tests.md | 境界・優先度・実行未実行の区別 | 全行traceや修正後回帰のtrace連携は別ケースで補う |
+| finish | export-empty-range/（request/status）、expected-verdict.md | PASS/FAIL/UNVERIFIED、証拠照合 | 仕様→実装→検証のtrace連携は追加評価が必要 |
+
+新規fixtureは既存の入力/期待出力分離（`check_evals.sh` が期待出力の混入を検査）を維持し、既存fixtureで評価できるケースはプロンプトや期待出力を拡張して重複を作らない。評価ケースとの対応は [eval-plan.md](eval-plan.md) の重複・fixture監査を参照。

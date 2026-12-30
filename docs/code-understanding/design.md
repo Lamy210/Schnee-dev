@@ -27,6 +27,23 @@ evals（独立評価） / knowledge（許可時のみ）
 ```
 データ取得と解釈を分離し、LLMを行・差分の数え上げの正本にしない。アダプタが無くても text/Git で縮退。プラグイン未導入は勝手にインストールしない。解析対象のファイル・設定を実行しない。
 
+## P0/P1の実装境界（IR-lite→完全IR）
+- **P0（プロンプト改善のみ）**: 既存スキルとreferencesで `IR-lite` を使う。必須は `Snapshot` / `Evidence` / `Claim` / `Coverage` / `Step-lite` / `Scenario-lite` / `DocEvidence-lite` の最小項目（詳細は [evidence-and-output.md](evidence-and-output.md) §2）。ID・根拠・未確認・カバレッジをMarkdown/ASCIIに明示し、JSON Schemaや機械validator、`schemaVersion=1` は要求しない。
+- **P1（決定論的補助）**: `tools/code-understanding` で `schemaVersion=1` の完全IRを定義・検証・描画する。P0の項目名を前方互換の部分集合として取り込み、P0出力にP1 validatorを適用する場合は未定義の拡張項目を欠落ではなく任意拡張として扱う。P1のvalidatorが入るまでは、P0の意味的正しさを独立評価者が根拠と照合する。
+- **段階移行**: P1が未導入でもP0は単独で動作する。P0の出力を完全IRの完成品と表示せず、P1導入時に同じID体系のままvalidatorとrenderを追加する。
+
+## SKILL.md行数とreferencesのトレードオフ
+- `scripts/check_skills.sh` は150行超をWARN、500行超をNGとする。P0では既存主担当のSKILL.mdを150行以内に保ち、モード・出力契約・例はreferencesへ置く。本文には各モードから参照への1行ポインタだけを置く。
+- referencesは段階開示で必要な分だけ読む。参照が増えるほど発見性と読込コストが下がるため、同一説明を本文とreferencesに重複させず、本文で「いつ読むか」を示す。新規reference追加時は `docs/skill-system.md` / `docs/skill-evaluation.md` の統計を同期し、`check_skills.sh` と `check_docs_stats.sh` で確認する。150行を超える場合は分割・参照化を先に検討し、WARNを残す場合はPRに理由を記録する。
+
+## 既存 change_report.sh の branch mode CLI契約（P1実装前の固定案）
+現行の `scripts/change_report.sh [基準ref]` は未コミット変更専用で、cleanな作業ツリーでは `(変更なし)` を返す。既定動作は変えず、明示フラグでコミット済みのbranch差分を追加する。
+- 契約コマンド: `bash scripts/change_report.sh --mode branch --base <base-ref> [--head <head-ref>]`（`--head`の既定は`HEAD`）。フラグなしの位置引数は現行互換のworktree mode。
+- 比較基準: `git merge-base --all <base> <head>` で一意に得たmerge-baseからheadまで（`base...head`）。base固有の変更を含めず、working tree/indexは含めない。
+- 出力: stdoutに `mode=branch`、`base=<ref>@<sha>`、`head=<ref>@<sha>`、`merge-base=<sha>`、変更ファイル全件（status、old/new path、add/del、binary/mode-only/renameの状態）、合計、次の確認コマンド。欠落や省略時は covered/total と残りを明記し、stderrにエラーを出す。
+- 終了コード: 0=成功（差分0件を含む）、2=引数・モード不正、3=リポジトリ/ref不正、4=merge-baseが一意に取れない（shallow・複数候補）。失敗時にfetch/checkout等の変更操作をしない。
+- 安全: revisionは引数配列で渡しシェル展開しない。パスはNUL区切りのGit出力を扱い、rename/特殊文字/バイナリで行数を捏造しない。既存worktree modeの出力・終了コードは回帰テストで固定する。
+
 ## スキルルーティング
 1主スキル＋必要条件付き補助。単純な質問で全スキルを読まない。初回は既存21を維持、schnee-code-explain/branch-map等は独立主スキルでなくモード名。統合依頼の主担当は目的で決め、並行する複数目的はセクション分離。
 | 自然言語 | 主担当 | 補助条件 |

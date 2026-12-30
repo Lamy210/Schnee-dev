@@ -1,36 +1,44 @@
 # 実装タスク（Draft、全て未着手）
 
-## 1. P0 基盤（他タスクの前提）
-- [ ] 1.1 CU-01..11 の要件・現状調査・設計のレビュー、対象版とread-only方針を確定。
-- [ ] 1.2 共通出力契約、Evidence/Step/Scenario/Coverage schemaの固定、既存common/skill-systemとの矛盾解消。1.1依存。
-- [ ] 1.3 既存主担当のdescription・非対象/補助条件・モード・クライアント別ロード方針を調整。1.2依存。
-- [ ] 1.4 referencesの配置・インストール後の解決確認、既存行数チェック、README/catalog/docs統計更新方針。1.2依存。
+## 実行方針（並列化）
+- G0 = 1.1の設計レビュー承認。G0前でも契約・調査の下書き（1.2、1.6、3.1の契約）は並行して進めてよい。
+- G0後は 1.2 / 1.3 / 1.4 / 1.5 を並行し、P0実装 2.1–2.6 は 1.2–1.4 完了後にスキル別で並行する。
+- P1は 1.2 完了後に 3.1–3.4 を並行し、3.5で統合する。P2は3.4と個別承認後。評価 5.x は各レーンと並行し、5.5を最終ゲートにする。
+- 前提が未完了でもinterfaceが固定済みなら下書きを進めてよい。各タスクの「前提」に明示する。
 
-## 2. P0 説明機能（1.2,1.3依存）
-- [ ] 2.1 CU-01/02 code-mapに現状・branch/PR比較・全変更一覧・変更前後図。
-- [ ] 2.2 CU-03/06 learnに全行・式評価・関数/アロー/型・scope/closure/短絡/原理解説。
-- [ ] 2.3 CU-04/05 code-mapにTB trace、周回/再帰/非同期、値/参照/型/状態、複数シナリオ、例とASCII/Mermaid fallback。
-- [ ] 2.4 CU-07 debug/review/testに原因連鎖、潜在問題、仮説の反証、修正前後、再発防止。
-- [ ] 2.5 CU-08 researchにversion resolver方針、公式根拠/互換判定、MDNと規格の使い分け。
-- [ ] 2.6 CU-09/10 共通権限・secret/redaction・外部照会許可・未知/部分出力、再開と証拠無効化。2.1–2.5依存。
+## 1. P0 基盤
+- [ ] 1.1 CU-01..11 の要件・現状調査・設計のレビュー、対象版とread-only方針を確定する（G0承認）。
+- [ ] 1.2 共通出力契約とP0 IR-lite項目（Snapshot/Evidence/Claim/Coverage/Step-lite/Scenario-lite/DocEvidence-lite）を確定する。P0ではJSON Schema・validator・`schemaVersion=1`を要求せず、P1完全IRはP1実装で固定する。common/skill-systemとの矛盾を解消する。前提: 1.1と並行下書き、G0で承認。
+- [ ] 1.3 既存主担当（code-map/learn/debug/research）のdescription・非対象/補助条件・モード・クライアント別ロード方針を調整する。SKILL.mdは150行以内（WARN回避）を維持し、詳細はreferencesへ置く。前提: 1.2の用語案。
+- [ ] 1.4 referencesの配置・インストール後の解決確認、150行/500行検査とdocs統計更新方針、共通出力参照の配布時コピー/ハッシュ方針を決める。前提: 1.2と並行可、確定後1.3へ反映。
+- [ ] 1.5 `scripts/check_evals.sh` に `should_trigger` / `near_miss` の正規化完全一致と文字3-gram高類似警告を追加し、既存ケースと候補の重複監査を自動化する。前提: 1.2の用語案と並行可。
+- [ ] 1.6 既存fixture（128ファイル）の再利用/不足マップとE01–E25のfixture割当を確定する。新規fixtureは入力と期待出力を分離する。前提: なし（1.1と並行）。
 
-## 3. P1 決定論的補助（2依存、PoC承認後）
-- [ ] 3.1 change_report.shの既定互換を保つbranch mode設計とfixture（clean/diverged/rename/binary/untracked/shallow/merge-base複数）。
-- [ ] 3.2 Gitのraw/diff行対応、snapshot整合、untrustedパス/外部diff対策、statusとscope。
-- [ ] 3.3 TS compiler checker任意アダプタ (版・依存許可/tsconfig、symbol/type、source range、未解決扱い)。
-- [ ] 3.4 IR validator/render (ASCII, Markdown, Mermaid検証)、上限・coverage・チャンク・manifest。
-- [ ] 3.5 セキュリティ・権限・性能fixture、タイムアウト・縮退・キャッシュ無効化。3.1–3.4依存。
+## 2. P0 説明機能（1.2・1.3・1.4完了後、2.1–2.6を並列）
+- [ ] 2.1 CU-01/02 code-mapに現状・branch/PR比較・全変更一覧・変更前後図を追加する。
+- [ ] 2.2 CU-03/06 learnに全行・式評価・関数/アロー/型・scope/closure/短絡/原理解説を追加する。
+- [ ] 2.3 CU-04/05 code-mapにTB trace、周回/再帰/非同期、値/参照/型/状態、複数シナリオ、例とASCII/Mermaid fallbackを追加する。
+- [ ] 2.4 CU-07 debug/review/testに原因連鎖、潜在問題、仮説の反証、修正前後、再発防止を追加する。
+- [ ] 2.5 CU-08 researchにversion resolver方針、公式根拠/互換判定、MDNと規格の使い分けを追加する。
+- [ ] 2.6 CU-09/10 共通権限・secret/redaction・外部照会許可・構造化クエリ・未知/部分出力、再開と証拠無効化を整備する。前提: 1.2完了。2.1–2.5と並行可。
 
-## 4. P2 任意拡張（3依存、別承認）
-- [ ] 4.1 Context7研修用公開queryで版指定/resolved版/公式原文/ログ・規約/料金に関するPoC。
+## 3. P1 決定論的補助（1.2完了とPoC承認後、3.1–3.4を並列）
+- [ ] 3.1 `change_report.sh`の既定互換を保つbranch modeをdesign.mdのCLI契約（`--mode branch --base <ref> [--head <ref>]`、終了コード0/2/3/4、NUL安全）通りに実装し、fixture（clean/diverged/rename/binary/untracked/shallow/merge-base複数）を追加する。前提: G0承認。
+- [ ] 3.2 Gitのraw/diff行対応、snapshot整合、untrustedパス/外部diff対策、statusとscopeを整備する。前提: 3.1のCLI契約（実装完了は待たない）。
+- [ ] 3.3 TS compiler checker任意アダプタ（版・依存許可/tsconfig、symbol/type、source range、未解決扱い）。前提: 1.2完了。
+- [ ] 3.4 IR validator/render（ASCII、Markdown、Mermaid検証）、上限・coverage・チャンク・manifest。P0 IR-liteをP1完全IRの部分集合として受入れ、`schemaVersion=1`はvalidator通過出力だけに付与する。前提: 1.2完了。
+- [ ] 3.5 セキュリティ・権限・性能fixture、タイムアウト・縮退・キャッシュ無効化。前提: 3.1–3.4完了。
+
+## 4. P2 任意拡張（3.4と個別承認後）
+- [ ] 4.1 Context7研修用公開queryで版指定/resolved版/公式原文/ログ・規約/料金に関するPoC。構造化`ExternalDocQuery` validator（公開allowlist、自由文・秘密・内部パス拒否、拒否時に送信0件をモックで確認）を必須とし、実送信は明示承認後だけ行う。
 - [ ] 4.2 BCDの固定データ版/flags/partial/range/removedのfixture、スキーマ移行。
 - [ ] 4.3 既設LSP capability/position encodingとTree-sitter grammar、併用による精度/負荷の比較。
 - [ ] 4.4 DifftasticやHTMLレンダラが理解時間を改善する場合のみ採用、CSP/escape/オフライン試験。
-- [ ] 4.5 承認済み実測の隔離trace。観測・静的・手計算の照合と最小権限。
+- [ ] 4.5 承認済み実測の隔離trace。観測・静的・手計算の照合と最小権限。前提: 3.5完了と明示承認。
 
 ## 5. CU-11 評価・リリース（各phaseごと）
-- [ ] 5.1 下記 eval計画から既存evals.json・架空fixtures・隔離採点データを追加、競合正負/near_miss見直し。
-- [ ] 5.2 bash scripts/check_skills.sh, check_evals.sh, check_docs_stats.sh, test_install.sh、shell/whitespace、session analytics既存テスト。
-- [ ] 5.3 OpenSpec CLI固定版で validate integrate-code-understanding --strict（未導入なら承認後実施）、変更の受入条件照合。
-- [ ] 5.4 Claude Code/OpenCode/Codex別に実ロード証拠付きのA/B評価（有料/外部環境は許可後）。
-- [ ] 5.5 結果に基づき採用/縮小/rollback、docs統計・changelog同期、独立レビュー、ユーザーの承認後のみ実装PRのマージ判断。
+- [ ] 5.1 下記eval計画から既存evals.json・架空fixtures・隔離採点データを追加、競合正負/near_miss見直し。1.6の割当に従い、既存fixtureは再利用する。前提: 1.5・1.6。
+- [ ] 5.2 各変更PRで `bash scripts/check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、shell/whitespace、session analytics既存テストを実行する。
+- [ ] 5.3 OpenSpec CLI固定版で `openspec validate integrate-code-understanding --strict` を実行し、変更の受入条件照合を行う。CLI未導入の間は `validate: not-run（CLI未導入）` と記録し、合格扱いしない。導入は承認後。前提: 5.1とCLI導入承認。
+- [ ] 5.4 Claude Code/OpenCode/Codex別に実ロード証拠付きのA/B評価（有料/外部環境は許可後）。サンプル数・主要指標・解析方法を事前登録し、理解時間は非劣化を必須、20%削減は探索的仮目標として少標本で採否を決めない。前提: P0実装、大規模評価はP1以降。
+- [ ] 5.5 結果に基づき採用/縮小/rollback、docs統計・changelog同期、独立レビュー、ユーザーの承認後のみ実装PRのマージ判断。前提: 5.1–5.4。

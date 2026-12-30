@@ -7,7 +7,7 @@ AIが作成したコードの全体像・ブランチ変更・個別行・内部
 - 既存code-map/learn/debug/researchを主担当とするモード、review/finish/test等の必要時補助。
 - snapshot付きコードベース状況、branch/commit/working tree差分、全行と式評価、上→下の反復/シナリオ/データtrace。
 - version-aware docs、根本原因仮説・潜在問題、修正前後・回帰検証。
-- 共通中間表現・出力・権限・評価契約、段階的導入。任意解析器/外部providerはPoCと承認後。
+- 共通中間表現・出力・権限・評価契約、段階的導入。P0はIR-liteのプロンプト運用、P1でschemaVersion=1の完全IRとvalidatorを追加する。任意解析器/外部providerはPoCと承認後、Context7は構造化allowlistクエリvalidator実装まで有効化しない。
 
 ## Capabilities
 ### New Capabilities

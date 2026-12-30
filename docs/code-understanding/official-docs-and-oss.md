@@ -6,7 +6,7 @@
 | 候補 | 公式資料（確認した範囲） | 強み・限界 | 判定 |
 |---|---|---|---|
 | Git | https://git-scm.com/docs/git-diff | commit/working tree/index比較、merge-base比較。意味差・動作は分からない | P0標準 |
-| Context7 | https://github.com/upstash/context7/blob/master/docs/api-guide.mdx 、https://github.com/upstash/context7/blob/master/docs/tips.mdx | version付きlibrary IDをAPIで指定可能。存在しない版/索引の欠損、MCPでの版指定や取得結果の一致は保証としない。外部サービス、公開queryのみ、公式原文を照合 | P2任意 |
+| Context7 | https://github.com/upstash/context7/blob/master/docs/api-guide.mdx 、https://github.com/upstash/context7/blob/master/docs/tips.mdx | version付きlibrary IDをAPIで指定可能。存在しない版/索引の欠損、MCPでの版指定や取得結果の一致は保証としない。外部サービス、公開queryのみ、公式原文を照合。送信は下記の構造化クエリvalidatorを通した場合だけ許可 | P2任意 |
 | MDN Browser Compat Data | https://github.com/mdn/browser-compat-data/blob/main/schemas/public.schema.md 、https://github.com/mdn/browser-compat-data/blob/main/release_notes/v6.md | version_added/removed/last、prefix等。v6でtrue/null廃止などスキーマ差あり。範囲表現・複数statement・flags/partial・mirrorを正規化。ブラウザー互換資料であり任意npm APIの版保証ではない | P1/P2ローカル固定データ |
 | LSP 3.17 | https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ | 仕様とLanguage Featuresを確認。参照/定義/call hierarchy等はサーバーcapabilitiesと実装に依存し、全動的呼出しを確定しない。採用時に対象サーバーを実機検証 | P2既設のみ |
 | Tree-sitter | https://tree-sitter.github.io/tree-sitter/ | 具体構文木と差分更新、構文エラー時にも解析を試みる。言語grammar版が必要。型・実行値・評価順は別解析 | P2多言語CST |
@@ -15,7 +15,7 @@
 | Difftastic | https://github.com/Wilfred/difftastic | 構文に基づく差分の表示。ソース行の正本や完全な意味差の代用にはしない | P2任意 |
 | MDN | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining | 実例と演算子の挙動、互換性情報への入口 | P0人向け |
 | ECMAScript | https://tc39.es/ecma262/ | 言語の正式仕様・評価順序。live draftと確定版/対象ランタイムの差を区別 | P0必要時 |
-| OpenSpec | https://github.com/fission-ai/openspec/blob/main/docs/cli.md 、https://github.com/Fission-AI/OpenSpec/blob/main/openspec/specs/cli-validate/spec.md | change delta/validate。CLI版の実環境適合は未実測 | 設計用 |
+| OpenSpec | https://github.com/fission-ai/openspec/blob/main/docs/cli.md 、https://github.com/Fission-AI/OpenSpec/blob/main/openspec/specs/cli-validate/spec.md | change delta/validate。CLI未導入のため正式validateは未実行（tasks 5.3で承認・導入後のゲート） | 設計用 |
 
 未確認の探索候補: ts-morph (TS checkerラッパー), delta (terminal diff), Shiki (highlight), Nodeの版付きAPIページ（直開き失敗）, RFC Editor, Releases API, OSV, OpenTelemetry, CDP。後続PoCの候補で、現在版・ライセンス・機能・導入可否はunknown。利用目的や依存増加が正当化された場合だけ再調査。P0はGitと既存参照・ASCIIで完結。P1でTS checkerが不要なら導入しない。Context7等の外部API料金/データ保持・利用規約はunknown、許可前に審査。全候補のバージョン・ライセンス（Difftasticのリポジトリ表示はMIT）・脆弱性・配布方式は採用前に固定commitで照合。
 
@@ -43,3 +43,15 @@
 | unavailable | 取得不可/未導入/権限不可 |
 
 BCDデータは datasetの固定versionを記録し、範囲/numeric比較は正規のbrowser version順を使う。文字列辞書順や removed-1 推論は禁止、flags/partial/複数support statement、ブラウザー派生、対象版なしは未知。利用可能性と動作の正しさは別。
+
+## 外部docsクエリの機械的制約（P2・Context7等）
+
+「公開ライブラリ名だけを送る」を運用上の注意にせず、送信前のvalidatorで強制する。実装され承認されるまでContext7等の外部docs providerを有効にしない。
+- **許可フィールドだけの構造化クエリ**: `ExternalDocQuery` は `{provider:"context7", libraryId, version, apiName}` のみ。`libraryId` はローカルに固定した公開library allowlistのID、`version` は公開済みの版、`apiName` は公開API識別子に限定する。自由文の `query`/`prompt`、コード、ログ、URLのクエリ・トークン、内部パス、社内パッケージ名、環境変数はフィールド自体を設けない。
+- **送信前ゲート**: JSON Schemaの `additionalProperties:false` と長さ・文字種検査に加え、`libraryId` が公開allowlistに完全一致しなければ失敗させる。allowlist外・検証不能は `unavailable` として送信しない。ソースやログから抽出した文字列をそのまま `libraryId`/`apiName` に自動転記しない。
+- **最小化と検証**: リクエストは許可フィールドから `buildExternalDocRequest()` が構築し、テンプレート外の値を混ぜない。送信ログは日時・hash・allowlist ID・版だけを残し、応答snippetは公式原文と照合する。実装テストでは「自由文フィールド」「秘密を含む文字列」「内部パス」「allowlist外ID」を入力し、モックHTTPサーバーへのリクエストが0件であることを確認する。実送信のE2Eは明示承認後だけ行う。
+- **失敗時**: validator失敗・allowlist外・権限なし・ネットワーク失敗はいずれも送信せずローカル分析へ戻し、ユーザーへ理由と代替確認方法を表示する。
+
+## OpenSpec validateの前提
+
+OpenSpec CLIは現在未導入であり、本Draftでは正式validateを実行していない。構造検査・JSON解析・要件対応の簡易確認は行えるが、`openspec validate integrate-code-understanding --strict` の合格として扱わない。CLIの導入・固定版の選定・実行は承認後に行い、未実施の間は検証記録に `validate: not-run（CLI未導入）` と明記する。導入後も同じ作業環境で再実行できない場合は未確認のまま残す。
