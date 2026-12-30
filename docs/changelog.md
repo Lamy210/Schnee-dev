@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — 実機イベント検証の完了と OpenCode の推定 session.start
+
+- **Claude Code 実機検証の拡張**: 一時 settings/DB・一時 HOME の隔離環境で 12 hook イベントすべてを発火確認し、契約 14 種別（test.result 成功/失敗、task.end、agent.start/end、turn.end の error / interrupted を含む）を確認した。StopFailure / Interrupt は対話 TUI では発火したが、`-p` 実行の API エラー／control_request interrupt では未発火で `turn.end` が無かった。予算超過時も `turn.end` 欠落を観測。詳細は `docs/session-analytics-live-check.md`。
+- **OpenCode 実機検証と修正**: v2.3.2 の一時 HOME・一時プロジェクトで `opencode serve` / `opencode run` / `--standalone run` を実行し、プラグインロードと 8 イベント種別を確認した。`session.created` がプラグインに届かず `session.start` が欠落していたため、`tools/session-analytics/adapters/opencode.ts` に `mapOpenCodeInferredSessionStart` を追加し、最初に観測したセッションイベントから `session.start`（`confidence: estimated`, `result: inferred`, `evidenceRef` は最初のイベント ID）を1セッション1回だけ推定補完するよう修正した。`session.created` が来る場合は measured を優先し、重複 start は記録しない。
+- **テスト**: `tools/session-analytics/test/adapters.test.ts` に推定 `session.start` の単体・プラグイン結合テストを追加し、`node --test tools/session-analytics/test/*.test.ts` は 63 件 pass。修正後の OpenCode 実行で `session.start` → `user.prompt` → `turn.start` → `turn.end` の 4 イベントを確認した。
+- **ドキュメント**: `docs/session-analytics-live-check.md` を Claude Code / OpenCode の両方の実測に合わせて更新し、`docs/session-analytics.md` / `docs/session-analytics-adapters.md` / `tools/session-analytics/README.md` / `README.md` の実機検証状態と未確認事項を同期した。
+- **検証（実測）**: `check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / `test_trigger_eval.py` / `test_check_docs_stats.py` / `bash -n scripts/*.sh` / `node --test tools/session-analytics/test/*.test.ts`（63件）/ `git diff --check HEAD` が合格。実設定・実 OpenCode 設定・実 VSCode 設定の不変を確認し、一時ディレクトリを削除した。
+
 ## 2026-12-30 — session-analytics 実機検証の再開と Stop 系フックの同期化
 
 - **実機検証**: API 復旧後に一時 settings/DB で Claude Code 2.1.357 のライブ確認を再実行し、10 イベント種別（session / turn、tool.start / tool.end / tool.failure、skill.invoke / skill.executed）を確認した。詳細は `docs/session-analytics-live-check.md`。

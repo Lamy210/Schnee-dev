@@ -1,113 +1,105 @@
-# session-analytics 実機ライブ確認（Claude Code 2.1.357）
+# session-analytics 実機ライブ確認（Claude Code 2.1.357 / OpenCode 2.3.2）
 
-実施日: 2026-12-31（ローカル日付。以下の ISO タイムスタンプは UTC 表記のため 2026-12-30T19:xxZ 台）
-検証時の作業ツリー: `main` + 本変更（`tools/session-analytics/src/hooks.ts` の Stop 系同期化、未コミット）
-結果: **一部実機確認（10 event types in temp DB）**。Stop / tool / skill / tool 失敗イベントを確認した。StopFailure / Interrupt / SubagentStart / SubagentStop / TaskCompleted / test.result は未確認。
+実施日: 2026-12-31（ローカル日付。Claude Code の一部タイムスタンプは UTC で 2026-12-30T19:xxZ 台）
+検証時の作業ツリー: `main` `b8c2272` + OpenCode 推定 `session.start` の変更（未コミット）
+結果: **Claude Code は 12 hook イベント・契約 14 種別を確認、OpenCode はプラグインロードと 8 種別を確認（一部実機確認）**。
 
-- 2026-12-25 の初回実機確認では API 残高エラーで `Stop` / tool / skill イベントが BLOCKED だった。今回は一時設定へプロバイダ設定をコピーして API を利用可能にし、同じ隔離方針で再実行した。
-- 再実行で `Stop`（`turn.end`）が一部セッションで欠落することを確認した。`async: true` の Stop 系フックが CLI 終了と競合するためで、Stop / StopFailure / Interrupt を同期実行（`async: false`）に変更すると 3/3 セッションで記録された。インストーラ修正後の最終確認でも skill 呼び出しと `turn.end` が同時に記録された。
+- Claude Code は全 12 hook（SessionStart / SessionEnd / UserPromptSubmit / Stop / StopFailure / Interrupt / PreToolUse / PostToolUse / PostToolUseFailure / SubagentStart / SubagentStop / TaskCompleted）の発火を一時環境で確認した。
+- OpenCode は実サーバーで v2.3.2 のプラグインとしてロードし、イベントとツール／プロンプトフックを確認した。`session.created` が購読中に発火しなかったため、最初に観測したセッションイベントから `session.start` を推定補完する修正を加えた。
 
 ## 1. 環境・バージョン
 
 | 項目 | 値 |
 |---|---|
 | `claude --version` | `2.1.357 (Claude Code)` |
-| モデル | `deepseek-v4.1-flash`（stderr に `unrecognized_model` 警告が出るが実行は成功） |
+| `opencode --version` | `v2.3.2` |
+| モデル | `deepseek-v4.1-flash`（Claude Code は stderr に `unrecognized_model` 警告が出るが実行は成功） |
 | Node.js（doctor 表示） | `v24.18.0` |
 | OS | macOS（darwin） |
 | リポジトリ | `/Users/lamy210/dev/github/Schnee-dev` |
-| 一時作業ディレクトリ | `/private/var/folders/db/9m5g2l6172gg7sxx12wdbfn80000gn/T/opencode/sa-live-v716cQ`（認証切り分け）、`sa-live-moyDc2`（修正前後の検証）、`sa-final-1hsTrW`（修正後インストーラの最終確認）。確認後に削除済み |
+| 一時作業ディレクトリ | `/private/var/folders/db/9m5g2l6172gg7sxx12wdbfn80000gn/T/opencode/sa-live-cB9YBv`（Claude Code 追加検証・OpenCode 検証。終了後に削除） |
 
 ## 2. 安全・隔離（実ユーザー領域を変更していないこと）
 
-- 実 DB は一切使っていない。全コマンドで `--db <tmp>/events.sqlite` または環境変数 `SCHNEE_ANALYTICS_DB=<tmp>/events.sqlite` を指定し、レコーダーもこの環境変数を継承した。
+- 実 DB は一切使っていない。全コマンドで `--db <tmp>/events.sqlite` または環境変数 `SCHNEE_ANALYTICS_DB=<tmp>/events.sqlite` を指定した。既定 DB ディレクトリ `~/.local/share/schnee-dev/session-analytics` は作業後も存在しない。
 - 実設定 `~/.claude/settings.json` は変更していない。作業前後で一致:
   - SHA-256: `128b2f7efdc8ea4de916519853d6309c2d57bf1d47d5be29e65d2075adbc1d61`
   - サイズ・mtime: 4420 bytes、`Dec 28 07:44:10 2026`
   - 実設定に `schnee-session-analytics` タグは 0 件、トップレベルに `hooks` キーは無い
-- 既定 DB ディレクトリ `~/.local/share/schnee-dev/session-analytics` は作業前から存在せず、作業後も存在しないことを確認した。
-- 一時設定は実設定をコピーして権限 `600` にし、`install-hooks --apply` で 12 イベントの hooks を追加した。設定内容・秘密値（トークン等）は表示・記録していない。
-- `--restricted` は実設定のプロバイダ設定（`env` / `model`）も無視するため、空の `{}` 一時設定では API が HTTP 400 `Credit balance is too low` で失敗した（その実行でも `session.start` / `user.prompt` / `turn.start` / `session.end` の 4 イベントは記録）。プロバイダ設定をコピーした一時設定 + `--restricted` では API が成功した。
-- `--restricted` はユーザーの `~/.claude/skills` も見えないため、skill 呼び出しの検証だけは空の一時作業ディレクトリ（`<tmp>/work`）から `--settings <tmp>/settings.json` を渡して `--restricted` なしで実行した。実設定には hooks が無いことを確認済みで、発火したのは一時設定の hooks だけ。プロジェクト設定を避けるため作業ディレクトリは空の一時ディレクトリにした。
+- Claude Code の一時設定は実設定をコピーして権限 `600` にし、`install-hooks --apply` で 12 イベントの hooks を追加した。設定内容・秘密値は表示・記録していない。
+- 対話 TUI 検証は一時 HOME `$TMP/home` と一時コピーの `~/.claude.json` で隔離し、実行前後で実 `~/.claude.json` のハッシュ不変を確認した。初回の TUI 起動で表示されたターミナル設定案内により VSCode の `settings.json` / `keybindings.json` が変更されたが、Claude Code が残したバックアップと birth time から変更を特定して復元・削除した。変更前後コピーは `~/.local/share/opencode/backup-claude-terminal-setup/` に保存している。以降の TUI は一時 HOME で隔離した。
+- OpenCode の一時 HOME は `$TMP/oc/home` を使い、`~/.config/opencode/opencode.json` から `plugins` / `plugin` / `mcp` / `agents` を除いてプロバイダ設定だけをコピーした（`chmod 600`）。`~/.local/share/opencode/auth.json` も一時コピーした。実 `~/.config/opencode`・実 opencode DB は未変更。
+- OpenCode プラグインは一時プロジェクト `$TMP/oc/work/.opencode/opencode.jsonc` の `plugins` からリポジトリの `adapters/opencode-plugin` を指定した。実ユーザー設定は変更していない。
 
-## 3. 実行コマンドと結果
+## 3. Claude Code の結果
 
-### 3.1 修正前（全フック `async: true`）の実測
+### 3.1 Stop 系の取りこぼしと同期化（2026-12-30 実施分）
 
-一時 DB `sa-live-moyDc2/events.sqlite`。`--allowedTools` は指定したツールだけ許可（未指定は制限なし）。すべて `--max-budget-usd 0.10〜0.30`。
+- 修正前（全フック `async: true`）は 7 セッション中 4 セッションで `turn.end` が欠落した（skill 成功・ツール失敗・予算超過・拒否応答）。`session.end` と非同期の tool/skill イベントは記録されていた。
+- Stop / StopFailure / Interrupt だけ `async: false` にすると 3/3 セッションで `turn.end` が記録された。`tools/session-analytics/src/hooks.ts` の `SYNC_HOOK_EVENTS` で同期化し、旧 `async: true` 設定も `install-hooks` が更新する。
+- 修正後の最終確認（一時 DB `sa-final-1hsTrW`）: 7 イベント（session.start → user.prompt → turn.start → skill.invoke → skill.executed 20.0ms → turn.end completed → session.end）を記録。doctor / report / export も正常、`errors.log` なし。
 
-| セッション | 実行内容 | 結果 | 記録された主なイベント | `turn.end` |
-|---|---|---|---|---|
-| `f4f7c9f0` | `Reply with exactly: OK`（`--restricted`、cwd=リポジトリ） | OK、1 turn、成功 | session.start → user.prompt → turn.start → turn.end → session.end | あり |
-| `993534ef` | Read で `README.md` を読む（`--restricted`、`--allowedTools Read`） | `# Schnee-dev`、2 turns、成功 | 上記 + tool.start(Read) → tool.end(Read, 6.0ms) | あり |
-| `7bcdbf1e` | `--restricted` で schnee-review を Skill 起動（cwd=リポジトリ、`--allowedTools Skill`） | `budget_exhausted`（exit 1） | tool.start/tool.end(Glob×2, 39.0/35.0ms)、tool.start(Read)、session.end（skill イベントなし） | なし |
-| `43fe716d` | schnee-review を Skill 起動（`--restricted` なし、cwd=`work`、`--allowedTools Skill`） | DONE、3 turns、成功 | session.start → user.prompt → turn.start → skill.invoke(schnee-review) → skill.executed(completed, 13.0ms) → session.end | **なし** |
-| `61810b02` | 存在しないファイルを Read（`--restricted` なし、cwd=`work`、`--allowedTools Read`） | DONE、2 turns、成功 | session.start → user.prompt → turn.start → tool.start(Read) → tool.failure(Read, 8.0ms, `tool_failure`) → session.end | **なし** |
-| `368af893` | `Reply with exactly: OK`（`--restricted`、cwd=`work`） | OK、1 turn、成功 | session.start → user.prompt → turn.start → turn.end → session.end | あり |
-| `779f9d4c` | `--restricted` で schnee-review を Skill 起動（cwd=`work`、`--allowedTools Skill`） | スキルが見えず拒否応答、1 turn、成功 | session.start → user.prompt → turn.start → session.end（skill イベントなし） | **なし** |
+### 3.2 追加で確認したイベント（一時 DB `$TMP/events.sqlite`）
 
-- 7 セッション中 `turn.end` は 3 セッションだけで、4 セッションで欠落した。
-- ターン正常完了の成功セッションでも欠落した（`43fe716d` / `61810b02` / `779f9d4c`）。`session.end` は全 7 セッションで記録された。
-- 一方、`PreToolUse` / `PostToolUse` / `PostToolUseFailure`（`async: true`）は `tool.start` / `tool.end` / `tool.failure`、および `PreToolUse(Skill)` / `PostToolUse(Skill)` は `skill.invoke` / `skill.executed` として記録された。
+| セッション | 操作 | 記録された主なイベント |
+|---|---|---|
+| `fb173322` | 一時 `sample.test.mjs` を `node --test` で Bash 実行 | tool.start(Bash) → test.result(passed, 1543ms, estimated) → tool.end → turn.end(completed) → session.end |
+| `61535c73` | 失敗する `failing.test.mjs` を `node --test` で Bash 実行 | tool.start(Bash) → tool.failure(Bash, failed, 1220ms) → test.result(failed, test_failure, 1220ms, estimated) → turn.end(completed) → session.end |
+| `1918ab95` | `--allowedTools "TaskCreate,TaskUpdate"` でタスク作成→完了 | tool.start/end(ToolSearch, TaskCreate 等) → task.end(taskId=1, completed, measured) → tool.end(TaskUpdate) → session.end |
+| `cb03a862` | `--allowedTools Agent` で general-purpose サブエージェント実行 | tool.start(Agent) → agent.start(general-purpose, started) → agent.end(completed) → tool.end(Agent, 2622ms) → turn.end(completed) → session.end |
+| `93d06f0f` | 対話 TUI、30 秒 sleep するローカル fake server へ送信後 Ctrl+C | session.start → user.prompt/turn.start → turn.end(interrupted, interrupt:user, measured) → session.end |
+| `bd808951` | 対話 TUI、ローカル fake server が HTTP 400 invalid_request_error を返す | session.start → user.prompt/turn.start → turn.end(error, errorClass=unknown, measured) → session.end(prompt_input_exit) |
 
-### 3.2 切り分け（一時設定の Stop / StopFailure / Interrupt だけ同期化）
+- タスク完了のセッション `1918ab95` は `--max-budget-usd 0.30` で予算超過し RC=1 になった。`task.end` は記録されたが、この実行では `turn.end` は記録されなかった（`session.end` のみ）。予算超過時は Stop / StopFailure のどちらでも拾えない取りこぼし候補。
+- Interrupt 後の `/exit` 送信は TUI 上で新規 user.prompt/turn.start として記録されたが、目的の Interrupt 分岐は確認済み。
 
-`sa-live-moyDc2/settings.json` の Stop / StopFailure / Interrupt の自前 handler だけ `async: false` に書き換え（リポジトリ・実設定は未変更）、同じ一時 DB へ 3 セッション追加:
+### 3.3 CLI 実行形式の違い（`-p` では StopFailure / Interrupt が発火しない）
 
-| セッション | 実行内容 | 記録されたイベント | `turn.end` |
-|---|---|---|---|
-| `d9e66534` | schnee-review を Skill 起動（`--restricted` なし、cwd=`work`、`--allowedTools Skill`） | session.start → user.prompt → turn.start → skill.invoke → skill.executed(completed, 14.0ms) → turn.end(completed) → session.end | あり |
-| `bcaeff63` | 存在しないファイルを Read（`--restricted` なし、cwd=`work`、`--allowedTools Read`） | session.start → user.prompt → turn.start → tool.start(Read) → tool.failure(Read, 13.0ms) → turn.end(completed) → session.end | あり |
-| `7becc95b` | `Reply with exactly: OK`（`--restricted`、cwd=`work`） | session.start → user.prompt → turn.start → turn.end(completed) → session.end | あり |
+- `-p`（非対話）で合成 API エラー（HTTP 400 invalid_request_error、401 authentication_error、500 api_error、SSE error）を返した場合、`session.start` / `user.prompt` / `turn.start` / `session.end` は記録されたが **StopFailure は発火せず `turn.end` が無かった**。`CLAUDE_CODE_MAX_RETRIES=0` を使用。HTTP 400 は素早く終了し、接続拒否 `127.0.0.1:9` は 131 秒かかったが StopFailure は無かった。
+- `-p --input-format stream-json` で control_request の interrupt を送ると result は `error_during_execution` になったが、**Interrupt フックは発火しなかった**（セッション `72d6642f`、user.prompt/turn.start のみで turn.end なし）。
+- 対話 TUI の Ctrl+C（Interrupt）と HTTP 400（StopFailure）では両方フックが発火した。したがって StopFailure / Interrupt は「対話 TUI では実測確認、`-p` 実行では未発火を観測」と記録する。
 
-3/3 セッションで `turn.end` が記録された。
+### 3.4 確認済みイベント種別
 
-### 3.3 インストーラ修正後の最終確認（一時 DB `sa-final-1hsTrW`）
+実機で記録を確認した契約 v1 のイベント種別（14）:
 
-`tools/session-analytics/src/hooks.ts` で `Stop` / `StopFailure` / `Interrupt` を同期（`async: false`）、それ以外を `async: true` とする修正後、新しい一時設定へ `install-hooks --settings <tmp>/settings.json --apply` を実行:
+- セッション: `session.start`, `session.end`
+- 入力・ターン: `user.prompt`, `turn.start`, `turn.end`（completed / error / interrupted）
+- サブエージェント: `agent.start`, `agent.end`
+- ツール: `tool.start`, `tool.end`, `tool.failure`
+- スキル: `skill.invoke`, `skill.executed`
+- テスト・タスク: `test.result`（passed / failed）, `task.end`
 
-- `install-hooks: 追加=12 更新=0`（12 イベント）
-- 生成された handler: `Stop` / `StopFailure` / `Interrupt` は `async: false`、`PreToolUse` / `SessionEnd` などは `async: true`、すべて `timeout: 5`
-- 一時作業ディレクトリ `<tmp>/work` から schnee-review を Skill 起動（`--allowedTools Skill`、`--max-budget-usd 0.30`、`--max-turns 5`）→ 結果 `DONE`、3 turns、成功、セッション `11a47d42-7698-4f0a-b70a-5daed5296b49`
-- 記録イベント（7 件、すべて `cli: "claude-code"` / `cliVersion: "2.1.357"` / `confidence: "measured"`）:
-  1. `session.start`（`result: startup`）
-  2. `user.prompt`（`result: submitted`）
-  3. `turn.start`（`result: started`）
-  4. `skill.invoke`（`tool: Skill`, `skill: schnee-review`, `result: started`）
-  5. `skill.executed`（`tool: Skill`, `skill: schnee-review`, `result: completed`, `duration_ms: 20.0`）
-  6. `turn.end`（`result: completed`）
-  7. `session.end`
-- 実設定の SHA-256 は作業前後で一致し、既定 DB ディレクトリは存在しないまま。
+未確認・未生成: `proposal.shown`, `hook.failure`, `estimate.set` はフックから生成しない種別。長時間セッション・複数フック並列時の非同期イベント取りこぼしは未測定。予算超過時の `turn.end` 欠落は上記のとおり再現した。
 
-## 4. 観測されたイベント・未確認
+## 4. OpenCode の結果（一部実機確認）
 
-実機で記録を確認したイベント種別（計 10）:
+### 4.1 プラグインロードとイベント観測
 
-- セッション: `session.start`, `session.end`, `user.prompt`, `turn.start`, `turn.end`（completed）
-- ツール: `tool.start`, `tool.end`（Read）, `tool.failure`（存在しないファイルの Read、`error_class: tool_failure`）
-- スキル: `skill.invoke`, `skill.executed`（schnee-review）
+- 一時プロジェクトの `.opencode/opencode.jsonc` で `plugins: ["/Users/lamy210/dev/github/Schnee-dev/tools/session-analytics/adapters/opencode-plugin"]` を指定した。`opencode serve --print-logs` のログで `loading plugin .../opencode-plugin/index.ts` を確認した。
+- `opencode --standalone run --format json --auto`（一時 HOME 隔離、RC=0）では、修正前に `user.prompt` → `turn.start` → `turn.end(completed)` だけが記録され、**`session.start` が無かった**。ツール実行（`shell` ツールで `node --test sample.test.mjs`）でも `tool.start(shell)` → `tool.end(shell, 427ms)` → `test.result(passed, estimated)` → `turn.end(completed)` が記録され、`session.start` は無かった。
+- `opencode serve` + `opencode run --server` + `opencode session delete` では、`session.end(result=deleted, measured)` を確認した。`session.created` は確認できなかった。
+- 全イベントを記録する一時プローブプラグインで観測した種別: `session.inbox.enqueued`, `session.execution.started`, `session.inbox.delivered`, `session.step.*`, `session.text.*`, `session.usage.updated`, `session.execution.succeeded`, `session.deleted`, `location.shutdown` と更新系イベント各種。**`session.created` は観測されなかった**。イベント封筒は `{ id, created, type, location?, durable?, metadata?, data }` で、実測ではセッションイベントに `location` が付かず、`ctx.location.directory` へのフォールバックで `repo=work` が記録された。直接 API 作成（`opencode api ... POST /session`）は HTTP 405 で確認できなかった。
 
-未確認（実機で発火を確認できていない）:
+### 4.2 修正と再実行
 
-- `StopFailure` → `turn.end`（error）、`Interrupt` → `turn.end`（interrupted）
-- `SubagentStart` / `SubagentStop` → `agent.start` / `agent.end`
-- `TaskCompleted` → `task.end`
-- `test.result`（Bash のテストコマンド実行を伴うセッション）
-- `SessionEnd` は全実行で記録されたが、`async: true` のまま長時間セッションで遅延・取りこぼしが無いかは未確認。
-- `Stop` 系の `StopFailure` / `Interrupt` は同期化したが、実機でその分岐自体は未発火。
+- 修正: `session.created` が来ない場合に備え、最初に観測したセッションイベントから `session.start` を1セッション1回だけ推定補完する（`mapOpenCodeInferredSessionStart` と `createOpenCodePlugin` の `seenSessions`）。`confidence: estimated`, `result: inferred`, `evidenceRef` に最初のイベント ID を入れる。`session.created` が実際に来た場合は measured の start を優先し、重複 start は記録しない。
+- 修正後の再実行（新規 DB `$TMP/oc-inferred.sqlite`、RC=0）で、`session.start(result=inferred, confidence=estimated)` → `user.prompt` → `turn.start` → `turn.end(completed)` の 4 イベントを確認した（sessionId `ses_d378a7d42ffenHblheZvZ4GF6U`）。
+- 回帰テスト: `tools/session-analytics/test/adapters.test.ts` に推定 `session.start` の単体・プラグイン結合テストを追加。`node --test tools/session-analytics/test/*.test.ts` は 63 件 pass。
+- OpenCode で確認した契約イベント種別（8）: `session.start`（推定）, `session.end`（deleted）, `user.prompt`, `turn.start`, `turn.end`（completed）, `tool.start`, `tool.end`, `test.result`（passed, estimated）。
+- 未確認: `session.created` の実発火、`session.skill.activated` → `skill.invoke`、`session.execution.failed` / `interrupted`、イベントごとの `location`、グローバル設定の自動検出。
 
-## 5. doctor / report / export の結果（最終確認 `sa-final-1hsTrW`）
+## 5. doctor / report / export の結果
 
-- doctor（終了コード 0）: `db exists: yes`、`disabled: no`、`recorder script あり`、`errors.log: 0 行`、`spool (incoming.jsonl): 2440 bytes`、`settings valid JSON: yes`、`hooks 導入済みイベント（12）`、`hooks 未導入イベント: なし`、`hooks 状態: 導入済み（コマンド一致）`、`events: 7（sessions=1, first=2026-12-30T19:10:51.135Z, last=2026-12-30T19:10:58.888Z）`、`quarantine: 0`、`sync_state: 0`、`hook tag: schnee-session-analytics`
-- report（`report --format json`、終了コード 0）: `counts.events: 7`、`byType` は 7 種別が各 1、`turns: 1`、`tools: 0`、`skillsInvoked: 1`、`skillsExecuted: 1`、`proposals: 0`、`testResults: 0`、`elapsed.unionMs: 7381`、`elapsed.wallSpanMs: 7753`、`elapsed.gapMs: 372`、`skills` に schnee-review（invoked 1 / executed 1 / completed 1 / failed 0）、`hookFailures.count: 0`
-- export（終了コード 0）: 契約 v1 JSONL を 7 行出力
-- `errors.log` は生成されず、隔離（quarantine）0 件、spool は 2440 bytes。
+- Claude Code 最終確認（`sa-final-1hsTrW`）: doctor は hooks 12 導入済み・errors.log 0 行・quarantine 0、report JSON は events 7 / turns 1 / skillsInvoked 1 / skillsExecuted 1 / elapsed.unionMs 7381 / hookFailures 0、export は契約 v1 JSONL 7 行。
+- OpenCode 修正後: `export` で上記 4 イベントを出力。`errors.log` は生成されていない。
 
 ## 6. 原因と修正・次の一手
 
-- **原因**: `install-hooks` が全 12 イベントの handler に `async: true` を付けていた。`Stop` は CLI の終了直前に発火するため、非同期の子プロセスが記録を終える前に終了して `turn.end` を取りこぼすことがある（修正前は 7 セッション中 4 セッションで欠落）。`PreToolUse` 等の実行中イベントは非同期でも記録できていた。
-- **修正**: `Stop` / `StopFailure` / `Interrupt` は `async: false` で同期実行にし、インストーラは旧 `async: true` 設定を更新する（`SYNC_HOOK_EVENTS`、`tools/session-analytics/src/hooks.ts`）。回帰テストは `tools/session-analytics/test/hooks.test.ts`（同期設定と旧設定からの更新）。
+- **Claude Code**: `install-hooks` が全 12 イベントの handler に `async: true` を付けていたため、終了直前に発火する `Stop` の記録が CLI 終了と競合して `turn.end` を取りこぼしていた。Stop / StopFailure / Interrupt を同期（`async: false`）にした。回帰テストは `tools/session-analytics/test/hooks.test.ts`。
+- **OpenCode**: 実測では `session.created` がプラグインに届かず `session.start` が欠落した。最初に観測したセッションイベントから `session.start` を推定補完するよう `tools/session-analytics/adapters/opencode.ts` を修正し、テストを追加した。
 - **次の一手（未着手）**:
-  1. SubagentStart/Stop・TaskCompleted・test.result・StopFailure・Interrupt を実機で発火させる。
-  2. 長時間セッション・複数フック並列時の `async: true` イベント（tool/skill 等）の取りこぼし有無を測る。
-  3. Codex / OpenCode は実機未検証のまま（`docs/session-analytics-adapters.md`）。
+  1. 長時間セッション・複数フック並列時の `async: true` イベント（tool/skill 等）の取りこぼし有無を測る。
+  2. 予算超過など `turn.end` が欠けるケースの取りこぼしを減らせないか検討する。
+  3. OpenCode の `session.skill.activated`、`session.execution.failed` / `interrupted`、`session.created` の実発火を追加確認する。
+  4. Codex は CLI 未導入のため公式記載のみ・実機未検証のまま（`docs/session-analytics-adapters.md`）。

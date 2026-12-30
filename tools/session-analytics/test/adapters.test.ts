@@ -17,6 +17,7 @@ import {
   OPENCODE_PLUGIN_ID,
   createOpenCodePlugin,
   mapOpenCodeApiEvent,
+  mapOpenCodeInferredSessionStart,
   mapOpenCodePromptHook,
   mapOpenCodeToolHook,
 } from '../adapters/opencode.ts';
@@ -493,6 +494,15 @@ test('OpenCode API events map to contract v1 metadata without content', () => {
   // Seconds-scale numeric timestamps are accepted defensively.
   const sec = mapOpenCodeApiEvent(base('session.created', {}, 'ev-10', Math.floor(FIXED_MS / 1000)), opts);
   assert.equal(sec[0].ts, FIXED_NOW);
+
+  const inferred = mapOpenCodeInferredSessionStart('oc-sess-1', { ...opts, now: FIXED_NOW, evidenceRef: 'ev-first' });
+  assert.equal(inferred.length, 1);
+  assert.equal(inferred[0].type, 'session.start');
+  assert.equal(inferred[0].confidence, 'estimated');
+  assert.equal(inferred[0].result, 'inferred');
+  assert.equal(inferred[0].evidenceRef, 'ev-first');
+  assert.equal(inferred[0].repo, 'opencode-repo');
+  assert.deepEqual(mapOpenCodeInferredSessionStart('', opts), []);
 });
 
 test('OpenCode tool and prompt hooks map metadata and estimate test results without storing inputs', () => {
@@ -705,6 +715,61 @@ test('OpenCode plugin records API events and hooks idempotently, never throws, a
   assert.equal(fs.existsSync(path.join(dir2, 'incoming.jsonl')), false);
 });
 
+test('OpenCode plugin infers one estimated session.start when session.created is not emitted', async (t) => {
+  const { db, env } = setupStore(t);
+  let tick = FIXED_MS;
+  const plugin = createOpenCodePlugin({
+    dbPath: db,
+    env,
+    now: () => new Date(tick),
+    cliVersion: '2.3.2-fictional',
+  });
+  const events = [
+    {
+      id: 'evt-started',
+      created: FIXED_MS,
+      type: 'session.execution.started',
+      data: { sessionID: 'oc-no-created' },
+    },
+    {
+      id: 'evt-succeeded',
+      created: FIXED_MS + 100,
+      type: 'session.execution.succeeded',
+      data: { sessionID: 'oc-no-created' },
+    },
+  ];
+  const h = makePluginHarness(events, '/home/fictional/inferred-repo');
+  const cleanup = await plugin.setup(h.ctx);
+  await h.done;
+  tick += 200;
+  await h.regs['session.prompt']({ sessionID: 'oc-no-created', messageID: 'm1', prompt: { text: 'SECRET' } });
+  await h.regs['execute.before']({ tool: 'read', sessionID: 'oc-no-created', id: 'call-1', input: {} });
+  await h.regs['execute.after']({
+    tool: 'read',
+    sessionID: 'oc-no-created',
+    id: 'call-1',
+    input: {},
+    status: 'completed',
+  });
+  cleanup();
+
+  const stored = listEvents(db);
+  const starts = stored.filter((e) => e.type === 'session.start');
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].confidence, 'estimated');
+  assert.equal(starts[0].result, 'inferred');
+  assert.equal(starts[0].repo, 'inferred-repo');
+  const firstTurn = stored.find((e) => e.type === 'turn.start');
+  assert.ok(firstTurn);
+  assert.equal(starts[0].ts, firstTurn.ts);
+  assert.equal(starts[0].evidenceRef, firstTurn.eventId);
+  assert.equal(stored.filter((e) => e.type === 'turn.end').length, 1);
+  assert.equal(stored.filter((e) => e.type === 'user.prompt').length, 1);
+  assert.equal(stored.filter((e) => e.type === 'tool.start').length, 1);
+  assert.equal(JSON.stringify(stored).includes('SECRET'), false);
+  assert.equal(JSON.stringify(stored).includes('/home/fictional'), false);
+});
+
 test('OpenCode plugin setup degrades safely when context methods fail or are missing', async (t) => {
   const { dir, db, env } = setupStore(t);
   const plugin = createOpenCodePlugin({ dbPath: db, env });
@@ -842,6 +907,7 @@ test('OpenCode plugin prefers per-event locations and tracks session directories
   const stored = listEvents(db);
   const byType = (type: string) => stored.find((e) => e.type === type);
   assert.equal(byType('session.start')?.repo, 'inner-repo');
+  assert.equal(byType('session.start')?.confidence, 'measured');
   assert.equal(byType('turn.start')?.repo, 'inner-repo');
   assert.equal(byType('turn.end')?.repo, 'override-repo'); // per-event location.directory wins
   assert.equal(byType('user.prompt')?.repo, 'inner-repo'); // session.created map, not ctx.location
