@@ -567,6 +567,44 @@ test('OpenCode tool and prompt hooks map metadata and estimate test results with
   assert.equal(JSON.stringify(read).includes('/secret/file'), false);
   assert.equal('durationMs' in read[0], false);
 
+  const skillBefore = mapOpenCodeToolHook(
+    'execute.before',
+    { tool: 'skill', sessionID: 'oc-1', id: 'call-skill', input: { id: 'demo-skill', text: 'SECRET_SKILL_BODY' } },
+    opts,
+  );
+  assert.deepEqual(skillBefore.map((e) => e.type), ['skill.invoke']);
+  assert.equal(skillBefore[0].skill, 'demo-skill');
+  assert.equal(skillBefore[0].tool, 'skill');
+  assert.equal(skillBefore[0].evidenceRef, 'call-skill');
+  assert.equal(JSON.stringify(skillBefore).includes('SECRET_SKILL_BODY'), false);
+
+  const skillAfter = mapOpenCodeToolHook(
+    'execute.after',
+    {
+      tool: 'skill',
+      sessionID: 'oc-1',
+      id: 'call-skill',
+      input: { id: 'demo-skill' },
+      status: 'completed',
+      result: { content: 'SECRET_SKILL_RESULT' },
+    },
+    { ...opts, durationMs: 42 },
+  );
+  assert.deepEqual(skillAfter.map((e) => e.type), ['skill.executed']);
+  assert.equal(skillAfter[0].skill, 'demo-skill');
+  assert.equal(skillAfter[0].result, 'completed');
+  assert.equal(skillAfter[0].durationMs, 42);
+  assert.equal(JSON.stringify(skillAfter).includes('SECRET_SKILL_RESULT'), false);
+
+  const skillFail = mapOpenCodeToolHook(
+    'execute.after',
+    { tool: 'skill', sessionID: 'oc-1', id: 'call-skill', input: { id: 'demo-skill' }, status: 'error' },
+    { ...opts, durationMs: 7 },
+  );
+  assert.deepEqual(skillFail.map((e) => e.type), ['skill.executed']);
+  assert.equal(skillFail[0].result, 'failed');
+  assert.equal(skillFail[0].errorClass, 'tool_failure');
+
   assert.deepEqual(mapOpenCodeToolHook('execute.before', null, opts), []);
   assert.deepEqual(mapOpenCodeToolHook('execute.before', { tool: 'bash', sessionID: 's' }, opts), []);
   assert.deepEqual(mapOpenCodeToolHook('execute.after', { tool: 'bash', sessionID: 's', id: 'x', status: 'weird' }, opts), []);
@@ -768,6 +806,46 @@ test('OpenCode plugin infers one estimated session.start when session.created is
   assert.equal(stored.filter((e) => e.type === 'tool.start').length, 1);
   assert.equal(JSON.stringify(stored).includes('SECRET'), false);
   assert.equal(JSON.stringify(stored).includes('/home/fictional'), false);
+});
+
+test('OpenCode plugin records skill tool hooks as skill.invoke and skill.executed without session.skill.activated', async (t) => {
+  const { db, env } = setupStore(t);
+  let tick = FIXED_MS;
+  const plugin = createOpenCodePlugin({ dbPath: db, env, now: () => new Date(tick), cliVersion: '2.3.2-fictional' });
+  const h = makePluginHarness([
+    { id: 'evt-start', created: FIXED_MS, type: 'session.created', data: { sessionID: 'oc-skill-tool' } },
+  ]);
+  const cleanup = await plugin.setup(h.ctx);
+  await h.done;
+  tick += 100;
+  await h.regs['execute.before']({
+    tool: 'skill',
+    sessionID: 'oc-skill-tool',
+    id: 'call-skill',
+    input: { id: 'demo-skill', text: 'SECRET_SKILL_BODY' },
+  });
+  tick += 25;
+  await h.regs['execute.after']({
+    tool: 'skill',
+    sessionID: 'oc-skill-tool',
+    id: 'call-skill',
+    input: { id: 'demo-skill' },
+    status: 'completed',
+    result: { content: 'SECRET_SKILL_RESULT' },
+  });
+  cleanup();
+  const stored = listEvents(db);
+  assert.deepEqual(
+    stored.filter((e) => e.type === 'skill.invoke' || e.type === 'skill.executed').map((e) => e.type),
+    ['skill.invoke', 'skill.executed'],
+  );
+  const invoke = stored.find((e) => e.type === 'skill.invoke');
+  const executed = stored.find((e) => e.type === 'skill.executed');
+  assert.equal(invoke?.skill, 'demo-skill');
+  assert.equal(executed?.skill, 'demo-skill');
+  assert.equal(executed?.durationMs, 25);
+  assert.equal(stored.filter((e) => e.type === 'tool.start' || e.type === 'tool.end').length, 0);
+  assert.equal(JSON.stringify(stored).includes('SECRET_SKILL'), false);
 });
 
 test('OpenCode plugin setup degrades safely when context methods fail or are missing', async (t) => {
