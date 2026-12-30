@@ -3,6 +3,8 @@
 - 日本語で、結論と次に見るものを先に。最初は3項目を目安にし、重大な問題は省略しない。
 - 画面や実際の入出力 → 既存との差 → 根拠の順に示す。
 - 複数ファイルにまたがる動作・変更を説明するときは、目的・全体像を先に、図または短い処理チェーンと実コードの最小抜粋、何を・どう実現するかの短文を同じIDで対応させる（単一コードの解説・返信・コミット文は各スキルの形式を優先）。
+- コード理解（現状・差分・全行・trace・原因・公式資料）では、主担当の出力に P0 IR-lite の Snapshot / Evidence / Claim / Coverage と必要な Step-lite / Scenario-lite / DocEvidence-lite を対応づける。正本は `skills/schnee-code-map/references/ir-lite-contract.md`。
+- P0 IR-lite は Markdown/ASCII の最小項目で、JSON Schema・validator・`schemaVersion=1` を要求しない。全行・全変更の明示依頼は既定の短さより網羅を優先し、分割してもIDと根拠を保つ。`schemaVersion=1` はP1 validator通過出力だけが名乗る。
 - 図は一度に1経路。ファイル・関数・スクリプト・コマンド・データを文字で区別し、専門用語は初出時に短く説明する。複雑な経路説明は schnee-code-map を主スキルまたは必要な補助として用い、単純な回答まで長い形式にしない。
 - 判断が必要なら推奨案を1つと理由を示し、決定に影響する不明点だけを1〜3問で尋ねる。質問には選択肢を付け、推奨を先頭にする。答えがなくても進めるよう、仮置きを添える。
 - 実装前に目的・完了条件・対象外を確認し、リポジトリの情報（README、CONTRIBUTING、AGENTS.md、CLAUDE.md、docs/、ADR、lint/format/test/commit の規約）を参照する。CLAUDE.md / AGENTS.md は無視しない。

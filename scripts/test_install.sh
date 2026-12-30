@@ -30,6 +30,15 @@ printf '%s\n' "$out" | grep -q '^new    schnee-review$' || { echo 'NG: new が�
 bash "$ROOT/scripts/install.sh" --target "$target" --apply >/dev/null
 [ -f "$target/schnee-review/SKILL.md" ] || { echo 'NG: apply でコピーされない'; exit 1; }
 
+# 共通出力契約の正本と配布コピーが配置先で解決できる
+for name in schnee-code-map schnee-learn schnee-debug schnee-research; do
+  ref="$target/$name/references/ir-lite-contract.md"
+  [ -f "$ref" ] || { echo "NG: 共通出力契約が $name に配置されない"; exit 1; }
+done
+cmp -s "$target/schnee-code-map/references/ir-lite-contract.md" "$target/schnee-learn/references/ir-lite-contract.md" || {
+  echo 'NG: 配置先で共通出力契約の正本とコピーが一致しない'; exit 1;
+}
+
 # 再実行は same
 out="$(bash "$ROOT/scripts/install.sh" --target "$target")"
 printf '%s\n' "$out" | grep -q '^same   schnee-review$' || { echo 'NG: same が出ない'; exit 1; }

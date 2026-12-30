@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — P0 IR-lite 共通出力契約と配布コピー検査
+
+- **共通出力契約**: `skills/schnee-code-map/references/ir-lite-contract.md` をP0 IR-liteの正本として追加した。Snapshot / Evidence / Claim / Coverage / Step-lite / Scenario-lite / DocEvidence-lite の必須項目、ID、根拠区分、Coverage、モード別最小構成、`schemaVersion=1`をP1 validator通過出力だけに限定する境界を定義した。
+- **矛盾の解消**: `instructions/common.md` と `docs/skill-system.md` に共通契約の適用範囲と優先順位を追記し、`docs/code-understanding/evidence-and-output.md` から正本へリンクした。短い既定出力より明示された全行・全変更の網羅を優先し、1依頼1主スキルのルーティングは維持する。
+- **配布コピー**: `schnee-learn` / `schnee-debug` / `schnee-research` の `references/ir-lite-contract.md` に同一内容のコピーを配置し、`scripts/check_skills.sh` が正本との一致を検査する。`scripts/test_install.sh` は配置先で4スキルの参照が解決し同一であることを確認する。
+- **統計同期**: references合計 5,002→5,258行、最大パッケージ `schnee-review` 573→`schnee-code-map` 614行として `docs/skill-evaluation.md` と `docs/skill-system.md` を更新し、`openspec/changes/integrate-code-understanding/tasks.md` の1.2・1.4を更新した。
+- **検証（実測）**: `check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD` を実行して確認する。
+
 ## 2026-12-31 — check_evals.sh の正例重複・高類似検査を追加
 
 - **検査強化**: `scripts/check_evals.sh` で全 `should_trigger` を正規化（NFKC・小文字化・空白/句読点除去）し、同一スキル内・異スキル間の完全一致をNGにした。文字3-gramのJaccard係数が0.50以上のペアは警告する。`near_miss` は `expected_skill` の `should_trigger` と比較し、正規化完全一致をNG、高類似を警告する。

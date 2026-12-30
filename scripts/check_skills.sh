@@ -90,6 +90,24 @@ for f in skills/*/SKILL.md; do
   done
 done
 
+# 7. コード理解の共通出力契約は code-map を正本とし、4スキルの配布コピーが同一内容か確認する
+canonical_ref="skills/schnee-code-map/references/ir-lite-contract.md"
+if [ ! -f "$canonical_ref" ]; then
+  echo "NG: 共通出力契約の正本 $canonical_ref が存在しない"
+  fail=1
+else
+  for name in schnee-code-map schnee-learn schnee-debug schnee-research; do
+    copy_ref="skills/$name/references/ir-lite-contract.md"
+    if [ ! -f "$copy_ref" ]; then
+      echo "NG: 共通出力契約のコピー $copy_ref が存在しない"
+      fail=1
+    elif ! cmp -s "$canonical_ref" "$copy_ref"; then
+      echo "NG: $copy_ref が正本 $canonical_ref と一致しない（正本を変更したらコピーを同期する）"
+      fail=1
+    fi
+  done
+fi
+
 if [ "$fail" -eq 0 ]; then
   echo "OK: 全チェック合格"
 else
