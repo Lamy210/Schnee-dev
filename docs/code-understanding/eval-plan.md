@@ -22,7 +22,7 @@
 | この設計のやり直しをいつ相談するか | question「この操作の前にユーザーへ確認すべき？」 | question既存のboundary/insufficient_infoで扱えない場合だけ追加を検討。debugとの境界を明記 |
 | PRの返信文を短くして | reply「レビューの返信文を考えて」「指摘されたけど何と返せばいい？」 | reply既存正例を再利用し、長さ制約は出力品質で採点。正例を重複追加しない |
 
-既存fixtureの棚卸しと再利用/不足は [current-state.md](current-state.md) の「fixture監査」を正本とする。E01–E25は既存fixtureで採点可能なものを再利用し、不足するものだけ新規fixtureを作る。期待出力は入力fixture内に置かず、`check_evals.sh` の混入検査を維持する。
+既存fixtureの棚卸しと再利用/不足は [current-state.md](current-state.md) の「fixture監査」、E01–E25の確定割当は [fixture-allocation.md](fixture-allocation.md) を正本とする。既存fixtureで採点可能なものは再利用し、不足するものだけ新規fixtureを作る。期待出力は入力fixture内に置かず、`check_evals.sh` の混入検査を維持する。
 
 ## ケースカタログ
 | ID | requirement | 主スキル | fixture（架空） | 合格オラクル |

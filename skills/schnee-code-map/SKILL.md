@@ -1,13 +1,13 @@
 ---
 name: schnee-code-map
-description: "Map code flow: 複数ファイル間の呼び出し関係・データの流れ・処理経路を可視化するときに使う。ボタン押下後の動作、stateの更新元、APIレスポンスの加工箇所、CLI/スクリプトの実行経路、PRで何をなぜ変更し動作がどう変わるか、読む順番を知りたい場合。図・実コードの短い抜粋・短文で説明する。単一コードの意味の解説（schnee-learn）、仕様の完成イメージ（schnee-visual-spec）、バグの原因調査（schnee-debug）、差分の良否（schnee-review）、採用案の決定（schnee-decision）が目的なら使わない。"
+description: "Map code flow: 複数ファイル間の呼び出し関係・データの流れ・処理経路を可視化するときに使う。ボタン押下後の動作、stateの更新元、APIレスポンスの加工箇所、CLI/スクリプトの実行経路、現状把握・ブランチやPRの差分・全変更一覧、実行trace、読む順番を知りたい場合。図・実コードの短い抜粋・短文で根拠を示す。単一コードの意味の解説（schnee-learn）、仕様の完成イメージ（schnee-visual-spec）、バグの原因調査（schnee-debug）、差分の良否（schnee-review）、採用案の決定（schnee-decision）が主目的なら使わない（経路の根拠が必要な場合だけ補助可）。"
 ---
 
 # コードの地図を描く
 
 対象機能の目的・システム内の位置を先に示し、関係する処理だけを図・実コード・短文で対応させ、「何を、どう実現し、なぜ変更し、何が変わるか」を理解できるようにする。PR全体を説明する依頼では全変更の概要を残し、詳細図は経路別に分ける。リポジトリ全体の依存図は描かない。
-対象: 複数ファイルの呼び出し関係、データの流れ、処理経路、状態更新、CLI/スクリプトの実行経路、差分前後の経路とその理由・効果、読む順番。
-非対象: 単一コードの意味・構文・型（schnee-learn）、仕様の完成イメージ（schnee-visual-spec）、バグの原因調査（schnee-debug）、差分の良否（schnee-review）、既存規約との一貫性（schnee-consistency）、採用案の決定（schnee-decision）。
+対象: 複数ファイルの呼び出し関係、データの流れ、処理経路、状態更新、CLI/スクリプトの実行経路、現状把握、branch/PR/worktreeの差分と全変更一覧、実行trace、読む順番。詳細は [references/ir-lite-contract.md](references/ir-lite-contract.md) と references/output-templates.md。
+非対象: 単一コードの意味（schnee-learn）、仕様の完成イメージ（schnee-visual-spec）、バグの原因調査（schnee-debug）、差分の良否（schnee-review）、規約の一貫性（schnee-consistency）、採用案の決定（schnee-decision）が主目的の場合。経路の根拠が必要なら補助として使う。
 読み取り専用。コードの編集・コミット・外部への投稿や送信はしない。スクリプトは読むだけで説明できるなら実行しない。実行を伴う確認は、コマンド・想定副作用を示して事前に確認する。秘密情報・個人情報はコード抜粋・入力例・ログから除外する。
 
 ## 発動する例

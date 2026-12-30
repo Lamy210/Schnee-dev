@@ -59,6 +59,31 @@ evals（独立評価） / knowledge（許可時のみ）
 
 descriptionの非対象は「主目的の場合」として補助許可を明記。ルータープロンプト肥大化を防ぎ、instructions/common.md を正本とする。クライアントのスキル発見、ロード、実行成功を別々に記録。hookは候補通知まで、勝手な実行・ネット接続なし。OpenCode/Codexの実機イベントはPoCで確認、未対応なら手動フォールバックを明記。
 
+### 主担当4スキルのモードと補助条件（1.3）
+
+| 主担当 | 主目的のモード | 補助として入る条件 | 主目的でない例（別主担当） |
+|---|---|---|---|
+| schnee-code-map | 現状把握、branch/PR/worktree差分と全変更一覧、実行・データtrace、周回/再帰/非同期の縦図 | 経路・変更範囲・根拠の提示が必要なときだけ。learn（構文）、debug（原因）、review（良否）、finish（要件照合）の補助 | 単一コードの意味は learn、欠陥判断は review、原因調査は debug |
+| schnee-learn | 通常解説（1疑問）、全行・式評価、参照/型/クロージャ/非同期の原理 | 構文・式・型の確認が必要なときだけ。code-map（経路）、debug（原因）、research（版・仕様）の補助 | 経路全体は code-map、原因は debug、規約差は consistency |
+| schnee-debug | 再現、失敗trace、仮説と反証、直接原因/根本原因、修正前後と回帰 | 原因究明に必要な範囲の経路・意味・テストだけ。code-map、learn、test、review の補助 | 意味は learn、経路だけは code-map、提出判定は finish、テスト設計だけは test |
+| schnee-research | 一次情報の比較、版解決（宣言・lock・実行環境）、公式資料の適合判定、引用 | 版・仕様・公式根拠の確認が必要なときだけ。learn、debug、decision の補助 | 選択は decision、コードの意味は learn、版知識の保存は knowledge |
+
+- 1依頼1主スキル・補助は必要時のみを維持し、並行する複数目的は主担当を分けてセクション分離する。
+- SKILL.mdのdescriptionと本文の非対象は「主目的の場合」と明記し、補助で入る条件を本文に1行置く。SKILL.mdは150行以内を維持し、詳細はreferencesへ置く。
+- commonのP0 IR-lite（`skills/schnee-code-map/references/ir-lite-contract.md` 正本、4スキル同一コピー）を各モードの根拠・未確認・Coverageに使う。
+
+### クライアント別ロード方針（1.3）
+
+| クライアント | スキル探索先（公式確認） | 共通指示の置き場 | 実機確認状況（2026-12-31） |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/` | `~/.claude/CLAUDE.md` | `~/.claude/skills/` の自動検出を実機確認。Skill呼び出しとsession-analyticsのskill.invoke/executedを確認 |
+| Codex | `~/.agents/skills/` | `~/.codex/AGENTS.md` | 探索先は公式ドキュメント確認済み。CLI未導入のため実機ロード・実行イベントは未確認 |
+| OpenCode | `~/.config/opencode/skills/`、互換で `~/.claude/skills/` と `~/.agents/skills/` | `~/.config/opencode/AGENTS.md` | 探索先は公式ドキュメント確認済み。session-analyticsプラグインは実機確認済みだが、この4スキルの実機ロードは未確認 |
+
+- 共通: `bash scripts/install.sh --apply --target <探索先>` で `skills/*` を配置し、共通指示は各クライアントのグローバル指示ファイルへ追記する。`skills/` にプラットフォーム固有語を書かず、frontmatterは `name` と `description` だけにする（`scripts/check_skills.sh` が検査）。
+- ロード: 依頼ごとに主担当1つのSKILL.mdだけを読み、referencesは本文の条件に一致したときだけ段階開示する。4スキルを常時先読みしない。Hookや候補通知は自動ロード・自動実行の根拠にしない。
+- 証拠: クライアントのスキル発見、SKILL.md読込、実行成功を別々に記録する。Codex/OpenCodeで実機イベントが取れない場合も、手動で主担当スキルを指定して同じ出力契約を使うフォールバックを採る。
+
 ## 変更する配置案
 - docs/skill-system.md、instructions/common.md: 優先順位・深さ・根拠・出力契約。README/catalog/changelog/evaluation 統計同期。
 - skills/schnee-code-map/references/: snapshot-and-branch、codebase-status、execution-and-data-trace、diagram-patterns/outputs/path-verification 拡張。

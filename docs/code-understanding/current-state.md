@@ -89,4 +89,4 @@ docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150�
 | test | discount/（spec/code/test）、expected-tests.md | 境界・優先度・実行未実行の区別 | 全行traceや修正後回帰のtrace連携は別ケースで補う |
 | finish | export-empty-range/（request/status）、expected-verdict.md | PASS/FAIL/UNVERIFIED、証拠照合 | 仕様→実装→検証のtrace連携は追加評価が必要 |
 
-新規fixtureは既存の入力/期待出力分離（`check_evals.sh` が期待出力の混入を検査）を維持し、既存fixtureで評価できるケースはプロンプトや期待出力を拡張して重複を作らない。評価ケースとの対応は [eval-plan.md](eval-plan.md) の重複・fixture監査を参照。
+新規fixtureは既存の入力/期待出力分離（`check_evals.sh` が期待出力の混入を検査）を維持し、既存fixtureで評価できるケースはプロンプトや期待出力を拡張して重複を作らない。E01–E25の確定割当と新規パスは [fixture-allocation.md](fixture-allocation.md)、評価ケースとの対応は [eval-plan.md](eval-plan.md) の重複・fixture監査を参照。
