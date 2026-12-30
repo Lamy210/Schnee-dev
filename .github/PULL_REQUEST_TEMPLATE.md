@@ -15,6 +15,8 @@
 - [ ] `bash scripts/test_install.sh`
 - [ ] `bash -n scripts/*.sh`
 - [ ] `node --test tools/session-analytics/test/*.test.ts`
+- [ ] `python3 scripts/test_trigger_eval.py`
+- [ ] `python3 scripts/test_check_docs_stats.py`
 - [ ] `git diff --check HEAD`
 
 ## 未確認

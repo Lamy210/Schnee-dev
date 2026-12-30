@@ -63,6 +63,18 @@ class CheckDocsStatsTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("スキル数・description", result.stdout)
 
+    def test_empty_description_fails(self):
+        path = self.repo / "skills" / "schnee-finish" / "SKILL.md"
+        text = path.read_text(encoding="utf-8")
+        text, count = re.subn(
+            r"^description:.*$", 'description: ""', text, count=1, flags=re.M
+        )
+        self.assertEqual(count, 1)
+        path.write_text(text, encoding="utf-8")
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("description が空", result.stdout)
+
     def test_duplicate_stat_line_fails(self):
         path = self.repo / "docs" / "skill-evaluation.md"
         text = path.read_text(encoding="utf-8")

@@ -6,8 +6,8 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 
 - **検査の修正**: description の集計を本文全体ではなく frontmatter のみから読み、空の description を NG にした。`docs/skill-system.md` の schnee-review パッケージ行数検査は、review が最大のときだけ動く条件を外して常に実施する（最大・最小は §2 の検査で別途確認）。
 - **JSON 実測記録の検査**: `evals/<name>/results/*.json` の件数とスキル別内訳を `docs/skill-evaluation.md` §2 に記載し、`scripts/check_docs_stats.sh` で件数一致、ディレクトリ名と `skill` の一致、JSON の妥当性、`summary.total` と `cases` 件数の一致を検査する。
-- **再発防止テスト**: `scripts/test_check_docs_stats.py` を追加（ベースライン合格、統計不一致、重複記載、JSON 記録の件数不一致・不正 JSON・summary.total 不一致、220 字超行、review が最大でない場合の行数検査、計8件）。CI に `python3 scripts/test_check_docs_stats.py` を追加。
-- **検証（実測）**: `check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / `test_trigger_eval.py` / `test_check_docs_stats.py`（8件）/ `bash -n scripts/*.sh` / `node --test tools/session-analytics/test/*.test.ts` / `git diff --check HEAD` が合格。
+- **再発防止テスト**: `scripts/test_check_docs_stats.py` を追加（ベースライン合格、統計不一致、空 description、重複記載、JSON 記録の件数不一致・不正 JSON・summary.total 不一致、220 字超行、review が最大でない場合の行数検査、計9件）。CI に `python3 scripts/test_check_docs_stats.py` を追加し、`.github/PULL_REQUEST_TEMPLATE.md` の検証チェックリストに `test_trigger_eval.py` と `test_check_docs_stats.py` を追記。
+- **検証（実測）**: `check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / `test_trigger_eval.py` / `test_check_docs_stats.py`（9件）/ `bash -n scripts/*.sh` / `node --test tools/session-analytics/test/*.test.ts` / `git diff --check HEAD` が合格。
 
 ## 2026-12-30 — trigger_eval の timeout 誤判定を修正（部分出力から Skill 呼び出しを検出）
 
