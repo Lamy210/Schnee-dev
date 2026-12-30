@@ -125,7 +125,7 @@ class CheckDocsStatsTest(unittest.TestCase):
         self.replace_in("docs/skill-evaluation.md", "| 本文 + references | 3,108 行", "| 本文 + references | 3,408 行")
         self.replace_in(
             "docs/skill-evaluation.md",
-            "パッケージ最小は schnee-question 309 行、最大は schnee-review 573 行",
+            "パッケージ最小は schnee-question 309 行、最大は schnee-code-map 614 行",
             "パッケージ最小は schnee-finish 310 行、最大は schnee-question 609 行",
         )
         # review は最大ではなくなるが、skill-system の行数は引き続き検査される。

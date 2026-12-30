@@ -19,7 +19,7 @@ evals/<name>/
 |---|---|---:|
 | SKILL.md | 100-150 | 500（公式仕様。150 超は `check_skills.sh` で警告、500 超は失敗） |
 | references 合計 | 150-350 | 制限なし（段階開示） |
-| パッケージ合計 | 350-550 | 超過は理由を説明する（`schnee-review` はレビュー手順と TS 固有チェックのため 573 行） |
+| パッケージ合計 | 350-550 | 超過は理由を説明する（`schnee-code-map` は共通出力契約の参照を含むため 614 行、`schnee-review` はレビュー手順と TS 固有チェックのため 573 行） |
 
 行数を埋めるための冗長化は禁止。必要な詳細だけ段階的に読む形にする。
 
@@ -133,3 +133,11 @@ SKILL.md は 100〜150 行を目安に収め、`scripts/check_skills.sh` が 150
 ## 12. 横断ルール
 
 複数のスキルを続けて使うときの共通ルールの正本は `instructions/common.md`（証拠の再利用、完了時の停止、出力の重ね方、確認の数、自動発動は提案と読込の区別）。スキル・docs はここで重複して書き直さず、common.md を参照する。
+
+## 13. コード理解の共通出力契約（P0 IR-lite）
+
+- 対象は `schnee-code-map` / `schnee-learn` / `schnee-debug` / `schnee-research`。P0はプロンプト運用の最小項目で、JSON Schema・validator・`schemaVersion=1`を要求しない。
+- 正本は `skills/schnee-code-map/references/ir-lite-contract.md`。他3スキルの同名ファイルは同一内容の配布コピーで、`scripts/check_skills.sh` が一致を検査する。
+- 共通項目は Snapshot / Evidence / Claim / Coverage と、必要な Step-lite / Scenario-lite / DocEvidence-lite。全行・全変更の依頼は既定の短さより網羅を優先する。
+- `schemaVersion=1` は P1 validator を通った完全IRだけが名乗る。P0の意味的正しさは独立評価者が根拠と照合する。
+- 参照追加時は `scripts/test_install.sh` で配置先の解決を確認し、行数・docs統計（`docs/skill-evaluation.md`）を同期する。
