@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   HOOK_TAG,
   INSTALLED_EVENTS,
+  SYNC_HOOK_EVENTS,
   buildHandler,
   installHooksIntoSettings,
   isOwnHandler,
@@ -87,7 +88,7 @@ test('install-hooks --apply backs up existing settings, preserves existing hooks
         if (h.command?.includes(HOOK_TAG)) {
           ownCount += 1;
           assert.equal(h.type, 'command');
-          assert.equal(h.async, true);
+          assert.equal(h.async, !SYNC_HOOK_EVENTS.has(event));
           assert.match(h.command, /^node '/);
           assert.match(h.command, /hook-recorder\.ts' --tag schnee-session-analytics$/);
         }
@@ -113,6 +114,35 @@ test('install-hooks --apply backs up existing settings, preserves existing hooks
   const lib = installHooksIntoSettings(after);
   assert.equal(lib.alreadyInstalled, true);
   assert.deepEqual(lib.changedEvents, []);
+});
+
+test('install-hooks upgrades legacy async Stop/StopFailure/Interrupt handlers to synchronous', (t) => {
+  const dir = makeTmpDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const settings = path.join(dir, 'settings.json');
+  const legacy = installHooksIntoSettings({});
+  const hooks = legacy.next.hooks as Record<string, Array<{ hooks: Array<{ async: boolean }> }>>;
+  for (const event of INSTALLED_EVENTS) {
+    for (const g of hooks[event]) {
+      for (const h of g.hooks) h.async = true;
+    }
+  }
+  fs.writeFileSync(settings, JSON.stringify(legacy.next, null, 2) + '\n', 'utf8');
+
+  const apply = runCli(['install-hooks', '--settings', settings, '--apply']);
+  assert.equal(apply.status, 0, apply.stderr);
+  assert.match(apply.stdout, /追加=0 更新=3（Stop, StopFailure, Interrupt）/);
+  const after = JSON.parse(fs.readFileSync(settings, 'utf8'));
+  for (const event of INSTALLED_EVENTS) {
+    for (const g of after.hooks[event]) {
+      for (const h of g.hooks) {
+        assert.equal(h.async, !SYNC_HOOK_EVENTS.has(event), `unexpected async for ${event}`);
+      }
+    }
+  }
+  const again = runCli(['install-hooks', '--settings', settings, '--apply']);
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /変更なし/);
 });
 
 test('uninstall-hooks dry-run/apply removes only its own entries and preserves existing hooks', (t) => {

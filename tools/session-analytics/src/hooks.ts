@@ -23,6 +23,9 @@ export const INSTALLED_EVENTS = [
 
 const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
 
+/** ターン終了・中断はプロセス終了と競合するため同期実行にする（実機で async 時に取りこぼしを確認）。 */
+export const SYNC_HOOK_EVENTS = new Set(['Stop', 'StopFailure', 'Interrupt']);
+
 export function recorderScriptPath(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
   return path.resolve(here, '..', 'bin', 'hook-recorder.ts');
@@ -36,19 +39,22 @@ export function buildHookCommand(recorderPath = recorderScriptPath()): string {
   return `node ${shellQuote(recorderPath)} --tag ${HOOK_TAG}`;
 }
 
-export function buildHandler(recorderPath = recorderScriptPath()): Record<string, unknown> {
+export function buildHandler(
+  recorderPath = recorderScriptPath(),
+  async = true,
+): Record<string, unknown> {
   return {
     type: 'command',
     command: buildHookCommand(recorderPath),
     timeout: 5,
-    async: true,
+    async,
   };
 }
 
 export function buildGroup(event: string, recorderPath = recorderScriptPath()): Record<string, unknown> {
   const group: Record<string, unknown> = {};
   if (TOOL_EVENTS.has(event)) group.matcher = '*';
-  group.hooks = [buildHandler(recorderPath)];
+  group.hooks = [buildHandler(recorderPath, !SYNC_HOOK_EVENTS.has(event))];
   return group;
 }
 
@@ -169,7 +175,7 @@ export function installHooksIntoSettings(
       }
     }
     const desiredGroup = buildGroup(event, recorderPath);
-    const desiredHandler = buildHandler(recorderPath);
+    const desiredHandler = buildHandler(recorderPath, !SYNC_HOOK_EVENTS.has(event));
     const desiredMatcher = TOOL_EVENTS.has(event) ? '*' : undefined;
     const exact =
       ownCount === 1 &&

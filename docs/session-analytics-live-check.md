@@ -1,202 +1,113 @@
 # session-analytics 実機ライブ確認（Claude Code 2.1.357）
 
-実施日: 2026-12-25（ローカル日付。以下の ISO タイムスタンプは UTC 表記のため 2026-12-24T22:27Z 台）
-対象ブランチ: `feat/analytics-adapters-eval`
-結果: **一部実機確認（PARTIAL: 4 event types in temp DB）/ Stop・tool・skill イベントは BLOCKED（API credit error）**
+実施日: 2026-12-31（ローカル日付。以下の ISO タイムスタンプは UTC 表記のため 2026-12-30T19:xxZ 台）
+検証時の作業ツリー: `main` + 本変更（`tools/session-analytics/src/hooks.ts` の Stop 系同期化、未コミット）
+結果: **一部実機確認（10 event types in temp DB）**。Stop / tool / skill / tool 失敗イベントを確認した。StopFailure / Interrupt / SubagentStart / SubagentStop / TaskCompleted / test.result は未確認。
 
-- 実 Claude Code CLI が一時 settings のフックを読み込み、レコーダーが一時 DB へ 4 種別（`session.start` / `user.prompt` / `turn.start` / `session.end`）のイベントを書くところまでは**実機で確認できた**。
-- ただしモデル API がアカウント残高エラー（HTTP 400 `Credit balance is too low`）で失敗したため、正常なターン完了（`Stop` → `turn.end`）とツール／スキル実行（`PreToolUse` / `PostToolUse` 等）は発火させられなかった。**Stop / tool / skill イベントは BLOCKED** として未確認のまま残す。成功したように見せかけない。
-- QA レビューでの指摘（doctor の集計範囲と spool バイト数）を受け、一時隔離のまま最初から再実行して実測値を取り直した。以下はすべて再実行で取得した値。
+- 2026-12-25 の初回実機確認では API 残高エラーで `Stop` / tool / skill イベントが BLOCKED だった。今回は一時設定へプロバイダ設定をコピーして API を利用可能にし、同じ隔離方針で再実行した。
+- 再実行で `Stop`（`turn.end`）が一部セッションで欠落することを確認した。`async: true` の Stop 系フックが CLI 終了と競合するためで、Stop / StopFailure / Interrupt を同期実行（`async: false`）に変更すると 3/3 セッションで記録された。インストーラ修正後の最終確認でも skill 呼び出しと `turn.end` が同時に記録された。
 
 ## 1. 環境・バージョン
 
 | 項目 | 値 |
 |---|---|
 | `claude --version` | `2.1.357 (Claude Code)` |
+| モデル | `deepseek-v4.1-flash`（stderr に `unrecognized_model` 警告が出るが実行は成功） |
 | Node.js（doctor 表示） | `v24.18.0` |
 | OS | macOS（darwin） |
 | リポジトリ | `/Users/lamy210/dev/github/Schnee-dev` |
-| 一時作業ディレクトリ | `/private/var/folders/db/9m5g2l6172gg7sxx12wdbfn80000gn/T/opencode/sa-live-rerun-vjabBf`（確認後に削除済み） |
+| 一時作業ディレクトリ | `/private/var/folders/db/9m5g2l6172gg7sxx12wdbfn80000gn/T/opencode/sa-live-v716cQ`（認証切り分け）、`sa-live-moyDc2`（修正前後の検証）、`sa-final-1hsTrW`（修正後インストーラの最終確認）。確認後に削除済み |
 
 ## 2. 安全・隔離（実ユーザー領域を変更していないこと）
 
 - 実 DB は一切使っていない。全コマンドで `--db <tmp>/events.sqlite` または環境変数 `SCHNEE_ANALYTICS_DB=<tmp>/events.sqlite` を指定し、レコーダーもこの環境変数を継承した。
-- 実設定 `~/.claude/settings.json` は変更していない。再実行前後で SHA-256 とサイズ・mtime が一致:
-  - 前: `cb849095ccd12822d4080be220570c7f3232dec78c71861f0dbb536e28dee383`、3696 bytes、`Dec 10 01:19:43 2026`
-  - 後: `cb849095ccd12822d4080be220570c7f3232dec78c71861f0dbb536e28dee383`、3696 bytes、`Dec 10 01:19:43 2026`
-  - 実設定に `schnee-session-analytics` タグは 0 件。トップレベルに `hooks` キーも無い（grep で確認。内容は出力していない）。
+- 実設定 `~/.claude/settings.json` は変更していない。作業前後で一致:
+  - SHA-256: `128b2f7efdc8ea4de916519853d6309c2d57bf1d47d5be29e65d2075adbc1d61`
+  - サイズ・mtime: 4420 bytes、`Dec 28 07:44:10 2026`
+  - 実設定に `schnee-session-analytics` タグは 0 件、トップレベルに `hooks` キーは無い
 - 既定 DB ディレクトリ `~/.local/share/schnee-dev/session-analytics` は作業前から存在せず、作業後も存在しないことを確認した。
-- Claude Code セッション実行時は `--restricted` を併用し、ユーザー・プロジェクト・ローカルの settings を読み込まず、`--settings <tmp>/settings.json` だけが有効になるようにした（`--restricted` は `--settings` と managed settings を残し、user/project/local settings を無視する）。リポジトリ側 `.claude/settings.local.json` も読み込まれていない。
-- settings と秘密情報の内容は表示・記録していない。API キー等の値も本文に含めていない。
+- 一時設定は実設定をコピーして権限 `600` にし、`install-hooks --apply` で 12 イベントの hooks を追加した。設定内容・秘密値（トークン等）は表示・記録していない。
+- `--restricted` は実設定のプロバイダ設定（`env` / `model`）も無視するため、空の `{}` 一時設定では API が HTTP 400 `Credit balance is too low` で失敗した（その実行でも `session.start` / `user.prompt` / `turn.start` / `session.end` の 4 イベントは記録）。プロバイダ設定をコピーした一時設定 + `--restricted` では API が成功した。
+- `--restricted` はユーザーの `~/.claude/skills` も見えないため、skill 呼び出しの検証だけは空の一時作業ディレクトリ（`<tmp>/work`）から `--settings <tmp>/settings.json` を渡して `--restricted` なしで実行した。実設定には hooks が無いことを確認済みで、発火したのは一時設定の hooks だけ。プロジェクト設定を避けるため作業ディレクトリは空の一時ディレクトリにした。
 
 ## 3. 実行コマンドと結果
 
-### 3.1 実設定の前確認
+### 3.1 修正前（全フック `async: true`）の実測
 
-```bash
-claude --version
-shasum -a 256 ~/.claude/settings.json
-stat -f '%Sm %z %N' ~/.claude/settings.json
-grep -c "schnee-session-analytics" ~/.claude/settings.json   # 0
-ls -la ~/.local/share/schnee-dev/session-analytics           # No such file or directory
-```
+一時 DB `sa-live-moyDc2/events.sqlite`。`--allowedTools` は指定したツールだけ許可（未指定は制限なし）。すべて `--max-budget-usd 0.10〜0.30`。
 
-### 3.2 一時 settings への hook 導入
+| セッション | 実行内容 | 結果 | 記録された主なイベント | `turn.end` |
+|---|---|---|---|---|
+| `f4f7c9f0` | `Reply with exactly: OK`（`--restricted`、cwd=リポジトリ） | OK、1 turn、成功 | session.start → user.prompt → turn.start → turn.end → session.end | あり |
+| `993534ef` | Read で `README.md` を読む（`--restricted`、`--allowedTools Read`） | `# Schnee-dev`、2 turns、成功 | 上記 + tool.start(Read) → tool.end(Read, 6.0ms) | あり |
+| `7bcdbf1e` | `--restricted` で schnee-review を Skill 起動（cwd=リポジトリ、`--allowedTools Skill`） | `budget_exhausted`（exit 1） | tool.start/tool.end(Glob×2, 39.0/35.0ms)、tool.start(Read)、session.end（skill イベントなし） | なし |
+| `43fe716d` | schnee-review を Skill 起動（`--restricted` なし、cwd=`work`、`--allowedTools Skill`） | DONE、3 turns、成功 | session.start → user.prompt → turn.start → skill.invoke(schnee-review) → skill.executed(completed, 13.0ms) → session.end | **なし** |
+| `61810b02` | 存在しないファイルを Read（`--restricted` なし、cwd=`work`、`--allowedTools Read`） | DONE、2 turns、成功 | session.start → user.prompt → turn.start → tool.start(Read) → tool.failure(Read, 8.0ms, `tool_failure`) → session.end | **なし** |
+| `368af893` | `Reply with exactly: OK`（`--restricted`、cwd=`work`） | OK、1 turn、成功 | session.start → user.prompt → turn.start → turn.end → session.end | あり |
+| `779f9d4c` | `--restricted` で schnee-review を Skill 起動（cwd=`work`、`--allowedTools Skill`） | スキルが見えず拒否応答、1 turn、成功 | session.start → user.prompt → turn.start → session.end（skill イベントなし） | **なし** |
 
-```bash
-TMP=$(mktemp -d .../opencode/sa-live-rerun-XXXXXX)
-echo '{}' > "$TMP/settings.json"; chmod 600 "$TMP/settings.json"
-bash scripts/session_analytics.sh install-hooks --settings "$TMP/settings.json" --apply
-```
+- 7 セッション中 `turn.end` は 3 セッションだけで、4 セッションで欠落した。
+- ターン正常完了の成功セッションでも欠落した（`43fe716d` / `61810b02` / `779f9d4c`）。`session.end` は全 7 セッションで記録された。
+- 一方、`PreToolUse` / `PostToolUse` / `PostToolUseFailure`（`async: true`）は `tool.start` / `tool.end` / `tool.failure`、および `PreToolUse(Skill)` / `PostToolUse(Skill)` は `skill.invoke` / `skill.executed` として記録された。
 
-結果（終了コード 0）:
+### 3.2 切り分け（一時設定の Stop / StopFailure / Interrupt だけ同期化）
 
-- `install-hooks: 追加=12 更新=0`
-  - 追加イベント: `SessionStart, SessionEnd, UserPromptSubmit, Stop, StopFailure, Interrupt, PreToolUse, PostToolUse, PostToolUseFailure, SubagentStart, SubagentStop, TaskCompleted`
-- バックアップ作成: `settings.json.bak-2026-12-24T22-27-34-776Z`（既存ファイルを適用前にコピー。権限 `600` を引き継ぎ）
-- 一時 settings は 4011 bytes、権限 `600`
-- handler は `node '<repo>/tools/session-analytics/bin/hook-recorder.ts' --tag schnee-session-analytics`、`timeout: 5`、`async: true`
-- 参考: 初回検証時の dry-run では `dry-run（ファイルは変更していません）` を表示しファイル未変更であること、`--apply` で同じ 12 イベントが追加されることを確認済み。
+`sa-live-moyDc2/settings.json` の Stop / StopFailure / Interrupt の自前 handler だけ `async: false` に書き換え（リポジトリ・実設定は未変更）、同じ一時 DB へ 3 セッション追加:
 
-### 3.3 実セッション（1回目・最小プロンプト）
-
-```bash
-TMP=<上記一時ディレクトリ>
-export SCHNEE_ANALYTICS_DB="$TMP/events.sqlite"
-export SCHNEE_ANALYTICS_CLI_VERSION="$(claude --version | awk '{print $1}')"
-claude -p "Reply with exactly: OK" \
-  --settings "$TMP/settings.json" \
-  --restricted \
-  --output-format json \
-  --max-budget-usd 0.10 \
-  > "$TMP/run1.out" 2> "$TMP/run1.err"
-```
-
-結果（終了コード 1）:
-
-```json
-{
-  "type": "result",
-  "subtype": "success",
-  "is_error": true,
-  "num_turns": 1,
-  "api_error_status": 400,
-  "api_error_type": "invalid_request_error",
-  "api_error_origin": "first_party",
-  "terminal_reason": "api_error",
-  "result": "Credit balance is too low · Add funds: clau.de/add-funds"
-}
-```
-
-- stderr は空（0 bytes）。セッション ID `ca084347-f2db-4117-8663-d8b5eb5ccc25`。
-- モデル応答を得る前の API エラーだが、**フックは発火し記録された**。
-- この時点（1 セッション終了後）の実測:
-  - `events.sqlite` のイベント数: 4（セッション 1）
-  - `incoming.jsonl`: 1289 bytes
-  - `doctor`: `events: 4（sessions=1, first=2026-12-24T22:27:39.230Z, last=2026-12-24T22:27:40.165Z）`
-
-### 3.4 リトライ（1回のみ・同一条件）
-
-```bash
-claude -p "Reply with exactly: OK" --settings "$TMP/settings.json" \
-  --restricted --output-format json --max-budget-usd 0.10 \
-  > "$TMP/run2.out" 2> "$TMP/run2.err"
-```
-
-結果: 終了コード 1。同じ HTTP 400 `Credit balance is too low`（`terminal_reason: api_error`）。セッション ID `4069eb6a-951e-47d1-a917-656ca719db88`。stderr は空（0 bytes）。
-
-- 2 セッション終了後の実測:
-  - `events.sqlite` のイベント数: 8（2 セッション × 4）
-  - `incoming.jsonl`: 2578 bytes（1 セッションあたり 1289 bytes × 2。1 セッション分が 1289 bytes であることは 3.3 の時点で実測）
-  - `doctor`: `events: 8（sessions=2, first=2026-12-24T22:27:39.230Z, last=2026-12-24T22:27:45.958Z）`
-
-### 3.5 確認コマンド
-
-```bash
-bash scripts/session_analytics.sh doctor --db "$TMP/events.sqlite" --settings "$TMP/settings.json"
-bash scripts/session_analytics.sh report --format json --db "$TMP/events.sqlite"
-bash scripts/session_analytics.sh report --db "$TMP/events.sqlite"
-bash scripts/session_analytics.sh export --db "$TMP/events.sqlite"
-sqlite3 "$TMP/events.sqlite" "select type, count(*) from events group by type order by type;"
-```
-
-補足: ヘルプ記載の正しい指定は `report --format json`。`report --json` はエラーにならず Markdown を出力した（JSON にはならない）ため、JSON 取得には `--format json` を使った。
-
-## 4. 観測されたイベント
-
-2 セッション × 4 イベント = 計 8 イベント。全イベント `cli: "claude-code"`、`cliVersion: "2.1.357"`、`repo: "Schnee-dev"`、`confidence: "measured"`。
-
-| セッション | 時刻（UTC） | イベント | 主なメタデータ |
+| セッション | 実行内容 | 記録されたイベント | `turn.end` |
 |---|---|---|---|
-| `ca084347-…` | 2026-12-24T22:27:39.230Z | `session.start` | `result: startup` |
-| `ca084347-…` | 2026-12-24T22:27:39.299Z | `user.prompt` | `result: submitted`, `turnId: 4b2a6e94-…` |
-| `ca084347-…` | 2026-12-24T22:27:39.299Z | `turn.start` | `result: started`, 同上 `turnId` |
-| `ca084347-…` | 2026-12-24T22:27:40.165Z | `session.end` | `result: other`, 同上 `turnId` |
-| `4069eb6a-…` | 2026-12-24T22:27:45.040Z | `session.start` | `result: startup` |
-| `4069eb6a-…` | 2026-12-24T22:27:45.071Z | `user.prompt` | `result: submitted`, `turnId: ede0edab-…` |
-| `4069eb6a-…` | 2026-12-24T22:27:45.071Z | `turn.start` | `result: started`, 同上 `turnId` |
-| `4069eb6a-…` | 2026-12-24T22:27:45.958Z | `session.end` | `result: other`, 同上 `turnId` |
+| `d9e66534` | schnee-review を Skill 起動（`--restricted` なし、cwd=`work`、`--allowedTools Skill`） | session.start → user.prompt → turn.start → skill.invoke → skill.executed(completed, 14.0ms) → turn.end(completed) → session.end | あり |
+| `bcaeff63` | 存在しないファイルを Read（`--restricted` なし、cwd=`work`、`--allowedTools Read`） | session.start → user.prompt → turn.start → tool.start(Read) → tool.failure(Read, 13.0ms) → turn.end(completed) → session.end | あり |
+| `7becc95b` | `Reply with exactly: OK`（`--restricted`、cwd=`work`） | session.start → user.prompt → turn.start → turn.end(completed) → session.end | あり |
 
-種別カウント（8 件全体）: `session.start` 2、`user.prompt` 2、`turn.start` 2、`session.end` 2。
+3/3 セッションで `turn.end` が記録された。
 
-- **発火確認できたフック**: `SessionStart` → `session.start`、`UserPromptSubmit` → `user.prompt` と `turn.start`、`SessionEnd` → `session.end`。
-- **発火しなかった（できなかった）もの**: `Stop` → `turn.end`、`StopFailure` → `turn.end(error)`、`PreToolUse` / `PostToolUse` / `PostToolUseFailure` → `tool.*` / `skill.*` / `test.result`、`SubagentStart` / `SubagentStop`、`TaskCompleted`、`Interrupt`。API エラーでモデルが応答・ツール呼び出しを行う前に CLI が終了したため、正常なターン完了やツール実行が起きていない。
-- API エラー終了時は `Stop` も `StopFailure` も発火せず、`turn.start` が未完了スパンとして残り、`session.end` の `result` は `other` になった（CLI 2.1.357 のこの失敗経路での実観測）。
-- `errors.log` は生成されず 0 行。`incoming.jsonl` は 1 セッション後 1289 bytes、2 セッション後 2578 bytes。隔離（quarantine）0 件。
+### 3.3 インストーラ修正後の最終確認（一時 DB `sa-final-1hsTrW`）
 
-## 5. doctor / report / export の結果
+`tools/session-analytics/src/hooks.ts` で `Stop` / `StopFailure` / `Interrupt` を同期（`async: false`）、それ以外を `async: true` とする修正後、新しい一時設定へ `install-hooks --settings <tmp>/settings.json --apply` を実行:
 
-### doctor（終了コード 0）
+- `install-hooks: 追加=12 更新=0`（12 イベント）
+- 生成された handler: `Stop` / `StopFailure` / `Interrupt` は `async: false`、`PreToolUse` / `SessionEnd` などは `async: true`、すべて `timeout: 5`
+- 一時作業ディレクトリ `<tmp>/work` から schnee-review を Skill 起動（`--allowedTools Skill`、`--max-budget-usd 0.30`、`--max-turns 5`）→ 結果 `DONE`、3 turns、成功、セッション `11a47d42-7698-4f0a-b70a-5daed5296b49`
+- 記録イベント（7 件、すべて `cli: "claude-code"` / `cliVersion: "2.1.357"` / `confidence: "measured"`）:
+  1. `session.start`（`result: startup`）
+  2. `user.prompt`（`result: submitted`）
+  3. `turn.start`（`result: started`）
+  4. `skill.invoke`（`tool: Skill`, `skill: schnee-review`, `result: started`）
+  5. `skill.executed`（`tool: Skill`, `skill: schnee-review`, `result: completed`, `duration_ms: 20.0`）
+  6. `turn.end`（`result: completed`）
+  7. `session.end`
+- 実設定の SHA-256 は作業前後で一致し、既定 DB ディレクトリは存在しないまま。
 
-**doctor は DB 全体を集計する**ため、2 セッション実行後の出力は次のとおり（実測）:
+## 4. 観測されたイベント・未確認
 
-- `db exists: yes`、`disabled: no`、`excludedRepos: なし`
-- recorder script あり、`errors.log: 0 行`、`spool (incoming.jsonl): 2578 bytes`
-- settings: あり、valid JSON: yes、hooks 導入済み 12 イベント、未導入イベントなし、状態「導入済み（コマンド一致）」
-- `events: 8`（`sessions=2`, first `2026-12-24T22:27:39.230Z`, last `2026-12-24T22:27:45.958Z`）
-- `quarantine: 0`、`sync_state: 0`、`hook tag: schnee-session-analytics`
-- 1 セッション実行後の時点では `events: 4`（`sessions=1`, first `2026-12-24T22:27:39.230Z`, last `2026-12-24T22:27:40.165Z`）、spool 1289 bytes だった（§3.3）。
+実機で記録を確認したイベント種別（計 10）:
 
-### report（`--format json`、終了コード 0）
+- セッション: `session.start`, `session.end`, `user.prompt`, `turn.start`, `turn.end`（completed）
+- ツール: `tool.start`, `tool.end`（Read）, `tool.failure`（存在しないファイルの Read、`error_class: tool_failure`）
+- スキル: `skill.invoke`, `skill.executed`（schnee-review）
 
-**report は `--session` 省略時に最新セッションだけを対象にする**ため、出力は最新の 1 セッション分（全 DB の 8 件ではない）:
+未確認（実機で発火を確認できていない）:
 
-- 対象: セッション `4069eb6a-951e-47d1-a917-656ca719db88`
-- `counts.events: 4`、`byType`: `session.start` 1 / `user.prompt` 1 / `turn.start` 1 / `session.end` 1
-- `turns: 0`、`agents: 0`、`tools: 0`、`skillsInvoked: 0`、`skillsExecuted: 0`、`testResults: 0`
-- データ期間 `2026-12-24T22:27:45.040Z`〜`2026-12-24T22:27:45.958Z`、壁時計幅 `wallSpanMs: 918`
-- `elapsed.unionMs: 0`（`turn.end` が無くターン区間を確定できないため）、未観測 `gapMs: 918`
-- `unobserved.unclosedSpans` に `turn.start`（`22:27:45.071Z`, `cc-c22c3983…`）が 1 件。`hookFailures.count: 0`
-- Markdown レポートも生成成功。`report --json` では Markdown になる点に注意（§3.5）。
+- `StopFailure` → `turn.end`（error）、`Interrupt` → `turn.end`（interrupted）
+- `SubagentStart` / `SubagentStop` → `agent.start` / `agent.end`
+- `TaskCompleted` → `task.end`
+- `test.result`（Bash のテストコマンド実行を伴うセッション）
+- `SessionEnd` は全実行で記録されたが、`async: true` のまま長時間セッションで遅延・取りこぼしが無いかは未確認。
+- `Stop` 系の `StopFailure` / `Interrupt` は同期化したが、実機でその分岐自体は未発火。
 
-### export（終了コード 0）
+## 5. doctor / report / export の結果（最終確認 `sa-final-1hsTrW`）
 
-- 契約 v1 JSONL を 8 行出力（2 セッション分、全 DB）。種別は上記 4 種のみ。パース可能。
+- doctor（終了コード 0）: `db exists: yes`、`disabled: no`、`recorder script あり`、`errors.log: 0 行`、`spool (incoming.jsonl): 2440 bytes`、`settings valid JSON: yes`、`hooks 導入済みイベント（12）`、`hooks 未導入イベント: なし`、`hooks 状態: 導入済み（コマンド一致）`、`events: 7（sessions=1, first=2026-12-30T19:10:51.135Z, last=2026-12-30T19:10:58.888Z）`、`quarantine: 0`、`sync_state: 0`、`hook tag: schnee-session-analytics`
+- report（`report --format json`、終了コード 0）: `counts.events: 7`、`byType` は 7 種別が各 1、`turns: 1`、`tools: 0`、`skillsInvoked: 1`、`skillsExecuted: 1`、`proposals: 0`、`testResults: 0`、`elapsed.unionMs: 7381`、`elapsed.wallSpanMs: 7753`、`elapsed.gapMs: 372`、`skills` に schnee-review（invoked 1 / executed 1 / completed 1 / failed 0）、`hookFailures.count: 0`
+- export（終了コード 0）: 契約 v1 JSONL を 7 行出力
+- `errors.log` は生成されず、隔離（quarantine）0 件、spool は 2440 bytes。
 
-## 6. 確認できた事実 / 未確認
+## 6. 原因と修正・次の一手
 
-### 実機で確認できた事実（一部実機確認: 4 event types in temp DB）
-
-- Claude Code `2.1.357` が `--settings <file>` で渡した一時 settings の 12 イベントの hooks（`async: true`）を読み込み、`SessionStart` / `UserPromptSubmit` / `SessionEnd` で `hook-recorder.ts` を実行した。
-- レコーダーは `SCHNEE_ANALYTICS_DB` の一時 SQLite と `incoming.jsonl` に書き込み、`SCHNEE_ANALYTICS_CLI_VERSION=2.1.357` が `cliVersion` に反映された。
-- `UserPromptSubmit` から `user.prompt` と `turn.start` の 2 イベントが同一 `turnId` で生成された。`cwd` の basename は `Schnee-dev` として記録され、プロンプト本文やフルパスは保存されなかった。
-- `install-hooks --settings <tmp> --apply` は 12 イベントを追加し、既存ファイルのバックアップを自動作成した。
-- doctor（DB 全体: 8 events / 2 sessions）、report（最新セッション: 4 events）、export（8 行）が一時 DB で正常動作した。実設定ハッシュと既定 DB ディレクトリは不変。
-
-### 未確認（BLOCKED: API credit error）
-
-- 正常ターン完了時の `Stop` → `turn.end`（`result: completed`）の発火。
-- ツール実行を伴う `PreToolUse` / `PostToolUse` / `PostToolUseFailure` → `tool.start` / `tool.end` / `tool.failure`、Skill 呼び出し時の `skill.invoke` / `skill.executed`、`Read` 等を使った 2 回目プロンプトでのツールイベント。
-- `StopFailure` / `Interrupt`、`SubagentStart` / `SubagentStop`、`TaskCompleted` の実機発火。
-- `async: true` フックが長時間セッションで遅延なく DB に反映されるか、複数フック並列時の挙動。
-- `--restricted` を付けない通常起動（実ユーザー settings 込み）での挙動。今回は隔離のため `--restricted` を常時使用した。
-
-## 7. エラーと次の一手
-
-- ブロッカーはフックやレコーダーではなく、モデル API の課金状態: HTTP 400 `invalid_request_error` / `result: "Credit balance is too low · Add funds: clau.de/add-funds"`。再実行した 2 回とも同一エラーで再現した。
-- 次の一手（残高または別認証が使える状態になったら、同じ一時隔離で再実行）:
-  1. 新しい一時ディレクトリで `install-hooks --settings <tmp>/settings.json --apply` を再実行。
-  2. `SCHNEE_ANALYTICS_DB=<tmp>/events.sqlite SCHNEE_ANALYTICS_CLI_VERSION=2.1.357 claude -p "Reply with exactly: OK" --settings <tmp>/settings.json --restricted --output-format json` を実行し、`turn.end` と `session.end` を確認。
-  3. 続けて `Read` ツールを 1 回使うプロンプト（例: `--allowedTools Read` を追加）や Skill 呼び出しを実行し、`tool.start` / `tool.end` と `skill.invoke` / `skill.executed` を確認。
-  4. 実行後に `doctor` / `report --format json` / `export` を一時 DB で確認し、実設定ハッシュと既定 DB ディレクトリが不変であることを再確認する。
-- 検証用の一時ディレクトリはレポート作成後に削除した（証拠の数値・抜粋は本ドキュメントに転記済み）。
+- **原因**: `install-hooks` が全 12 イベントの handler に `async: true` を付けていた。`Stop` は CLI の終了直前に発火するため、非同期の子プロセスが記録を終える前に終了して `turn.end` を取りこぼすことがある（修正前は 7 セッション中 4 セッションで欠落）。`PreToolUse` 等の実行中イベントは非同期でも記録できていた。
+- **修正**: `Stop` / `StopFailure` / `Interrupt` は `async: false` で同期実行にし、インストーラは旧 `async: true` 設定を更新する（`SYNC_HOOK_EVENTS`、`tools/session-analytics/src/hooks.ts`）。回帰テストは `tools/session-analytics/test/hooks.test.ts`（同期設定と旧設定からの更新）。
+- **次の一手（未着手）**:
+  1. SubagentStart/Stop・TaskCompleted・test.result・StopFailure・Interrupt を実機で発火させる。
+  2. 長時間セッション・複数フック並列時の `async: true` イベント（tool/skill 等）の取りこぼし有無を測る。
+  3. Codex / OpenCode は実機未検証のまま（`docs/session-analytics-adapters.md`）。

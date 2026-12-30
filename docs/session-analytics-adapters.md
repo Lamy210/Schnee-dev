@@ -1,6 +1,6 @@
 # session-analytics イベントアダプター比較（Claude Code / Codex / OpenCode）
 
-最終更新: 2026-12-25
+最終更新: 2026-12-30
 
 `tools/session-analytics` は、ホストごとのイベントを契約 v1 のメタデータイベントに変換するアダプターを持つ。Claude Code アダプターは既存の `src/recorder.ts` / `bin/hook-recorder.ts` 経路のまま変更しておらず、Codex と OpenCode は `tools/session-analytics/adapters/` に分離して実装している。
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 実装場所 | `bin/hook-recorder.ts`, `src/recorder.ts`, `src/hooks.ts` | `adapters/codex.ts`, `adapters/codex-hook-recorder.ts`, `adapters/codex-install.ts` | `adapters/opencode.ts`, `adapters/opencode-plugin/index.ts` |
 | 実装状態 | 既存（変更なし） | 実装済み（公式記載のみ） | 実装済み（公式ドキュメント＋v2.3.2 型定義に基づく） |
-| 実機検証状態 | Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)） | **公式記載のみ・実機未検証**（Codex CLI はこのマシンに未導入） | **実サーバー未検証**。`opencode --version` = v2.3.2 を確認したが、実プラグインとしてのロード・発火は未確認。実ユーザー設定は未変更 |
+| 実機検証状態 | Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)） | **公式記載のみ・実機未検証**（Codex CLI はこのマシンに未導入） | **実サーバー未検証**。`opencode --version` = v2.3.2 を確認したが、実プラグインとしてのロード・発火は未確認。実ユーザー設定は未変更 |
 | 公式ドキュメント（取得日） | https://code.claude.com/docs/en/hooks 、https://code.claude.com/docs/en/tools-reference 、https://code.claude.com/docs/en/skills （2026-12-24） | https://developers.openai.com/codex/hooks 、https://developers.openai.com/codex/config-reference （2026-12-25） | https://opencode.ai/docs/plugins/ 、https://opencode.ai/docs/build/plugins/ 、https://opencode.ai/docs/build/plugins/server/ 、https://opencode.ai/docs/build/plugins/migrate-v1/ 、https://opencode.ai/docs/build/api/ （2026-12-25）。ペイロード型は `@opencode/plugin@2.3.2` / `@opencode/client@2.3.2` の公開型定義（`https://registry.npmjs.org/@opencode/plugin/-/plugin-2.3.2.tgz` 、`https://registry.npmjs.org/@opencode/client/-/client-2.3.2.tgz`、2026-12-25 取得）と照合 |
 | 公式イベント／フック名 | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop`, `StopFailure`, `Interrupt`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `SubagentStop`, `TaskCompleted` | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt` を導入・変換。公式には `PermissionRequest`, `PreCompact`, `PostCompact`, `PreModelRequest`, `PostModelRequest` もあるが未導入・未変換 | `ctx.event.subscribe` の `session.created`, `session.deleted`, `session.execution.started`, `session.execution.succeeded`, `session.execution.failed`, `session.execution.interrupted`, `session.skill.activated`。フックは `ctx.tool.hook("execute.before" / "execute.after")` と `ctx.session.hook("prompt")` |
 | 設定の置き場所 | `~/.claude/settings.json`（`CLAUDE_CONFIG_DIR` / `--settings` で上書き） | `$CODEX_HOME/hooks.json`（未設定時 `~/.codex/hooks.json`）。システム・信頼済みプロジェクト・`config.toml` の `[[hooks.*]]` も公式に記載 | `opencode.json(c)` の `plugins`。グローバルは `~/.config/opencode/opencode.jsonc`、プロジェクトは `./opencode.jsonc` / `./.opencode/opencode.jsonc`。`plugins/` ディレクトリ自動検出もある（`~/.config/opencode/plugins/`、`.opencode/plugins/`） |
@@ -104,7 +104,7 @@ JSON
 
 - Codex は **公式記載のみ・実機未検証**。`codex` バイナリはこのマシンに存在せず、実セッションでのフック発火・`/hooks` の trust フロー・`hooks.json` の読み込みは確認していない。テストは公式スキーマに基づく架空 payload と一時ファイルのみ。
 - OpenCode はインストール済み v2.3.2 の型定義と公式ドキュメントに基づくが、**実サーバーでのプラグインロード・イベント発火・実セッション取り込みは未検証**。一時プロジェクト設定の例も実行していない。実ユーザー設定は変更していない。
-- Claude Code 既存アダプターの動作は変更していない。Claude Code は一部実機確認（2026-12-24: 実 CLI 2.1.357・一時 settings/DB で session.start / user.prompt / turn.start / session.end を確認。Stop・ツール系・Skill は API 課金エラーで未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。提案の観測不能、tokens/cost 不明などは `docs/session-analytics.md` のまま。
+- Claude Code 既存アダプターのイベント変換は変更していない（2026-12-30 に Stop / StopFailure / Interrupt の hook を同期実行へ変更）。Claude Code は一部実機確認（2026-12-30: 実 CLI 2.1.357・一時 settings/DB で 10 イベント種別を確認。StopFailure・Interrupt・SubagentStart/Stop・TaskCompleted・test.result は未確認。詳細: [docs/session-analytics-live-check.md](session-analytics-live-check.md)）。提案の観測不能、tokens/cost 不明などは `docs/session-analytics.md` のまま。
 - 3 アダプターとも、保存前に契約 v1 の全文字列へ秘密情報の伏字（`[REDACTED...]`）・制御文字除去・長さ制限を適用し、未知の追加フィールドは破棄する。`eventId` はホスト・セッション・イベント種別・識別子（OpenCode はイベント ID／ツール呼び出し ID／messageID、Codex は `tool_use_id`／`turn_id` 等）の SHA-256 先頭で、再送時は SQLite の主キーで冪等に無視される（JSONL spool には重複行が残り得るが `ingest` で冪等）。
 - `PostToolUse` / `execute.after` のテスト成否推定はコマンド文字列の正規表現とステータス／出力の失敗らしさによるヒューリスティックであり、テストランナー以外の失敗や出力形式の違いを取りこぼす可能性がある。コマンド・出力本文は保存しない。
 - SQLite 書き込み失敗時は JSONL spool を残して exit 0 / 例外なしで退避する（Codex recorder は exit 0、OpenCode plugin は例外なし）。自動再取り込みはしない。必要なら `./scripts/session_analytics.sh ingest <data-dir>/incoming.jsonl` を実行する。

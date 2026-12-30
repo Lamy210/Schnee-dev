@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-30 — session-analytics 実機検証の再開と Stop 系フックの同期化
+
+- **実機検証**: API 復旧後に一時 settings/DB で Claude Code 2.1.357 のライブ確認を再実行し、10 イベント種別（session / turn、tool.start / tool.end / tool.failure、skill.invoke / skill.executed）を確認した。詳細は `docs/session-analytics-live-check.md`。
+- **原因と修正**: `Stop` / `StopFailure` / `Interrupt` が `async: true` だと CLI 終了時に `turn.end` を取りこぼす（7 セッション中 4 で欠落、同期化後 3/3 で記録）ため、`tools/session-analytics/src/hooks.ts` に `SYNC_HOOK_EVENTS` を追加し、これらを `async: false` にした。旧 `async: true` 設定も `install-hooks` で更新する。
+- **テスト**: `tools/session-analytics/test/hooks.test.ts` に同期設定の確認と旧 async 設定からの更新テストを追加。`node --test tools/session-analytics/test/*.test.ts` は 62 件 pass。
+- **検証（実測）**: 修正後インストーラで一時設定を作成し、`skill.invoke` → `skill.executed` → `turn.end` → `session.end` を含む 7 イベントのセッションを確認した。doctor / report / export は正常、実設定の SHA-256 は不変、既定 DB は未作成。詳細は `docs/session-analytics-live-check.md`。
+
 ## 2026-12-30 — check_docs_stats.sh の検査強化と回帰テスト
 
 - **検査の修正**: description の集計を本文全体ではなく frontmatter のみから読み、空の description を NG にした。`docs/skill-system.md` の schnee-review パッケージ行数検査は、review が最大のときだけ動く条件を外して常に実施する（最大・最小は §2 の検査で別途確認）。
