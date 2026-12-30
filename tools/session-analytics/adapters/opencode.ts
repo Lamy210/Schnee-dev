@@ -251,13 +251,27 @@ export function mapOpenCodeToolHook(
   };
   const events: SessionEvent[] = [];
 
+  // OpenCode v2.3.2 does not publish session.skill.activated for the model's
+  // `skill` tool call; its tool hook still carries the skill id in input.id.
+  // Record the same skill.invoke/skill.executed contract as Claude Code.
+  const input = p.input && typeof p.input === 'object' && !Array.isArray(p.input)
+    ? (p.input as Record<string, unknown>)
+    : undefined;
+  const skillId = tool.toLowerCase() === 'skill' ? str(input?.id) : undefined;
   if (phase === 'execute.before') {
-    const ev = buildEvent('opencode', {
-      ...base,
-      kind: 'tool.start',
-      type: 'tool.start',
-      extra: { tool, result: 'started', evidenceRef: callId },
-    });
+    const ev = skillId
+      ? buildEvent('opencode', {
+          ...base,
+          kind: 'skill.invoke',
+          type: 'skill.invoke',
+          extra: { tool: 'skill', skill: skillId, result: 'started', evidenceRef: callId },
+        })
+      : buildEvent('opencode', {
+          ...base,
+          kind: 'tool.start',
+          type: 'tool.start',
+          extra: { tool, result: 'started', evidenceRef: callId },
+        });
     if (ev) events.push(ev);
     return events;
   }
@@ -266,6 +280,23 @@ export function mapOpenCodeToolHook(
   if (status !== 'completed' && status !== 'error') return [];
   const durationMs = num(opts.durationMs);
   const failed = status === 'error';
+  if (skillId) {
+    const skillEvent = buildEvent('opencode', {
+      ...base,
+      kind: failed ? 'skill.executed.failed' : 'skill.executed',
+      type: 'skill.executed',
+      extra: {
+        tool: 'skill',
+        skill: skillId,
+        result: failed ? 'failed' : 'completed',
+        errorClass: failed ? 'tool_failure' : undefined,
+        durationMs,
+        evidenceRef: callId,
+      },
+    });
+    if (skillEvent) events.push(skillEvent);
+    return events;
+  }
   const failureEvent = buildEvent('opencode', {
     ...base,
     kind: failed ? 'tool.failure' : 'tool.end',

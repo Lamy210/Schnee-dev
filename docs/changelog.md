@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — 残課題検証: OpenCode skill 補完・非同期フック測定・予算超過
+
+- **OpenCode 追加検証**: 一時 HOME・一時プロジェクトで `serve` + `run --server` と `--standalone run` を比較し、`serve` では `session.created` が届き `session.start(created, measured)` が記録されることを確認した。`execution.failed`（存在しないモデルで RC=1）と `execution.interrupted`（`opencode api session.interrupt`）も契約 `turn.end` に変換されることを確認した。API 直接起動の `session.skill.activated` は `skill.invoke` に変換される一方、モデルの `skill` ツールではイベントが届かずツールフックだけが発火した。
+- **OpenCode 修正**: `tools/session-analytics/adapters/opencode.ts` の `mapOpenCodeToolHook` で `tool: "skill"` の `input.id` を読み、`execute.before` → `skill.invoke`、`execute.after` completed/error → `skill.executed`（`durationMs` 付き）へ変換するようにした。通常ツールの `tool.start` / `tool.end` / `tool.failure` は維持。テストを追加し `node --test tools/session-analytics/test/*.test.ts` は 64 件 pass。実機の `@demo-skill` 実行で `skill.invoke` → `skill.executed` を確認した。
+- **非同期フックの取りこぼし測定**: Claude Code 2.1.357 の一時 settings/DB で 20 Read 連続、30 Read 連続（tool イベント区間 1.765 秒）、3 セッション同時実行（各 10 Read・同一 DB）、68.8 秒セッション（Bash sleep 45 + Read）を測定し、すべて tool.start/tool.end の欠落 0 件、`turn.end`・`session.end` 記録、`errors.log` なしだった。
+- **予算超過**: `claude -p --max-budget-usd 0.01` は CLI result が `error_max_budget_usd` でも、hook は `session.start` / `turn.start` / `user.prompt` / `session.end(reason=other)` のみで `turn.end` が無かった。予算超過の理由は hook 入力に無く、`SessionEnd` から `turn.end` を生成すると正常終了や他の `other` 終了と区別できず重複も生むため、推定 `turn.end` は生成せず未完了スパンとして報告する方針にした。
+- **ドキュメント**: `docs/session-analytics-live-check.md`、`docs/session-analytics.md`、`docs/session-analytics-adapters.md`、`tools/session-analytics/README.md`、`README.md` の実機検証状態・未確認事項・制約を同期した。
+- **検証（実測）**: 変更後に `node --test tools/session-analytics/test/*.test.ts`（64件）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`bash -n scripts/*.sh`、`git diff --check HEAD` を実行して確認する。
+
 ## 2026-12-31 — 実機イベント検証の完了と OpenCode の推定 session.start
 
 - **Claude Code 実機検証の拡張**: 一時 settings/DB・一時 HOME の隔離環境で 12 hook イベントすべてを発火確認し、契約 14 種別（test.result 成功/失敗、task.end、agent.start/end、turn.end の error / interrupted を含む）を確認した。StopFailure / Interrupt は対話 TUI では発火したが、`-p` 実行の API エラー／control_request interrupt では未発火で `turn.end` が無かった。予算超過時も `turn.end` 欠落を観測。詳細は `docs/session-analytics-live-check.md`。
