@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — 主担当4スキルのモード・ロード方針とE01–E25 fixture割当
+
+- **主担当スキル調整**: `schnee-code-map` / `schnee-learn` / `schnee-debug` / `schnee-research` のdescriptionに主担当モードを追記し、非対象を「主目的の場合」と明記して必要時だけ補助で入る条件を本文へ追加した。各SKILL.mdは149–150行を維持し、`references/ir-lite-contract.md` へのポインタを追加した。description合計は5,468→5,623文字。
+- **モードとロード方針**: `docs/code-understanding/design.md` に4スキルのモード・補助条件と、Claude Code / Codex / OpenCode の探索先・共通指示・実機確認状況・段階開示・手動フォールバック方針を追加した。`docs/skill-catalog.md` の互換性表も同期した。
+- **fixture割当**: `docs/code-understanding/fixture-allocation.md` を追加し、128ファイルの再利用/不足マップとE01–E25の既存再利用・部分再利用・新規割当、入力と期待出力の分離パスを確定した。`eval-cases.draft.json` に `fixtureAllocation` を追加し、`docs/code-understanding/eval-plan.md` と `current-state.md` から参照した。新規fixture本体は5.1で作成する。
+- **タスク更新**: `openspec/changes/integrate-code-understanding/tasks.md` の1.3・1.6を完了にし、`docs/skill-evaluation.md` のdescription統計を同期した。
+- **検証（実測）**: `check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — P0 IR-lite 共通出力契約と配布コピー検査
 
 - **共通出力契約**: `skills/schnee-code-map/references/ir-lite-contract.md` をP0 IR-liteの正本として追加した。Snapshot / Evidence / Claim / Coverage / Step-lite / Scenario-lite / DocEvidence-lite の必須項目、ID、根拠区分、Coverage、モード別最小構成、`schemaVersion=1`をP1 validator通過出力だけに限定する境界を定義した。
