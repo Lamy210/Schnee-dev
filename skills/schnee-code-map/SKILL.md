@@ -88,7 +88,8 @@ description: "Map code flow: 複数ファイル間の呼び出し関係・デー
 - 図の型・選び方・凡例・Mermaid の安全な書き方・ASCII/表のフォールバック → [references/diagram-patterns.md](references/diagram-patterns.md)（図を描くとき必ず読む）
 - 行番号・観測と推測の分け方・動的経路・読む順番 → [references/path-verification.md](references/path-verification.md)（検証や根拠を示すとき）
 - Level 別の出力テンプレート・記入例 → [references/output-templates.md](references/output-templates.md)（通常の説明・差分・スクリプトの出力前に読む）
-- 単一コードの意味・構文・型 → schnee-learn ／ 仕様・完成イメージ → schnee-visual-spec ／ バグの原因調査 → schnee-debug
+- 現状・branch差分 → [references/snapshot-and-branch.md](references/snapshot-and-branch.md) ／ trace・反復 → [references/execution-and-trace.md](references/execution-and-trace.md)
+- 意味 → schnee-learn ／ 仕様 → schnee-visual-spec ／ 原因 → schnee-debug ／ 権限・secret → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 - 差分の欠陥・良否・マージ判断 → schnee-review ／ 既存規約との一貫性 → schnee-consistency ／ テスト設計 → schnee-test ／ 採用案の決定 → schnee-decision
 
 ## 9. 出力の形（Level 1 + 2 を15〜30行目安、根拠は省かない）

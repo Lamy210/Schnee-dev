@@ -19,10 +19,10 @@
 ## 2. 現状の数値（2026-12-31）
 
 - スキル: 21本。description の合計は 5,623 文字（常時コンテキストに入る索引。トークン数は未計測）
-- 本文: 合計 3,108 行。references: 合計 5,258 行（うち schnee-review が 424 行）
+- 本文: 合計 3,110 行。references: 合計 5,891 行（うち schnee-review が 509 行）
 - eval ケース: 合計 666 件
   - should_trigger 190 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 128
-- 深さ: パッケージ最小は schnee-question 309 行、最大は schnee-code-map 614 行。21本すべて 300 行以上（references を含む）
+- 深さ: パッケージ最小は schnee-question 309 行、最大は schnee-code-map 798 行。21本すべて 300 行以上（references を含む）
 - fixture を持つのは21本（全スキル）
 - 同一文面の `should_not_trigger` を複数スキルで使い回していない（0組。`scripts/check_evals.sh` で検査）
 - should_not_trigger のうち別スキルの正例にもなっている「難しい負例」は 6件（schnee-learn 3 / schnee-finish 1 / schnee-retrospective 1 / schnee-skill-eval 1）
@@ -144,7 +144,7 @@ Anthropic 公式 `skill-creator`（485行）と `plugin-dev` の `skill-developm
 | 項目 | 今の値 | 考え方 |
 |---|---|---|
 | description の常時コスト | 21本で 5,623 文字 | 毎ターン読まれる索引。増やすほど全セッションが遅く・高くなる |
-| 本文 + references | 3,108 行 + 5,258 行 | 発動したときだけ。references はさらに必要時だけ |
+| 本文 + references | 3,110 行 + 5,891 行 | 発動したときだけ。references はさらに必要時だけ |
 | eval 1周 | 666 ケース × 3 回 = 1,998 回 | 1回36秒なら約20.0時間、132秒なら約73.3時間。全部は回さない |
 | 記憶の読み出し | 初回に reflect、毎ターン page roster | 遅いなら `pageRefreshEveryTurns` や `autoInject` を調整する |
 

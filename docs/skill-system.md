@@ -19,7 +19,7 @@ evals/<name>/
 |---|---|---:|
 | SKILL.md | 100-150 | 500（公式仕様。150 超は `check_skills.sh` で警告、500 超は失敗） |
 | references 合計 | 150-350 | 制限なし（段階開示） |
-| パッケージ合計 | 350-550 | 超過は理由を説明する（`schnee-code-map` は共通出力契約の参照を含むため 614 行、`schnee-review` はレビュー手順と TS 固有チェックのため 573 行） |
+| パッケージ合計 | 350-550 | 超過は理由を説明する（`schnee-code-map` はP0コード理解参照を含むため 798 行、`schnee-review` はレビュー手順と TS 固有チェックのため 659 行、差分trace参照を含む） |
 
 行数を埋めるための冗長化は禁止。必要な詳細だけ段階的に読む形にする。
 
@@ -141,3 +141,4 @@ SKILL.md は 100〜150 行を目安に収め、`scripts/check_skills.sh` が 150
 - 共通項目は Snapshot / Evidence / Claim / Coverage と、必要な Step-lite / Scenario-lite / DocEvidence-lite。全行・全変更の依頼は既定の短さより網羅を優先する。
 - `schemaVersion=1` は P1 validator を通った完全IRだけが名乗る。P0の意味的正しさは独立評価者が根拠と照合する。
 - 参照追加時は `scripts/test_install.sh` で配置先の解決を確認し、行数・docs統計（`docs/skill-evaluation.md`）を同期する。
+- 権限・秘密・外部照会・部分出力・再開の共通参照は `skills/schnee-code-map/references/safety-and-permissions.md` を正本として6スキルへ同一コピーし、`check_skills.sh` で一致を検査する。

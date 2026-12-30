@@ -108,6 +108,24 @@ else
   done
 fi
 
+# 8. 権限・秘密・外部照会の共通参照も code-map を正本とし、6スキルの配布コピーが同一か確認する
+safety_ref="skills/schnee-code-map/references/safety-and-permissions.md"
+if [ ! -f "$safety_ref" ]; then
+  echo "NG: 安全境界の正本 $safety_ref が存在しない"
+  fail=1
+else
+  for name in schnee-code-map schnee-learn schnee-debug schnee-research schnee-review schnee-test; do
+    copy_ref="skills/$name/references/safety-and-permissions.md"
+    if [ ! -f "$copy_ref" ]; then
+      echo "NG: 安全境界のコピー $copy_ref が存在しない"
+      fail=1
+    elif ! cmp -s "$safety_ref" "$copy_ref"; then
+      echo "NG: $copy_ref が正本 $safety_ref と一致しない（正本を変更したらコピーを同期する）"
+      fail=1
+    fi
+  done
+fi
+
 if [ "$fail" -eq 0 ]; then
   echo "OK: 全チェック合格"
 else

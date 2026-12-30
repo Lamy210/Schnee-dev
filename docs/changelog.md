@@ -2,6 +2,16 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — P0コード理解の説明モード参照と共通安全境界
+
+- **code-map**: `snapshot-and-branch.md` に固定Snapshot・比較モード（branch/endpoint/index/unstaged/worktree/range/ahead-behind/PR）・全変更一覧・変更前後traceを追加した。`execution-and-trace.md` にTB trace・周回/再帰/非同期・値/参照/型/状態・複数シナリオ・ASCII/Mermaid fallbackを追加した。
+- **learn**: `line-and-expression.md` に全行モード・式評価順（短絡/未実行）・関数/アロー/closure/scope・型の読み方・原理の層を追加した。
+- **debug/review/test**: debug `root-cause-and-fixes.md` に最初の逸脱・潜在問題・修正前後の同一条件検証・再発防止を追加し、review に `diff-trace-and-regression.md`、test `assertions.md` に回帰と再発防止を追加した。
+- **research**: `version-resolution.md` に宣言/解決/実行/資料版の分離、matching/applicability、MDNと仕様の使い分けを追加した。
+- **共通安全境界**: `skills/schnee-code-map/references/safety-and-permissions.md` を正本として6スキルへ同一コピーを配布し、権限・読み取り範囲・redaction・構造化ExternalDocQuery・未知/部分出力・再開時の証拠無効化を統一した。`check_skills.sh` と `test_install.sh` に同一性・配置検査を追加した。
+- **ドキュメント**: `openspec/changes/integrate-code-understanding/tasks.md` の2.1–2.6を完了にし、`docs/skill-evaluation.md`・`docs/skill-system.md` の行数統計を同期した。
+- **検証（実測）**: `check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — 主担当4スキルのモード・ロード方針とE01–E25 fixture割当
 
 - **主担当スキル調整**: `schnee-code-map` / `schnee-learn` / `schnee-debug` / `schnee-research` のdescriptionに主担当モードを追記し、非対象を「主目的の場合」と明記して必要時だけ補助で入る条件を本文へ追加した。各SKILL.mdは149–150行を維持し、`references/ir-lite-contract.md` へのポインタを追加した。description合計は5,468→5,623文字。
