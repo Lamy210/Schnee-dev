@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — OpenSpec CLI v1.6.0 導入確認と Draft validate
+
+- **CLI導入確認**: `@fission-ai/openspec@1.6.0` がグローバル導入済み（`openspec --version` = 1.6.0、Node 24.18.0、MIT、engines `>=20.19.0`）であることを確認し、固定版として扱った。別環境での導入コマンドは `npm install -g @fission-ai/openspec@1.6.0`。`openspec init` は実行していない。
+- **validate実行**: `OPENSPEC_TELEMETRY=0 openspec validate integrate-code-understanding --strict --no-interactive --no-color` は `Change 'integrate-code-understanding' is valid`（exit 0）。`--json` でも `valid: true`、`issues: []`、`passed: 1 / failed: 0` を確認した。
+- **ドキュメント**: `docs/code-understanding/official-docs-and-oss.md`、`docs/code-understanding/current-state.md`、`openspec/changes/integrate-code-understanding/design.md`、`tasks.md` に固定版・実行手順・結果を記録した。5.3は前提5.1が未完了のため未チェックとし、受入条件照合と再実行は残した。
+- **検証（実測）**: OpenSpec validate（1件PASS）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD` を実行して確認する。
+
 ## 2026-12-31 — OpenCode グローバル検出・location 実測と session.start 二重記録の修正
 
 - **OpenCode グローバル設定・自動検出**: 一時 HOME で `~/.config/opencode/opencode.json` の `plugins` 配列と、`~/.config/opencode/plugins/schnee-session-analytics` から `adapters/opencode-plugin` へのディレクトリシンボリックリンクによる自動検出の両方を確認した。ローカル設定の無いプロジェクトの `--standalone run` で `session.start(inferred, estimated)` → `user.prompt` → `turn.start` → `turn.end(completed)` が記録され、`repo` はプロジェクト名、`errors.log` は無かった。実 `~/.config/opencode` は未変更。

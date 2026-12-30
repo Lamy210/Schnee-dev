@@ -15,7 +15,7 @@
 | Difftastic | https://github.com/Wilfred/difftastic | 構文に基づく差分の表示。ソース行の正本や完全な意味差の代用にはしない | P2任意 |
 | MDN | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining | 実例と演算子の挙動、互換性情報への入口 | P0人向け |
 | ECMAScript | https://tc39.es/ecma262/ | 言語の正式仕様・評価順序。live draftと確定版/対象ランタイムの差を区別 | P0必要時 |
-| OpenSpec | https://github.com/fission-ai/openspec/blob/main/docs/cli.md 、https://github.com/Fission-AI/OpenSpec/blob/main/openspec/specs/cli-validate/spec.md | change delta/validate。CLI未導入のため正式validateは未実行（tasks 5.3で承認・導入後のゲート） | 設計用 |
+| OpenSpec | https://github.com/fission-ai/openspec/blob/main/docs/cli.md 、https://github.com/Fission-AI/OpenSpec/blob/main/openspec/specs/cli-validate/spec.md | change delta/validate。CLI v1.6.0を固定版として導入済み（2026-12-31）。`openspec validate integrate-code-understanding --strict` は1件PASS（exit 0）。受入条件照合は5.1後 | 設計用 |
 
 未確認の探索候補: ts-morph (TS checkerラッパー), delta (terminal diff), Shiki (highlight), Nodeの版付きAPIページ（直開き失敗）, RFC Editor, Releases API, OSV, OpenTelemetry, CDP。後続PoCの候補で、現在版・ライセンス・機能・導入可否はunknown。利用目的や依存増加が正当化された場合だけ再調査。P0はGitと既存参照・ASCIIで完結。P1でTS checkerが不要なら導入しない。Context7等の外部API料金/データ保持・利用規約はunknown、許可前に審査。全候補のバージョン・ライセンス（Difftasticのリポジトリ表示はMIT）・脆弱性・配布方式は採用前に固定commitで照合。
 
@@ -52,6 +52,15 @@ BCDデータは datasetの固定versionを記録し、範囲/numeric比較は正
 - **最小化と検証**: リクエストは許可フィールドから `buildExternalDocRequest()` が構築し、テンプレート外の値を混ぜない。送信ログは日時・hash・allowlist ID・版だけを残し、応答snippetは公式原文と照合する。実装テストでは「自由文フィールド」「秘密を含む文字列」「内部パス」「allowlist外ID」を入力し、モックHTTPサーバーへのリクエストが0件であることを確認する。実送信のE2Eは明示承認後だけ行う。
 - **失敗時**: validator失敗・allowlist外・権限なし・ネットワーク失敗はいずれも送信せずローカル分析へ戻し、ユーザーへ理由と代替確認方法を表示する。
 
-## OpenSpec validateの前提
+## OpenSpec CLIの導入とvalidate
 
-OpenSpec CLIは現在未導入であり、本Draftでは正式validateを実行していない。構造検査・JSON解析・要件対応の簡易確認は行えるが、`openspec validate integrate-code-understanding --strict` の合格として扱わない。CLIの導入・固定版の選定・実行は承認後に行い、未実施の間は検証記録に `validate: not-run（CLI未導入）` と明記する。導入後も同じ作業環境で再実行できない場合は未確認のまま残す。
+OpenSpec CLIは `@fission-ai/openspec@1.6.0` を固定版として導入した（2026-12-31確認、Node 24.18.0、MIT、engines `>=20.19.0`）。別環境での導入コマンドは `npm install -g @fission-ai/openspec@1.6.0`。プロジェクト初期化（`openspec init`）は行わず、既存の `openspec/changes/integrate-code-understanding/` のみを対象にした。
+
+実行コマンドと結果:
+
+```bash
+OPENSPEC_TELEMETRY=0 openspec validate integrate-code-understanding --strict --no-interactive --no-color
+# Change 'integrate-code-understanding' is valid (EXIT=0)
+```
+
+`--json` でも `valid: true`、`issues: []`、`passed: 1 / failed: 0` を確認した。validateは変更の構文・構造の検査であり、受入条件照合（tasks 5.3）は 5.1 の評価ケース整備後に改めて行う。同じ作業環境で再実行できない場合は未確認として扱う。
