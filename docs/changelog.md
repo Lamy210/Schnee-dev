@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — check_evals.sh の正例重複・高類似検査を追加
+
+- **検査強化**: `scripts/check_evals.sh` で全 `should_trigger` を正規化（NFKC・小文字化・空白/句読点除去）し、同一スキル内・異スキル間の完全一致をNGにした。文字3-gramのJaccard係数が0.50以上のペアは警告する。`near_miss` は `expected_skill` の `should_trigger` と比較し、正規化完全一致をNG、高類似を警告する。
+- **閾値校正**: 既存全 `should_trigger` ペアの実測最大は異スキル間0.278、同スキル内0.610。閾値0.50で現行ベースラインの警告は6件（`schnee-code-map` 内の `should_trigger` 1件、`near_miss` と期待先 `should_trigger` 5件）。
+- **回帰テスト**: `scripts/test_check_evals.py`（6件: ベースライン、異スキル正規化重複NG、同スキル正規化重複NG、`should_trigger` 高類似警告、`near_miss` 正規化重複NG、`near_miss` 高類似警告）を追加し、CI と PR テンプレートに実行を追加した。
+- **ドキュメント**: `docs/code-understanding/eval-plan.md`、`docs/code-understanding/current-state.md`、`docs/skill-system.md`、`openspec/changes/integrate-code-understanding/tasks.md`（1.5完了）を更新した。
+- **検証（実測）**: `python3 scripts/test_check_evals.py`（6件）、`check_evals.sh`（警告6件・exit 0）、`check_skills.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD` を実行して確認する。
+
 ## 2026-12-31 — OpenSpec CLI v1.6.0 導入確認と Draft validate
 
 - **CLI導入確認**: `@fission-ai/openspec@1.6.0` がグローバル導入済み（`openspec --version` = 1.6.0、Node 24.18.0、MIT、engines `>=20.19.0`）であることを確認し、固定版として扱った。別環境での導入コマンドは `npm install -g @fission-ai/openspec@1.6.0`。`openspec init` は実行していない。

@@ -4,8 +4,9 @@
 
 ## 既存eval・fixtureとの重複監査（2026-12-31追記）
 
-`scripts/check_evals.sh` は現時点で同一文字列の `should_trigger` が複数スキルにまたがる場合だけを検出する（`positive_owner`）。表記ゆれ・語順・意味の近い正例は検出しない。P0実装の前に次を追加する。
-- 正規化（NFKC・小文字化・空白/句読点除去）後の完全一致をNG、文字3-gramのJaccard係数で高類似を警告する。閾値は既存全正例ペアで校正し、警告一覧をPRに記録する。`near_miss` の `expected_skill` とも比較する。
+`scripts/check_evals.sh` は全スキルの `should_trigger` を正規化（NFKC・小文字化・空白/句読点除去）し、同一スキル内・異スキル間の完全一致をNGにする。文字3-gramのJaccard係数が0.50以上のペアは高類似として警告する。`near_miss` は `expected_skill` の `should_trigger` と比較し、正規化完全一致をNG、高類似を警告する。閾値0.50は既存全正例ペア（異スキル間の最大0.278、同スキル内の最大0.610）を実測して校正した。回帰テストは `scripts/test_check_evals.py`。
+
+現行ベースラインの警告は6件（同スキル `should_trigger` 1件、`near_miss` と期待先 `should_trigger` 5件）。警告はCIを失敗させず、PR本文に一覧を記録する。
 - 候補プロンプトは全スキルの既存 `should_trigger` / `boundary` / `near_miss` と照合し、一致・近接があれば既存ケースの拡張を優先する。重複追加が必要な場合だけ、既存ケースとの評価目的の差をPRに書く。
 
 候補ルーティングの監査結果（固定コミット21b3798、既存evals.jsonの `should_trigger` と照合）。

@@ -64,7 +64,7 @@
 | scripts/inventory.sh | Claude CLIやインストール済みスキル・pluginの棚卸し。アプリコード構造とは別物、流用しない |
 | scripts/install.sh / test_install.sh | skills/* をコピー、既定dry-run、--target、同名更新。他のスキルを消さない。共通参照をrepo直下だけに置くと配布時に欠落するためスキル内正本＋生成/整合性検査を検討。外部ツール導入は別opt-in |
 | scripts/check_skills.sh | 本文・frontmatter・references等の静的チェック、行数上限 |
-| scripts/check_evals.sh | 6区分、最低件数5/5/3/2/3、正負重複・near_miss参照・fixture/期待出力分離 |
+| scripts/check_evals.sh | 6区分、最低件数5/5/3/2/3、正負重複・near_miss参照・fixture/期待出力分離。正例は正規化完全一致をNG、3-gram Jaccard>=0.50の高類似を警告（near_missはexpected_skillのshould_triggerと比較） |
 | scripts/check_docs_stats.sh | docs とケース・ファイル統計の整合、変更時に更新 |
 | scripts/trigger_eval.py | Claude CLI stream-json の Skill tool_useを測定する設計。OpenCode/Codex 実行証拠にはそのまま使えない。既存しきい値は各ケース多数決 >0.5 |
 | scripts/session_analytics.sh | 既存 session analytics CLI ラッパー |
