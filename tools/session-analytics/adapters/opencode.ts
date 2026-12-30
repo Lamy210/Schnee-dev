@@ -6,8 +6,10 @@
 // Exact event payload fields were cross-checked against @opencode/plugin@2.3.2 and
 // @opencode/client@2.3.2 generated types (matching installed OpenCode v2.3.2).
 // Never stores prompt/file/tool input/output/error text. Never throws to OpenCode.
+import fs from 'node:fs';
 import { appendErrorLog } from '../src/recorder.ts';
 import { dataDirFor, resolveDbPath } from '../src/config.ts';
+import { Store } from '../src/storage.ts';
 import {
   SCHEMA_VERSION,
   redactString,
@@ -459,6 +461,21 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
           log('record', err);
         }
       };
+      const hasRecordedSessionStart = (sessionId: string): boolean => {
+        try {
+          const dbPath = resolveDbPath(options.dbPath, env);
+          if (!fs.existsSync(dbPath)) return false;
+          const store = new Store(dbPath);
+          try {
+            return store.listEvents({ sessionId }).some((event) => event.type === 'session.start');
+          } finally {
+            store.close();
+          }
+        } catch (err) {
+          log('session-start-check', err);
+          return false;
+        }
+      };
       const recordWithSessionStart = (events: SessionEvent[], directory?: string): void => {
         if (events.length === 0) return;
         const sessionId = events[0].sessionId;
@@ -474,7 +491,13 @@ export function createOpenCodePlugin(options: OpenCodeAdapterOptions = {}) {
             if (typeof oldest === 'string') seenSessions.delete(oldest);
             else break;
           }
-          if (!events.some((e) => e.type === 'session.start')) {
+          // Global/auto-discovered plugins can create one instance per location in the
+          // same OpenCode server. Another instance may already have persisted a measured
+          // session.start; do not add an estimated duplicate for the same session.
+          if (
+            !events.some((e) => e.type === 'session.start') &&
+            !hasRecordedSessionStart(sessionId)
+          ) {
             const inferred = mapOpenCodeInferredSessionStart(sessionId, {
               now: nowIso(),
               cliVersion,

@@ -808,6 +808,46 @@ test('OpenCode plugin infers one estimated session.start when session.created is
   assert.equal(JSON.stringify(stored).includes('/home/fictional'), false);
 });
 
+test('OpenCode plugin does not infer duplicate session.start when another instance recorded measured start', async (t) => {
+  const { db, env } = setupStore(t);
+  let tick = FIXED_MS;
+  const pluginA = createOpenCodePlugin({
+    dbPath: db,
+    env,
+    now: () => new Date(tick),
+    cliVersion: '2.3.2-fictional',
+  });
+  const pluginB = createOpenCodePlugin({
+    dbPath: db,
+    env,
+    now: () => new Date(tick),
+    cliVersion: '2.3.2-fictional',
+  });
+  const created = {
+    id: 'evt-created-global',
+    created: FIXED_MS,
+    type: 'session.created',
+    data: { sessionID: 'oc-global-shared', location: { directory: '/home/fictional/shared-repo' } },
+  };
+  const hA = makePluginHarness([created], '/home/fictional/shared-repo');
+  const hB = makePluginHarness([], '/home/fictional/shared-repo');
+  const cleanupA = await pluginA.setup(hA.ctx);
+  await hA.done;
+  const cleanupB = await pluginB.setup(hB.ctx);
+  tick += 100;
+  await hB.regs['session.prompt']({ sessionID: 'oc-global-shared', messageID: 'm-shared', prompt: { text: 'SECRET' } });
+  cleanupB();
+  cleanupA();
+
+  const stored = listEvents(db);
+  const starts = stored.filter((e) => e.type === 'session.start');
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].confidence, 'measured');
+  assert.equal(starts[0].result, 'created');
+  assert.equal(starts[0].repo, 'shared-repo');
+  assert.equal(stored.filter((e) => e.type === 'user.prompt').length, 1);
+});
+
 test('OpenCode plugin records skill tool hooks as skill.invoke and skill.executed without session.skill.activated', async (t) => {
   const { db, env } = setupStore(t);
   let tick = FIXED_MS;
