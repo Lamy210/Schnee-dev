@@ -18,6 +18,7 @@
 - [ ] `python3 scripts/test_trigger_eval.py`
 - [ ] `python3 scripts/test_check_docs_stats.py`
 - [ ] `python3 scripts/test_check_evals.py`
+- [ ] `python3 scripts/test_change_report.py`
 - [ ] `git diff --check HEAD`
 
 ## 未確認

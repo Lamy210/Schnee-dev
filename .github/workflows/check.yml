@@ -20,6 +20,8 @@ jobs:
         run: bash scripts/check_evals.sh
       - name: Run eval check tests
         run: python3 scripts/test_check_evals.py
+      - name: Run change report tests
+        run: python3 scripts/test_change_report.py
       - name: Run install script tests
         run: bash scripts/test_install.sh
       - name: Run docs stats check
