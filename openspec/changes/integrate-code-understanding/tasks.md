@@ -1,6 +1,6 @@
 # 実装タスク（Draft、実装は未着手）
 
-進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。1.5完了（正規化完全一致NG・3-gram高類似警告、`scripts/test_check_evals.py` 6件）。1.2・1.4はP0共通出力契約の正本referenceと4スキル同一コピー、配布検査、docs統計同期まで実装済み（G0承認の記録は1.1で扱う）。1.3は4スキルのdescription・非対象/補助条件・モード・クライアント別ロード方針を更新済み（各SKILL.mdは150行以内）。1.6は `docs/code-understanding/fixture-allocation.md` に128ファイルの再利用/不足マップとE01–E25の割当を確定済み（新規fixture本体は5.1で作成）。2.1–2.6はP0説明機能の各referenceとスキルポインタを実装済み（2.6の安全境界は6スキル配布コピーを `check_skills.sh` で検査）。3.1は `change_report.sh` のbranch mode（merge-base..head、NUL安全、終了コード0/2/3/4、fixture 9件）を実装済み（G0承認記録は1.1で別途）。次は1.1と5.1のfixture・eval整備。
+進捗（2026-12-31）: OpenSpec CLI v1.6.0を導入し、`openspec validate integrate-code-understanding --strict` が1件PASS（exit 0）を確認済み。5.3は前提5.1が未完了のため未チェックのまま。1.5完了（正規化完全一致NG・3-gram高類似警告、`scripts/test_check_evals.py` 6件）。1.2・1.4はP0共通出力契約の正本referenceと4スキル同一コピー、配布検査、docs統計同期まで実装済み（G0承認の記録は1.1で扱う）。1.3は4スキルのdescription・非対象/補助条件・モード・クライアント別ロード方針を更新済み（各SKILL.mdは150行以内）。1.6は `docs/code-understanding/fixture-allocation.md` に128ファイルの再利用/不足マップとE01–E25の割当を確定済み（新規fixture本体は5.1で作成）。2.1–2.6はP0説明機能の各referenceとスキルポインタを実装済み（2.6の安全境界は6スキル配布コピーを `check_skills.sh` で検査）。3.1は `change_report.sh` のbranch mode（merge-base..head、NUL安全、終了コード0/2/3/4）を実装済み。3.2はraw/numstatとpatch hunkの行数照合、snapshot前後の再解決、外部diff/textconv無効化、status/scope出力を実装済み（`scripts/test_change_report.py` 11件、G0承認記録は1.1で別途）。次は1.1と3.3以降。
 
 ## 実行方針（並列化）
 - G0 = 1.1の設計レビュー承認。G0前でも契約・調査の下書き（1.2、1.6、3.1の契約）は並行して進めてよい。
@@ -26,7 +26,7 @@
 
 ## 3. P1 決定論的補助（1.2完了とPoC承認後、3.1–3.4を並列）
 - [x] 3.1 `change_report.sh`の既定互換を保つbranch modeをdesign.mdのCLI契約（`--mode branch --base <ref> [--head <ref>]`、終了コード0/2/3/4、NUL安全）通りに実装し、fixture（clean/diverged/rename/binary/untracked/shallow/merge-base複数）を追加する。前提: G0承認。（2026-12-31: `scripts/change_report.sh` と `scripts/change_report_branch.py` で実装。`scripts/test_change_report.py` 9件でclean/diverged/rename/binary/mode-only/特殊パス/untracked/shallow/merge-base複数/外部diff対策/引数・refエラーを検証。G0承認記録は1.1で別途）
-- [ ] 3.2 Gitのraw/diff行対応、snapshot整合、untrustedパス/外部diff対策、statusとscopeを整備する。前提: 3.1のCLI契約（実装完了は待たない）。
+- [x] 3.2 Gitのraw/diff行対応、snapshot整合、untrustedパス/外部diff対策、statusとscopeを整備する。前提: 3.1のCLI契約（実装完了は待たない）。（2026-12-31: `scripts/change_report_branch.py` でraw/numstatと `--unified=0` hunkの旧新行数照合、実行前後のref/merge-base再解決、`--no-ext-diff --no-textconv` と `--literal-pathspecs`、NUL/JSONパス、`status=complete|partial` と `scope=merge-base..head` を出力。`scripts/test_change_report.py` 11件で検証）
 - [ ] 3.3 TS compiler checker任意アダプタ（版・依存許可/tsconfig、symbol/type、source range、未解決扱い）。前提: 1.2完了。
 - [ ] 3.4 IR validator/render（ASCII、Markdown、Mermaid検証）、上限・coverage・チャンク・manifest。P0 IR-liteをP1完全IRの部分集合として受入れ、`schemaVersion=1`はvalidator通過出力だけに付与する。前提: 1.2完了。
 - [ ] 3.5 セキュリティ・権限・性能fixture、タイムアウト・縮退・キャッシュ無効化。前提: 3.1–3.4完了。

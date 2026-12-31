@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — Git差分の行対応・snapshot整合とstatus/scope整備（3.2）
+
+- **raw/diff行対応**: `scripts/change_report_branch.py` がテキスト変更ごとに `--unified=0` のpatch hunk（old/newの開始行・行数）を取得し、hunkの旧新行数合計を `--numstat` の削除・追加行数と照合する。一致は `lines=verified`、不一致は `state=hunk-mismatch`・`status=partial`・終了コード3とする。rename+編集、複数hunk、追加・削除の組み合わせを確認した。
+- **snapshot整合**: 実行前後にbase/head refを再解決し、merge-baseも再確認する。参照が移動した場合はstdoutを出さずstderrにsnapshot不一致を出して終了コード3を返す。
+- **安全・scope**: hunk取得に `--literal-pathspecs` を追加し、`--no-ext-diff --no-textconv` とNUL/JSONパスを維持した。`/` 始まり・`..` を含むパスを `untrusted-path` として検出し、`status=complete|partial`、`scope=merge-base..head`、`snapshot-check=stable`、`external-diff=disabled`、`textconv=disabled`、`path-encoding=nul-json` を出力する。
+- **回帰テスト**: `scripts/test_change_report.py` を9件から11件へ増やし、hunk行数対応・rename編集・snapshot移動検出を追加した。
+- **ドキュメント・タスク**: `docs/code-understanding/design.md` / `current-state.md` とOpenSpec `tasks.md` の3.2を更新した（G0承認記録は1.1で別途）。
+- **検証（実測）**: `python3 scripts/test_change_report.py`、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — change_report.sh の branch mode 実装
 
 - **branch mode**: `scripts/change_report.sh` に `--mode branch --base <base-ref> [--head <head-ref>]` を追加した。既存のworktree mode（フラグなし・位置引数1つ）の出力と終了コードは維持する。実装本体は `scripts/change_report_branch.py`。

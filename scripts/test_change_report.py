@@ -220,6 +220,84 @@ class ChangeReportTest(unittest.TestCase):
         self.assertIn("rename=1", proc.stdout)
         self.assertIn("mode_only=1", proc.stdout)
 
+    def test_hunks_correspond_to_raw_numstat_and_snapshot_is_stable(self):
+        repo = self.make_repo()
+        self.write(repo, "lines.txt", "a\nb\nc\nd\ne\nf\ng\nh\n")
+        self.write(repo, "ren.txt", "x\ny\nz\n")
+        self.commit_all(repo, "base")
+        self.git(repo, "checkout", "-q", "-b", "feat")
+        self.write(repo, "lines.txt", "a\nc\nD\ne\nf\ng\nh\ni\n")
+        self.git(repo, "mv", "ren.txt", "ren2.txt")
+        self.write(repo, "ren2.txt", "x\nY\nz\n")
+        self.commit_all(repo, "changes")
+
+        proc = self.run_report(repo, "--mode", "branch", "--base", "main")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("status=complete\n", proc.stdout)
+        self.assertIn("snapshot-check=stable\n", proc.stdout)
+        self.assertIn("external-diff=disabled\n", proc.stdout)
+        self.assertIn("textconv=disabled\n", proc.stdout)
+        self.assertIn("path-encoding=nul-json\n", proc.stdout)
+        self.assertIn("scope=merge-base..head\n", proc.stdout)
+        self.assertIn(
+            'old_path="lines.txt" new_path="lines.txt" state=text mode=100644->100644 '
+            "hunks=old:2,1>new:1,0;old:4,1>new:3,1;old:8,0>new:8,1 lines=verified",
+            proc.stdout,
+        )
+        self.assertIn(
+            'old_path="ren.txt" new_path="ren2.txt" state=rename',
+            proc.stdout,
+        )
+        self.assertIn("lines=verified", proc.stdout)
+        self.assertIn("lines_verified=2 lines_mismatch=0 path_warnings=0", proc.stdout)
+
+    def test_snapshot_ref_move_returns_3(self):
+        repo = self.make_repo()
+        self.write(repo, "a.txt", "a\n")
+        self.commit_all(repo, "base")
+        self.git(repo, "checkout", "-q", "-b", "feat")
+        self.write(repo, "a.txt", "a\nb\n")
+        self.commit_all(repo, "feat")
+        self.write(repo, "a.txt", "a\nb\nc\n")
+        next_sha = self.commit_all(repo, "next")
+        self.git(repo, "update-ref", "refs/heads/feat", "HEAD~1")
+        real_git = shutil.which("git")
+        wrapper_dir = self.base / "bin"
+        wrapper_dir.mkdir()
+        wrapper = wrapper_dir / "git"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            '"$REAL_GIT" "$@"\n'
+            "status=$?\n"
+            'if [ "$status" -eq 0 ]; then\n'
+            '  case " $* " in\n'
+            '    *" --raw "*) "$REAL_GIT" update-ref refs/heads/feat "$WRAPPER_NEW_HEAD" ;;\n'
+            "  esac\n"
+            "fi\n"
+            'exit "$status"\n',
+            encoding="utf-8",
+        )
+        os.chmod(str(wrapper), 0o755)
+
+        proc = self.run_report(
+            repo,
+            "--mode",
+            "branch",
+            "--base",
+            "main",
+            env={
+                "PATH": str(wrapper_dir) + os.pathsep + self.env["PATH"],
+                "REAL_GIT": real_git,
+                "WRAPPER_NEW_HEAD": next_sha,
+            },
+        )
+        self.assertEqual(proc.returncode, 3, proc.stderr)
+        self.assertIn("snapshot不一致", proc.stderr)
+        self.assertEqual(proc.stdout, "")
+        self.assertEqual(
+            self.git(repo, "rev-parse", "refs/heads/feat").stdout.strip(), next_sha
+        )
+
     def test_shallow_repository_returns_4(self):
         repo = self.make_repo()
         self.write(repo, "a.txt", "a\n")
