@@ -30,6 +30,10 @@
 
 E01–E25の入力fixtureと期待出力は `evals/<skill>/fixtures/` に配置し、主担当スキルの `evals.json` の `output_quality.cases` から `fixture` / `expected_output` / `criteria` を参照する。E01–E25の対応表は [fixture-allocation.md](fixture-allocation.md)、受入条件との照合は [acceptance-check.md](acceptance-check.md) を参照。`output_quality.cases` は既存の `should_trigger` 等を置き換えず、実モデル評価の実行結果・発動率・理解時間の測定結果はまだない（not-run）。
 
+## 実ロードA/B評価の事前登録（5.4、2027-01-01固定）
+
+5.4の実施前に、比較条件（baseline `b9f3ca0` / candidate `e835eb5`）、E01–E25・3クライアント・3反復のサンプル数、主要指標、ペア付きbootstrap、非劣化ゲート、20%削減の探索的扱いを [ab-eval-plan.md](ab-eval-plan.md) に固定した。ローカルの `tools/code-understanding/bin/ab-eval.ts` は、実モデルを呼ばずに実行順の生成（`plan`）と観測JSONの検証・記述統計（`summarize`）だけを行う。実モデル・有料環境・人間参加者による評価は未実施（not-run）で、明示承認後にだけ実行する。
+
 ## ケースカタログ
 | ID | requirement | 主スキル | fixture（架空） | 合格オラクル |
 |---|---|---|---|---|

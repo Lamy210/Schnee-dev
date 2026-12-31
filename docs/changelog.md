@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 実ロードA/B評価の事前登録とローカル準備ハーネス（5.4準備）
+
+- **事前登録**: `docs/code-understanding/ab-eval-plan.md` を追加し、baseline `b9f3ca0` / candidate `e835eb5`、E01–E25×3クライアント×3反復（最大450実行）、主要指標（タスク成功率・criteria通過率・実ロード/トリガー・理解度・安全性）、ペア付きbootstrap（10,000回、seed `20270101`）、非劣化ゲート、20%削減の探索的扱いを実評価前に固定した。実モデル・有料環境・人間参加者による評価は未実施（not-run）。
+- **準備ハーネス**: `tools/code-understanding/src/ab-eval.ts` と `bin/ab-eval.ts` を追加。`plan` は固定seedでbaseline/candidateの順序をランダム化したスケジュールを生成し、`summarize` は観測JSONのスケジュール外・重複・欠測・criteria数不一致・不正値を検出して、クライアント別/arm別の実行数、missing、invalid、タスク成功率、criteria通過率、安全性違反、duration/tokens、理解度の正答率・中央値時間を返す。モデル呼出し・ネットワーク・書込みはしない。
+- **テスト**: `tools/code-understanding/test/ab-eval.test.ts` 6件を追加し、`node --test tools/code-understanding/test/*.test.ts` は全51件 pass。
+- **ドキュメント**: `docs/code-understanding/{ab-eval-plan,eval-plan,current-state,design,acceptance-check}.md`、`tools/code-understanding/README.md`、`openspec/changes/integrate-code-understanding/tasks.md`（5.4は実評価未実施のため `[ ]` のまま、準備済みを注記）を更新した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（51件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2027-01-01 — E01–E25 fixture・evalケース追加と受入条件照合（5.1・5.2・5.3、4.4見送り）
 
 - **5.1 E01–E25 fixtureと期待出力**: code-understandingの25ケース分の入力fixtureと採点用 `expected-*.md` を `evals/<skill>/fixtures/` に追加した（新規128ファイル、`evals/*/fixtures/**` 合計256ファイル）。E01–E25は `evals/schnee-code-map` 11 / `schnee-learn` 6 / `schnee-debug` 2 / `schnee-review` 1 / `schnee-research` 4 / `schnee-skill-eval` 1 として、各 `evals.json` の `output_quality.cases` に `id` / `requirement` / `prompt` / `fixture` / `expected_output` / `criteria` を追加した。既存の `should_trigger` 等の666ケースは変更していない。実モデル評価は not-run。
