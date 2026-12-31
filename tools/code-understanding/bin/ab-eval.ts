@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import {
   PRE_REGISTERED_REPEATS,
   PRE_REGISTERED_SEED,
+  analyzeEval,
   buildEvalSchedule,
   loadOutputQualityCases,
   summarizeEval,
@@ -13,10 +14,12 @@ import {
 const USAGE = `使い方:
   ab-eval.ts plan [--repo <dir>] [--seed <n>] [--repeats <n>]
   ab-eval.ts summarize <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>]
+  ab-eval.ts analyze <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>]
   ab-eval.ts --help
 
 plan: E01–E25のA/B実行順序（baseline/candidate）を決定論的に生成してJSON出力
 summarize: 観測JSONを検証し、クライアント別・arm別の記述統計をJSON出力
+analyze: ケース単位のpair差・95%信頼区間（10,000回・seed固定bootstrap）・判定ゲートをJSON出力
 既定値: seed=${PRE_REGISTERED_SEED}, repeats=${PRE_REGISTERED_REPEATS}, clients=claude-code/opencode/codex
 読み取り専用。モデル呼出し・外部送信・ファイル書込みはしない。`;
 
@@ -84,9 +87,9 @@ function main(argv: string[]): number {
     printJson(schedule);
     return 0;
   }
-  if (command === 'summarize') {
+  if (command === 'summarize' || command === 'analyze') {
     const file = argv[1];
-    if (!file || file.startsWith('-')) throw new Error('summarize には observations.json が必要です');
+    if (!file || file.startsWith('-')) throw new Error(`${command} には observations.json が必要です`);
     const options = parseCommon(argv.slice(2));
     const parsed = readJson(file);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
@@ -96,7 +99,9 @@ function main(argv: string[]): number {
     if (!Array.isArray(observations)) throw new Error('observations 配列が必要です');
     const cases = loadOutputQualityCases(options.repo);
     const schedule = buildEvalSchedule(cases, { repeats: options.repeats, seed: options.seed });
-    const result = summarizeEval(cases, schedule, observations);
+    const result = command === 'summarize'
+      ? summarizeEval(cases, schedule, observations)
+      : analyzeEval(cases, schedule, observations);
     printJson(result);
     return result.ok ? 0 : 1;
   }

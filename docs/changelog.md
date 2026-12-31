@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — A/B評価のブートストラップ解析と判定ゲート（5.4準備）
+
+- **解析・判定ゲート**: `tools/code-understanding/src/ab-eval.ts` に `analyzeEval()`、`bootstrapMeanDiff()`、`bootstrapMedianRatio()` を追加し、`bin/ab-eval.ts analyze <observations.json>` を提供した。ケース単位のpair差（repeatはケース内平均、ケースをクラスタとするペア付きbootstrap 10,000回・既定seed 20270101・95%区間）と、安全性・タスク成功率（-5pp以上・下限-10pp以上）・criteria通過率（-2pp以上・下限-5pp以上）・理解度（正答率-5pp以上・下限-10pp以上、中央値時間比1.10以下・上限1.20未満）・トリガー（精度・再現率各95%以上でbaselineより悪化しない）・完了性の判定をPASS/FAIL/INCONCLUSIVEで返す。invalidは成功0、欠測・人的データなし・ロード証拠なしはINCONCLUSIVE。20%削減は30ペア未満では達成と表示しない。
+- **実ロード証拠**: 観測の任意 `load: {actualSkill, discovered, skillFileRead, executed}` を検証し、主担当skillの実ロード精度・再現率を集計する。全欠/一部欠はトリガー未判定（INCONCLUSIVE）とする。
+- **テスト**: `test/ab-eval.test.ts` に3件追加（計9件、全63件 pass）。pair差・CI・全ゲートPASSの合成データ、安全性FAIL・回帰FAIL・ロードなし/人的データなし/欠測INCONCLUSIVE、CLI `analyze` の決定性・読み取り専用・エラー終了を確認。実モデル・有料環境・Codex CLI・人間参加者による評価は未実行のため5.4は `[ ]` のまま。
+- **ドキュメント・タスク**: `docs/code-understanding/ab-eval-plan.md`（ハーネス説明、`analyze`と`load`）、`tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec tasks（5.4の進捗注記）を更新した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（63件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2027-01-01 — 承認済み隔離実測traceと最小権限の検証（4.5）
 
 - **隔離実行ランナー**: `tools/code-understanding/src/isolated-trace.ts` と `bin/isolated-trace.ts` を追加した。`--approve-execution` が無い場合はソースを読まず `approval-required` を返す。`allowedRoot` のrealpath配下の通常ファイル（64 KiB以下）だけを一時ディレクトリへ0444/0555でコピーし、Node `--permission --allow-fs-read=<一時ディレクトリ>`・`--max-old-space-size=64` とmacOS `sandbox-exec`（`(deny network*)`）で実行する。環境変数は最小限のみ、timeout/出力上限/heap上限を適用し、実行後に一時ディレクトリを削除する。sandbox-execがない環境は `unavailable` で実行しない。
