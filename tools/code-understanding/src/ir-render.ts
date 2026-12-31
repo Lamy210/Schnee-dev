@@ -12,6 +12,8 @@ export interface RenderOptions {
   maxNodes?: number;
   maxSteps?: number;
   maxDepth?: number;
+  timeoutMs?: number;
+  now?: () => number;
 }
 
 export interface RenderManifest {
@@ -46,6 +48,8 @@ export interface RenderResult {
 
 type JsonObject = Record<string, unknown>;
 type Block = { text: string; stepIds?: string[] };
+type TimeoutCheck = () => void;
+const RENDER_TIMEOUT = Symbol('render-timeout');
 
 const COLLECTION_NAMES = [
   'snapshots',
@@ -96,12 +100,17 @@ function plain(value: unknown): string {
 }
 
 function escapeMarkdown(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/([`*_\[\]()!])/g, '\\$1');
 }
 
 function mermaidLabel(value: string): string {
   return sanitize(value)
-    .replace(/["<>|{}[\]`&]/g, "'")
+    .replace(/["<>|{}[\]`&;#]/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -146,7 +155,7 @@ export function validateMermaidDiagram(diagram: string): { valid: boolean; issue
       headerSeen = true;
       continue;
     }
-    if (/^[A-Za-z_][A-Za-z0-9_]*\["[^"\n]*"\]$/.test(line)) continue;
+    if (/^[A-Za-z_][A-Za-z0-9_]*\["[^"#;`\n]*"\]$/.test(line)) continue;
     if (/^[A-Za-z_][A-Za-z0-9_]*\s*-->\s*[A-Za-z_][A-Za-z0-9_]*(?:\|"?[^|\n]*"?\|)?$/.test(line)) continue;
     issues.push({
       path: `diagram.line[${lineNumber}]`,
@@ -166,7 +175,9 @@ function buildDocumentBlocks(
   format: Exclude<RenderFormat, 'mermaid'>,
   chunkInfo: { chunk: number; chunkCount: number; chunkSize: number; totalSteps: number; nextChunk: number | null },
   selectedSteps: JsonObject[],
+  checkTimeout: TimeoutCheck,
 ): Block[] {
+  checkTimeout();
   const esc = (value: unknown): string => fieldText(value, format);
   const heading = (title: string): Block => ({
     text: format === 'markdown' ? `## ${title}` : `## ${title}`,
@@ -183,6 +194,7 @@ function buildDocumentBlocks(
   const snapshots = asRecords(doc, 'snapshots');
   blocks.push(heading('Snapshots'));
   for (const s of snapshots) {
+    checkTimeout();
     const line =
       format === 'markdown'
         ? `- **${esc(s.id)}**: base=${esc(s.baseRef)} head=${esc(s.headRef)} SHA=${esc(s.SHA)} mode=${esc(s.comparisonMode)} completeness=${esc(s.completeness)} mergeBase=${stringList(s.mergeBase, format)}`
@@ -194,6 +206,7 @@ function buildDocumentBlocks(
   if (changes.length > 0) {
     blocks.push(heading('Changes'));
     for (const change of changes) {
+      checkTimeout();
       const oldSpan = spanLabel(change.oldSpan, format);
       const newSpan = spanLabel(change.newSpan, format);
       blocks.push({
@@ -205,6 +218,7 @@ function buildDocumentBlocks(
   const scenarios = asRecords(doc, 'scenarios');
   blocks.push(heading('Scenarios'));
   for (const scenario of scenarios) {
+    checkTimeout();
     const suffix =
       level === 'p1'
         ? ` initialState=${esc(scenario.initialState)} branchRef=${esc(scenario.branchRef)} environmentId=${esc(scenario.environmentId)}`
@@ -219,6 +233,7 @@ function buildDocumentBlocks(
     blocks.push({ text: '  (なし)' });
   }
   for (const step of selectedSteps) {
+    checkTimeout();
     const stepId = plain(step.id);
     const lines: string[] = [];
     const prefix = format === 'markdown' ? '- ' : '';
@@ -242,6 +257,7 @@ function buildDocumentBlocks(
   if (values.length > 0) {
     blocks.push(heading('Values'));
     for (const value of values) {
+      checkTimeout();
       const type = isObject(value.type) ? `${plain(value.type.kind)}:${plain(value.type.text)}` : '-';
       blocks.push({
         text: `${format === 'markdown' ? '- ' : ''}[Value ${esc(value.logicalId)}] type=${esc(type)} preview=${esc(value.preview)} origin=${esc(value.origin)} refId=${esc(value.refId)} mutation=${esc(value.mutation)} truncated=${esc(value.truncated)}`,
@@ -252,6 +268,7 @@ function buildDocumentBlocks(
   const claims = asRecords(doc, 'claims');
   blocks.push(heading('Claims'));
   for (const claim of claims) {
+    checkTimeout();
     const extra =
       level === 'p1'
         ? ` scope=${esc(claim.scope)} applicability=${esc(claim.applicability)}`
@@ -265,6 +282,7 @@ function buildDocumentBlocks(
   if (issues.length > 0) {
     blocks.push(heading('Issues'));
     for (const item of issues) {
+      checkTimeout();
       const lines = [
         `${format === 'markdown' ? '- ' : ''}[Issue ${esc(item.id)}] severity=${esc(item.severity)} confidence=${esc(item.confidence)} symptom=${esc(item.symptom)}`,
         `  firstDivergenceStep=${esc(item.firstDivergenceStep)} directCause=${esc(item.directCause)}`,
@@ -279,6 +297,7 @@ function buildDocumentBlocks(
   blocks.push(heading('Coverage'));
   if (coverages.length === 0) blocks.push({ text: '  (なし)' });
   for (const coverage of coverages) {
+    checkTimeout();
     const excluded = Array.isArray(coverage.excludedUnits)
       ? coverage.excludedUnits.map((unit) => (isObject(unit) ? `${plain(unit.unit)}${unit.reason ? `(${plain(unit.reason)})` : ''}` : plain(unit))).join(', ') || '-'
       : '-';
@@ -290,6 +309,7 @@ function buildDocumentBlocks(
   const evidences = asRecords(doc, 'evidences');
   blocks.push(heading('Evidence'));
   for (const evidence of evidences) {
+    checkTimeout();
     const verification = level === 'p1' ? ` verification=${esc(evidence.verification)}` : '';
     blocks.push({
       text: `${format === 'markdown' ? '- ' : ''}[Evidence ${esc(evidence.id)}] kind=${esc(evidence.kind)} snapshotId=${esc(evidence.snapshotId)} confidence=${esc(evidence.confidence)} locator=${esc(evidence.locator)} limitation=${esc(evidence.limitation)}${verification}`,
@@ -299,6 +319,7 @@ function buildDocumentBlocks(
   const docEvidences = asRecords(doc, 'docEvidences');
   blocks.push(heading('DocEvidence'));
   for (const item of docEvidences) {
+    checkTimeout();
     blocks.push({
       text: `${format === 'markdown' ? '- ' : ''}[DocEvidence ${esc(item.id)}] provider=${esc(item.provider)} matching=${esc(item.matching)} requestedVersion=${esc(item.requestedVersion)} actualDocVersion=${esc(item.actualDocVersion)} retrievedAt=${esc(item.retrievedAt)} applicability=${esc(item.applicability)} officialUrl=${esc(item.officialUrl)}`,
     });
@@ -312,16 +333,20 @@ function buildMermaidBlocks(
   chunkInfo: { chunk: number; chunkCount: number; chunkSize: number; totalSteps: number; nextChunk: number | null },
   selectedSteps: JsonObject[],
   maxNodes: number,
+  checkTimeout: TimeoutCheck,
 ): Block[] {
+  checkTimeout();
   const profileLabel = level === 'p1' ? 'p1 schemaVersion=1' : 'p0 IR-lite';
   const groups: JsonObject[][] = [];
   for (let i = 0; i < selectedSteps.length; i += maxNodes) groups.push(selectedSteps.slice(i, i + maxNodes));
   if (groups.length === 0) groups.push([]);
   const blocks: Block[] = [];
   groups.forEach((group, groupIndex) => {
+    checkTimeout();
     const nodeByStep = new Map<JsonObject, string>();
     const usedNames = new Set<string>();
     group.forEach((step, index) => {
+      checkTimeout();
       const raw = typeof step.id === 'string' ? step.id : `step${index + 1}`;
       let id = `N_${raw.replace(/[^A-Za-z0-9_]/g, '_')}`;
       while (usedNames.has(id)) id = `${id}_`;
@@ -364,7 +389,9 @@ function assembleWithBudget(
   chunkStepIds: string[],
   maxBytes: number,
   format: RenderFormat,
+  checkTimeout: TimeoutCheck,
 ): { text: string; covered: Set<string>; truncated: boolean } {
+  checkTimeout();
   const full = blocks.map((block) => block.text).join('\n') + '\n';
   const fullCovered = new Set<string>();
   for (const block of blocks) for (const id of block.stepIds ?? []) fullCovered.add(id);
@@ -382,6 +409,7 @@ function assembleWithBudget(
   let used = 0;
   const covered = new Set<string>();
   for (const block of blocks) {
+    checkTimeout();
     const addition = (selected.length > 0 ? 1 : 0) + byteLength(block.text);
     if (used + addition + byteLength(maxFooter) > maxBytes) break;
     selected.push(block);
@@ -444,6 +472,13 @@ export function renderIr(input: unknown, options: RenderOptions = {}): RenderRes
   const chunkSize = options.chunkSize ?? DEFAULT_CHUNK_SIZE;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
   const maxNodes = options.maxNodes ?? DEFAULT_MAX_NODES;
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const now = options.now ?? Date.now;
+  const startedAt = now();
+  const deadline = startedAt + timeoutMs;
+  const checkRenderTimeout = (): void => {
+    if (timeoutMs <= 0 || now() >= deadline) throw RENDER_TIMEOUT;
+  };
   const optionIssues: ValidationIssue[] = [];
   if (!['ascii', 'markdown', 'mermaid'].includes(format)) {
     optionIssues.push({ path: 'options.format', code: 'invalid-option', message: 'format は ascii/markdown/mermaid のいずれかが必要です' });
@@ -452,11 +487,14 @@ export function renderIr(input: unknown, options: RenderOptions = {}): RenderRes
   if (!Number.isInteger(chunkSize) || chunkSize < 1) optionIssues.push({ path: 'options.chunkSize', code: 'invalid-option', message: 'chunkSize は1以上の整数が必要です' });
   if (!Number.isInteger(maxBytes) || maxBytes < 1) optionIssues.push({ path: 'options.maxBytes', code: 'invalid-option', message: 'maxBytes は1以上の整数が必要です' });
   if (!Number.isInteger(maxNodes) || maxNodes < 1) optionIssues.push({ path: 'options.maxNodes', code: 'invalid-option', message: 'maxNodes は1以上の整数が必要です' });
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 0) optionIssues.push({ path: 'options.timeoutMs', code: 'invalid-option', message: 'timeoutMs は0以上の整数が必要です' });
 
   const validation = validateIr(input, {
     profile: 'auto',
     maxSteps: options.maxSteps,
     maxDepth: options.maxDepth,
+    timeoutMs,
+    now,
   });
   const baseManifest = makeManifestBase(format, validation, chunk, chunkSize, maxBytes, maxNodes);
   if (optionIssues.length > 0 || !validation.valid || !isObject(input)) {
@@ -469,6 +507,8 @@ export function renderIr(input: unknown, options: RenderOptions = {}): RenderRes
     };
   }
 
+  const renderIssues: ValidationIssue[] = [];
+  try {
   const doc = input;
   const allSteps = asRecords(doc, 'steps');
   const chunkCount = Math.max(1, Math.ceil(allSteps.length / chunkSize));
@@ -492,11 +532,11 @@ export function renderIr(input: unknown, options: RenderOptions = {}): RenderRes
     nextChunk: chunk < chunkCount ? chunk + 1 : null,
   };
 
+  checkRenderTimeout();
   let blocks: Block[];
   let fallback: 'ascii' | null = null;
-  const renderIssues: ValidationIssue[] = [];
   if (format === 'mermaid') {
-    blocks = buildMermaidBlocks(doc, validation.level!, chunkInfo, selectedSteps, maxNodes);
+    blocks = buildMermaidBlocks(doc, validation.level!, chunkInfo, selectedSteps, maxNodes, checkRenderTimeout);
     const mermaidFailures: ValidationIssue[] = [];
     blocks.forEach((block, index) => {
       const check = validateMermaidDiagram(block.text);
@@ -508,14 +548,14 @@ export function renderIr(input: unknown, options: RenderOptions = {}): RenderRes
     });
     if (mermaidFailures.length > 0) {
       fallback = 'ascii';
-      blocks = buildDocumentBlocks(doc, validation.level!, 'ascii', chunkInfo, selectedSteps);
+      blocks = buildDocumentBlocks(doc, validation.level!, 'ascii', chunkInfo, selectedSteps, checkRenderTimeout);
       renderIssues.push(...mermaidFailures);
     }
   } else {
-    blocks = buildDocumentBlocks(doc, validation.level!, format, chunkInfo, selectedSteps);
+    blocks = buildDocumentBlocks(doc, validation.level!, format, chunkInfo, selectedSteps, checkRenderTimeout);
   }
 
-  const assembled = assembleWithBudget(blocks, chunkStepIds, maxBytes, fallback ?? format);
+  const assembled = assembleWithBudget(blocks, chunkStepIds, maxBytes, fallback ?? format, checkRenderTimeout);
   const coveredStepIds = chunkStepIds.filter((id) => assembled.covered.has(id));
   const remainingStepIds = chunkStepIds.filter((id) => !assembled.covered.has(id));
   const recordCounts: Record<string, number> = {};
@@ -554,4 +594,14 @@ export function renderIr(input: unknown, options: RenderOptions = {}): RenderRes
     manifest,
     issues: renderIssues,
   };
+  } catch (error) {
+    if (error !== RENDER_TIMEOUT) throw error;
+    return {
+      status: 'invalid',
+      format,
+      output: '',
+      manifest: baseManifest,
+      issues: [...optionIssues, ...renderIssues, { path: '$', code: 'limit-timeout', message: `描画が ${timeoutMs}ms の上限を超えました` }],
+    };
+  }
 }

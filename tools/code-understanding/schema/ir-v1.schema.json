@@ -39,7 +39,7 @@
     "safePath": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?!/)(?!\\\\|\\\\)(?!.*(?:^|[/\\\\])\\.\\.(?:$|[/\\\\]))[^\\u0000]+$"
+      "pattern": "^(?!/)(?!\\\\|\\\\)(?![A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:$|[/\\\\]))[^\\u0000]+$"
     },
     "dateTime": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}" },
     "url": { "type": "string", "pattern": "^https?://" },
@@ -105,8 +105,8 @@
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "status": { "enum": ["add", "delete", "modify", "rename", "copy", "mode", "binary"] },
-        "oldPath": { "type": ["string", "null"] },
-        "newPath": { "type": ["string", "null"] },
+        "oldPath": { "anyOf": [{ "$ref": "#/$defs/safePath" }, { "type": "null" }] },
+        "newPath": { "anyOf": [{ "$ref": "#/$defs/safePath" }, { "type": "null" }] },
         "oldSpan": { "anyOf": [{ "$ref": "#/$defs/sourceSpan" }, { "type": "null" }] },
         "newSpan": { "anyOf": [{ "$ref": "#/$defs/sourceSpan" }, { "type": "null" }] },
         "exactLines": {

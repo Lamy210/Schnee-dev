@@ -14,12 +14,15 @@ export interface ValidateIrOptions {
   maxBytes?: number;
   maxSteps?: number;
   maxDepth?: number;
+  timeoutMs?: number;
+  now?: () => number;
 }
 
 export interface ValidationLimits {
   maxBytes: number;
   maxSteps: number;
   maxDepth: number;
+  timeoutMs: number;
 }
 
 export interface ValidationStats {
@@ -43,6 +46,7 @@ export const DEFAULT_LIMITS: ValidationLimits = {
   maxBytes: 1_000_000,
   maxSteps: 10_000,
   maxDepth: 32,
+  timeoutMs: 30_000,
 };
 
 export const P0_COLLECTIONS = ['snapshots', 'evidences', 'claims', 'coverages', 'steps', 'scenarios', 'docEvidences'] as const;
@@ -146,7 +150,7 @@ function requireValue(ctx: Ctx, obj: JsonObject, field: string, path: string): v
 
 function isSafeRelativePath(value: string): boolean {
   if (!value || value.includes('\0')) return false;
-  if (value.startsWith('/') || value.startsWith('\\') || /^[A-Za-z]:[\\/]/.test(value)) return false;
+  if (value.startsWith('/') || value.startsWith('\\') || /^[A-Za-z]:/.test(value)) return false;
   return !value.split(/[\\/]/).includes('..');
 }
 
@@ -478,15 +482,22 @@ function validateRootCauseIssue(ctx: Ctx, rec: JsonObject, path: string): void {
   reqStringArray(ctx, rec, 'regressionTestIds', path);
 }
 
-function measureDepth(value: unknown, seen = new WeakSet<object>()): number {
+function measureDepth(value: unknown): number {
   if (value === null || typeof value !== 'object') return 0;
-  if (seen.has(value)) return 0;
-  seen.add(value);
+  const stack: Array<[unknown, number]> = [[value, 1]];
+  const seen = new WeakSet<object>();
   let deepest = 0;
-  const values = Array.isArray(value) ? value : Object.values(value as JsonObject);
-  for (const child of values) deepest = Math.max(deepest, measureDepth(child, seen));
-  seen.delete(value);
-  return deepest + 1;
+  while (stack.length > 0) {
+    const [current, depth] = stack.pop() as [unknown, number];
+    if (depth > deepest) deepest = depth;
+    if (current === null || typeof current !== 'object' || seen.has(current)) continue;
+    seen.add(current);
+    const values = Array.isArray(current) ? current : Object.values(current as JsonObject);
+    for (const child of values) {
+      if (child !== null && typeof child === 'object') stack.push([child, depth + 1]);
+    }
+  }
+  return deepest;
 }
 
 function collection(input: JsonObject, name: string): JsonObject[] {
@@ -527,13 +538,33 @@ function checkRefs(
 }
 
 export function validateIr(input: unknown, options: ValidateIrOptions = {}): ValidationResult {
+  const ctx: Ctx = { issues: [] };
+  const rawTimeout = options.timeoutMs ?? DEFAULT_LIMITS.timeoutMs;
+  const timeoutValid = Number.isInteger(rawTimeout) && rawTimeout >= 0;
+  if (!timeoutValid) {
+    issue(ctx, 'options.timeoutMs', 'invalid-option', 'timeoutMs は0以上の整数が必要です');
+  }
   const limits: ValidationLimits = {
     maxBytes: options.maxBytes ?? DEFAULT_LIMITS.maxBytes,
     maxSteps: options.maxSteps ?? DEFAULT_LIMITS.maxSteps,
     maxDepth: options.maxDepth ?? DEFAULT_LIMITS.maxDepth,
+    timeoutMs: timeoutValid ? rawTimeout : 0,
   };
   const profile: IrProfile = options.profile ?? 'auto';
-  const ctx: Ctx = { issues: [] };
+  const now = options.now ?? Date.now;
+  const startedAt = now();
+  const deadline = startedAt + limits.timeoutMs;
+  let timeoutIssued = false;
+  const checkTimeout = (): boolean => {
+    if (limits.timeoutMs <= 0 || now() >= deadline) {
+      if (!timeoutIssued) {
+        timeoutIssued = true;
+        issue(ctx, '$', 'limit-timeout', `検証が ${limits.timeoutMs}ms の上限を超えました`);
+      }
+      return true;
+    }
+    return false;
+  };
   let bytes = 0;
   try {
     const serialized = JSON.stringify(input);
@@ -559,6 +590,18 @@ export function validateIr(input: unknown, options: ValidateIrOptions = {}): Val
       warnings: [],
       limits,
       stats: { bytes, steps: 0, records: 0 },
+    };
+  }
+  if (checkTimeout()) {
+    return {
+      valid: false,
+      profile,
+      level: null,
+      schemaVersion: null,
+      issues: ctx.issues,
+      warnings: [],
+      limits,
+      stats: { bytes, steps: Array.isArray(input.steps) ? input.steps.length : 0, records: 0 },
     };
   }
 
@@ -603,16 +646,18 @@ export function validateIr(input: unknown, options: ValidateIrOptions = {}): Val
 
   const runRecords = (name: string, validate: (rec: JsonObject, path: string) => void): void => {
     if (!hasOwn(input, name) || !Array.isArray(input[name])) return;
-    (input[name] as unknown[]).forEach((record, index) => {
+    for (let index = 0; index < (input[name] as unknown[]).length; index += 1) {
+      if (checkTimeout()) return;
+      const record = (input[name] as unknown[])[index];
       const path = `${name}[${index}]`;
       if (!isObject(record)) {
         issue(ctx, path, 'type', 'レコードは JSON オブジェクトが必要です');
-        return;
+        continue;
       }
       validate(record, path);
       if (typeof record.id === 'string') registerId(record.id, path);
       if (name === 'values' && typeof record.logicalId === 'string') registerId(record.logicalId, path);
-    });
+    }
   };
 
   runRecords('snapshots', (rec, path) => validateSnapshot(ctx, rec, path, wantsP1));
@@ -666,9 +711,11 @@ export function validateIr(input: unknown, options: ValidateIrOptions = {}): Val
     ['issues', (rec: JsonObject, path: string) => checkRefs(ctx, rec, 'firstDivergenceStep', path, stepIds, 'ref-step')],
   ] as Array<[string, (rec: JsonObject, path: string) => void]>) {
     if (!hasOwn(input, name) || !Array.isArray(input[name])) continue;
-    (input[name] as unknown[]).forEach((rec, index) => {
+    for (let index = 0; index < (input[name] as unknown[]).length; index += 1) {
+      if (checkTimeout()) break;
+      const rec = (input[name] as unknown[])[index];
       if (isObject(rec)) validator(rec, `${name}[${index}]`);
-    });
+    }
   }
 
   let records = 0;
