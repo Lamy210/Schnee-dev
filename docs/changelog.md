@@ -2,6 +2,16 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — E01–E25 fixture・evalケース追加と受入条件照合（5.1・5.2・5.3、4.4見送り）
+
+- **5.1 E01–E25 fixtureと期待出力**: code-understandingの25ケース分の入力fixtureと採点用 `expected-*.md` を `evals/<skill>/fixtures/` に追加した（新規128ファイル、`evals/*/fixtures/**` 合計256ファイル）。E01–E25は `evals/schnee-code-map` 11 / `schnee-learn` 6 / `schnee-debug` 2 / `schnee-review` 1 / `schnee-research` 4 / `schnee-skill-eval` 1 として、各 `evals.json` の `output_quality.cases` に `id` / `requirement` / `prompt` / `fixture` / `expected_output` / `criteria` を追加した。既存の `should_trigger` 等の666ケースは変更していない。実モデル評価は not-run。
+- **eval検査の拡張**: `scripts/check_evals.sh` に `output_quality.cases` の構造・参照先存在・入力fixtureと採点用期待出力の分離・ケースIDとpromptの正規化重複検査を追加した。`scripts/test_check_evals.py` に4テストを追加して10件にした（既存fixture内への期待出力配置、fixture欠損、ID重複、prompt重複を検出）。
+- **4.4 未採用の判断**: Difftastic/HTMLレンダラは理解時間改善の実測証拠がないため導入しない。CSP/escape/オフライン試験は採用時のみ実施する。未採用であることを `docs/code-understanding/official-docs-and-oss.md` と `tasks.md` に記録した。
+- **5.2 PR毎チェックの確認**: `.github/workflows/check.yml` がPR/pushで `check_skills.sh` / `check_evals.sh` / `check_docs_stats.sh` / `test_install.sh` / shell構文・whitespace / session-analyticsテスト / code-understandingテストを実行することを確認し、`tasks.md` に記録した。
+- **5.3 受入条件照合**: `openspec validate integrate-code-understanding --strict` を5.1完了後に再実行してvalid（exit 0）を確認し、`docs/code-understanding/acceptance-check.md` を追加してCU-01〜CU-11を実装・fixture・未確認事項へ照合した。実モデルA/B（5.4）・G0承認（1.1）・外部送信/実測隔離trace（4.1/4.5）・採用判定（5.5）が未完了のため、総合判定はUNVERIFIEDのままとした。
+- **ドキュメント**: `docs/code-understanding/{eval-plan,fixture-allocation,current-state,official-docs-and-oss,acceptance-check}.md`、`docs/skill-system.md`（`output_quality.cases` スキーマ）、`docs/skill-evaluation.md`（cases 25件）、`openspec/changes/integrate-code-understanding/tasks.md` を更新した。
+- **検証**: `bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`python3 scripts/test_check_evals.py`（10件）、`bash scripts/check_skills.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_change_report.py`、`node --test tools/session-analytics/test/*.test.ts`、`node --test tools/code-understanding/test/*.test.ts`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — LSP capability/position encodingとTree-sitter grammarの比較（4.3）
 
 - **Position encoding**: `tools/code-understanding/src/position-encoding.ts` を追加し、LSP 3.17の `utf-8` / `utf-16` / `utf-32` を0-based半開区間のUTF-16 offset・UTF-8 byte offsetへ相互変換する `offsetToLspPosition()` / `lspPositionToOffset()` / `createUtf8Index()` を実装した。サロゲートペア、CRLF/LF/CR、文字境界外・範囲外を拒否し、孤立CRは改行、孤立サロゲートはUTF-8置換文字（3 byte）として扱う。LSP 3.17の範囲外clampは行わず厳格に拒否する。

@@ -64,7 +64,7 @@
 | scripts/inventory.sh | Claude CLIやインストール済みスキル・pluginの棚卸し。アプリコード構造とは別物、流用しない |
 | scripts/install.sh / test_install.sh | skills/* をコピー、既定dry-run、--target、同名更新。他のスキルを消さない。共通参照をrepo直下だけに置くと配布時に欠落するためスキル内正本＋生成/整合性検査を検討。外部ツール導入は別opt-in |
 | scripts/check_skills.sh | 本文・frontmatter・references等の静的チェック、行数上限 |
-| scripts/check_evals.sh | 6区分、最低件数5/5/3/2/3、正負重複・near_miss参照・fixture/期待出力分離。正例は正規化完全一致をNG、3-gram Jaccard>=0.50の高類似を警告（near_missはexpected_skillのshould_triggerと比較） |
+| scripts/check_evals.sh | 6区分、最低件数5/5/3/2/3、正負重複・near_miss参照・fixture/期待出力分離に加え、`output_quality.cases` のid/requirement/prompt/fixture/expected_output/criteria・参照存在・入力/期待分離・id/prompt重複を検査。正例は正規化完全一致をNG、3-gram Jaccard>=0.50の高類似を警告（near_missはexpected_skillのshould_triggerと比較） |
 | scripts/check_docs_stats.sh | docs とケース・ファイル統計の整合、変更時に更新 |
 | scripts/trigger_eval.py | Claude CLI stream-json の Skill tool_useを測定する設計。OpenCode/Codex 実行証拠にはそのまま使えない。既存しきい値は各ケース多数決 >0.5 |
 | scripts/session_analytics.sh | 既存 session analytics CLI ラッパー |
@@ -76,9 +76,11 @@
 
 docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150行目安・500上限、references段階開示、既存eval契約。instructions/common.md: 証拠再利用・短文・実行と推定の区別・権限・hook候補と実読込の区別。固定コミット21b3798時点では OpenSpec ディレクトリはツリーになく、新しい change のみ提案し、全体系の初期化は別作業とした。現在は PR #25 で `openspec/changes/integrate-code-understanding/` を追加し、OpenSpec CLI v1.6.0 で validate 済み（2026-12-31）。main最終コミット #24 はクロスファイル矛盾解消のため、排他を無条件に解除せず「主担当 vs 補助」の明示的な境界を保つ。
 
-## fixture監査（2026-12-31追記）
+## fixture監査（2026-12-31追記、2027-01-01更新）
 
 固定コミット21b3798の `evals/*/fixtures/**` は128ファイル。内訳は code-map 25、reply 14、review/consistency 各10、commit/debug 各7、task/skill-creator/handoff/docs/skill-eval 各6、test 4、finish/research/visual-spec 各3、decision/question/knowledge/scope/retrospective/learn 各2。主担当・補助スキル（code-map/learn/debug/research/review/test/finish）の入力fixtureと期待出力は本文まで確認した。残りはeval定義・一覧・criteriaを確認し、本文未読を明記する。
+
+5.1（2027-01-01）でE01–E25の新規fixture 128ファイル（入力と `expected-*.md`）を追加し、`evals/*/fixtures/**` は合計256ファイル（隠しディレクトリ配下を含む実測）。主担当6スキルの `output_quality.cases` に25件（code-map 11 / learn 6 / debug 2 / review 1 / research 4 / skill-eval 1）を追加した。期待出力は入力fixture内に置かず、`scripts/check_evals.sh` が参照・分離・重複を検査する。実モデルでの評価は未実行（not-run）。
 
 | スキル | 確認したfixture | 再利用できる資産 | 今回の設計に対する不足 |
 |---|---|---|---|

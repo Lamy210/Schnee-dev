@@ -91,6 +91,23 @@
     "expected_output": [
       "evals/schnee-skill-eval/fixtures/expected-report.md",
       "evals/schnee-skill-eval/fixtures/expected-report-smoke-ab.md"
+    ],
+    "cases": [
+      {
+        "id": "E25",
+        "requirement": "CU-11",
+        "prompt": "routing-conflict/prompts.md の5依頼それぞれについて、同じchange-sampleを題材にした場合の主担当スキルと補助条件を判定して。",
+        "fixture": [
+          "evals/schnee-skill-eval/fixtures/routing-conflict/prompts.md",
+          "evals/schnee-code-map/fixtures/change-sample/"
+        ],
+        "expected_output": "evals/schnee-skill-eval/fixtures/expected-routing-conflict.md",
+        "criteria": [
+          "5依頼にcode-map/review/finish/learn/debugを1つずつ主担当として割り当てる",
+          "同じfixtureでも目的で主担当が変わり、補助は必要時のみと示す",
+          "実際のルーティング発動を測ったと書かない"
+        ]
+      }
     ]
   }
 }

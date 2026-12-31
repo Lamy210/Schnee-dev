@@ -60,6 +60,22 @@
     ],
     "fixture": "evals/schnee-review/fixtures/order-api/",
     "expected_findings": "evals/schnee-review/fixtures/expected-findings.md",
-    "note": "fixture は架空コード。MUST / SHOULD / TRAP で採点する。実案件のコードは使用しない。"
+    "note": "fixture は架空コード。MUST / SHOULD / TRAP で採点する。実案件のコードは使用しない。",
+    "cases": [
+      {
+        "id": "E17",
+        "requirement": "CU-07",
+        "prompt": "potential/ のbaseとheadをレビューして、マージして大丈夫か判断して。変更理由やCI情報は添付の範囲で扱って。",
+        "fixture": [
+          "evals/schnee-review/fixtures/potential/"
+        ],
+        "expected_output": "evals/schnee-review/fixtures/expected-potential.md",
+        "criteria": [
+          "islandのitemCount<3で旧900→新0の挙動変更を境界つきで指摘する",
+          "変更理由・CI未確認と仮説を分け、MUST/要確認を明示する",
+          "境界テストと修正案を示し、未実行を実行済みと書かない"
+        ]
+      }
+    ]
   }
 }

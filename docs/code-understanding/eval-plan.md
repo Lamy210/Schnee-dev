@@ -1,6 +1,8 @@
-# 評価計画（未実行・設計段階）
+# 評価計画（fixture追加済み・実モデル評価は未実行）
 
 既存evalを置換しない。評価ケースは下のカタログを基に、実装PRで既存 evals/<skill>/evals.json に追記する。正例/負例/境界/情報不足/near_miss/output_quality（object）の形式を維持。fixture入力と採点用 expected_path/expected_output/expected_findings を分離し、実行役に答えを見せない。既存ケースは維持し矛盾する criteria（code-mapの巨大図禁止は維持しモジュール概要許可、短い抜粋は明示詳細時に解除など）だけ根拠を示して調整する。
+
+2026-12-31〜2027-01-01、5.1としてE01–E25の入力fixtureと採点用期待出力を作成し、各主担当スキルの `evals/<skill>/evals.json` の `output_quality.cases` に追加した（code-map 11 / learn 6 / debug 2 / review 1 / research 4 / skill-eval 1、計25件）。期待出力は `evals/<skill>/fixtures/expected-*.md` にあり、`output_quality.cases` の `fixture` には含めない。`scripts/check_evals.sh` が cases の参照存在・入力/期待分離・id/prompt重複を検査する。実モデルでの評価は未実行（not-run）であり、静的追加のみ完了。
 
 ## 既存eval・fixtureとの重複監査（2026-12-31追記）
 
@@ -23,6 +25,10 @@
 | PRの返信文を短くして | reply「レビューの返信文を考えて」「指摘されたけど何と返せばいい？」 | reply既存正例を再利用し、長さ制約は出力品質で採点。正例を重複追加しない |
 
 既存fixtureの棚卸しと再利用/不足は [current-state.md](current-state.md) の「fixture監査」、E01–E25の確定割当は [fixture-allocation.md](fixture-allocation.md) を正本とする。既存fixtureで採点可能なものは再利用し、不足するものだけ新規fixtureを作る。期待出力は入力fixture内に置かず、`check_evals.sh` の混入検査を維持する。
+
+## fixtureとcasesの実体（2027-01-01）
+
+E01–E25の入力fixtureと期待出力は `evals/<skill>/fixtures/` に配置し、主担当スキルの `evals.json` の `output_quality.cases` から `fixture` / `expected_output` / `criteria` を参照する。E01–E25の対応表は [fixture-allocation.md](fixture-allocation.md)、受入条件との照合は [acceptance-check.md](acceptance-check.md) を参照。`output_quality.cases` は既存の `should_trigger` 等を置き換えず、実モデル評価の実行結果・発動率・理解時間の測定結果はまだない（not-run）。
 
 ## ケースカタログ
 | ID | requirement | 主スキル | fixture（架空） | 合格オラクル |

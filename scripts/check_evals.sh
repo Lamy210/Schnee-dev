@@ -46,6 +46,8 @@ errors = []
 warnings = []
 positive_owner = {}
 negative_owner = {}
+case_id_owner = {}
+case_prompt_owner = {}
 positive_entries = []
 should_trigger_by_skill = {}
 near_miss_entries = []
@@ -109,6 +111,67 @@ for path in eval_files:
                     (os.path.isdir(fixture_path) and
                      os.path.commonpath([fixture_path, answer_path]) == fixture_path)):
                     errors.append(f"{path}: 採点用 {key} {answer} が入力 fixture {fixture} に含まれる")
+    cases = quality.get("cases")
+    if cases is not None:
+        if not isinstance(cases, list):
+            errors.append(f"{path}: output_quality.cases が配列でない")
+        else:
+            seen_case_ids = set()
+            for index, case in enumerate(cases):
+                at = f"{path}: output_quality.cases[{index}]"
+                if not isinstance(case, dict):
+                    errors.append(f"{at}: オブジェクトが必要")
+                    continue
+                case_id = case.get("id")
+                if not isinstance(case_id, str) or not case_id:
+                    errors.append(f"{at}: id が必要")
+                elif case_id in seen_case_ids:
+                    errors.append(f"{at}: 同一スキル内で id {case_id} が重複")
+                else:
+                    seen_case_ids.add(case_id)
+                    owner = case_id_owner.get(case_id)
+                    if owner and owner[0] != name:
+                        errors.append(f"{at}: id {case_id} が {owner[0]} と重複")
+                    elif not owner:
+                        case_id_owner[case_id] = (name, index)
+                if not isinstance(case.get("requirement"), str) or not case.get("requirement"):
+                    errors.append(f"{at}: requirement が必要")
+                prompt = case.get("prompt")
+                prompts = [prompt] if isinstance(prompt, str) else prompt
+                if not isinstance(prompts, list) or not prompts or not all(isinstance(q, str) and q for q in prompts):
+                    errors.append(f"{at}: prompt が必要")
+                else:
+                    for q in prompts:
+                        q_norm = normalize(q)
+                        owner = case_prompt_owner.get(q_norm)
+                        if owner:
+                            errors.append(f"{at}: prompt が {owner} と正規化後に重複「{q}」")
+                        else:
+                            case_prompt_owner[q_norm] = f"{path} cases[{index}]"
+                criteria = case.get("criteria")
+                if not isinstance(criteria, list) or not criteria or not all(isinstance(c, str) and c for c in criteria):
+                    errors.append(f"{at}: criteria が必要")
+                fixtures = case.get("fixture")
+                fixture_targets = [fixtures] if isinstance(fixtures, str) else fixtures
+                if not isinstance(fixture_targets, list) or not fixture_targets or not all(isinstance(f, str) and f for f in fixture_targets):
+                    errors.append(f"{at}: fixture が必要")
+                    fixture_targets = []
+                expected = case.get("expected_output")
+                if not isinstance(expected, str) or not expected:
+                    errors.append(f"{at}: expected_output が必要")
+                else:
+                    if not os.path.exists(expected):
+                        errors.append(f"{at}: expected_output の参照先 {expected} が存在しない")
+                    expected_path = os.path.realpath(expected)
+                    for fixture in fixture_targets:
+                        if not os.path.exists(fixture):
+                            errors.append(f"{at}: fixture の参照先 {fixture} が存在しない")
+                            continue
+                        fixture_path = os.path.realpath(fixture)
+                        if (expected_path == fixture_path or
+                            (os.path.isdir(fixture_path) and
+                             os.path.commonpath([fixture_path, expected_path]) == fixture_path)):
+                            errors.append(f"{at}: 採点用 expected_output {expected} が入力 fixture {fixture} に含まれる")
     # その他の重複は同一スキル内だけを見る。別スキルで同じプロンプトが
     # 正例・負例になるのは near_miss として意図的なため。
     # 表記ゆれ・句読点差も重複とみなすため正規化して比較する。

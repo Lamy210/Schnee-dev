@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "datasetVersion": "2026.12-eval",
+  "entries": {
+    "EvalApi.upload": {
+      "evalbrowser": [
+        {
+          "versionAdded": "10",
+          "versionRemoved": null,
+          "range": null,
+          "flags": ["legacy"],
+          "partial": false,
+          "notes": "requires legacy flag",
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": "20",
+          "versionRemoved": null,
+          "range": null,
+          "flags": [],
+          "partial": true,
+          "notes": "partial without workers",
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": "30",
+          "versionRemoved": "40",
+          "range": null,
+          "flags": [],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": "34",
+          "versionRemoved": null,
+          "range": null,
+          "flags": ["beta"],
+          "partial": false,
+          "notes": "beta flag",
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": "70",
+          "versionRemoved": null,
+          "range": {"start": "70", "end": "75"},
+          "flags": [],
+          "partial": false,
+          "notes": "range only",
+          "derivedFrom": "evalbrowser-mobile"
+        }
+      ]
+    }
+  }
+}

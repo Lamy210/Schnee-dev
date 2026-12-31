@@ -24,6 +24,7 @@
   - should_trigger 190 / should_not_trigger 154 / boundary 122 / insufficient_info 72 / near_miss 128
 - 深さ: パッケージ最小は schnee-question 309 行、最大は schnee-code-map 798 行。21本すべて 300 行以上（references を含む）
 - fixture を持つのは21本（全スキル）
+- ケース別出力評価 `output_quality.cases`: 25件（code-understanding E01–E25、入力fixtureと期待出力を分離済み・実モデル評価は未実行）
 - 同一文面の `should_not_trigger` を複数スキルで使い回していない（0組。`scripts/check_evals.sh` で検査）
 - should_not_trigger のうち別スキルの正例にもなっている「難しい負例」は 6件（schnee-learn 3 / schnee-finish 1 / schnee-retrospective 1 / schnee-skill-eval 1）
 - near_miss の行き先（128件）の上位5: schnee-review 21 / schnee-finish 12 / schnee-learn 12 / schnee-consistency 9 / schnee-question 9
