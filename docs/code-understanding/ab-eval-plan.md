@@ -64,3 +64,5 @@
 ## 実施記録（2027-01-01、結果は [ab-eval-results.md](ab-eval-results.md)）
 
 事前登録の条件・指標・ゲートは上記のまま変更していない。ユーザー承認（2027-01-01）により、予算上限なし・Codexなし・人間参加者なしで実施した。実際の実行はclaude-codeとopencodeの2クライアント×25ケース×2arm×3反復=300実行（Codex 150実行はunavailableとして欠測）。有効298実行を採点し、事前登録の解析を `bin/ab-eval.ts analyze` で実行した。総合ゲートはFAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、トリガーFAIL、理解度INCONCLUSIVE、完了性INCONCLUSIVE）。
+- 採点・記録の限界: judgeはOpenCodeクライアントと同じ `nexum/qwen-4-max` の単一judge（arm/clientラベルは渡していないが、rubric/version・温度は未記録）で同モデル偏向の可能性がある。per-runメタデータ（開始日時・invalid理由等）と観測JSON・analyze出力は保存しておらず再検算できない。詳細は [ab-eval-results.md](ab-eval-results.md) の制約を参照。
+- 5.5判断: 現行のP0説明機能は不採用・凍結、計測・検証基盤と安全境界は維持し、縮小再設計して再評価する（[adoption-decision.md](adoption-decision.md)）。
