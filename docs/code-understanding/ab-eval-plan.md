@@ -60,3 +60,7 @@
 - `analyze`: 事前登録した解析方法と判定ゲートを実装し、ケース単位pair差、95%区間（ケースをクラスタとするペア付きブートストラップ10,000回・seed 20270101）、クライアント別/総合のPASS/FAIL/INCONCLUSIVE、20%削減の探索的判定をJSONで出す。観測の任意 `load: {actualSkill, discovered, skillFileRead, executed}` から主担当の実ロード精度・再現率を検証する。欠測・人的データなし・ロード証拠なしはINCONCLUSIVEとして扱う。
 - ハーネスはネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。ゲート判定はローカルで完結し、実データの取得・人の参加・有料環境は行わない。
 - 実モデル実行、有料API、外部環境、人間参加者による理解評価は明示承認後だけ行う。この文書とハーネスは承認を代替しない。
+
+## 実施記録（2027-01-01、結果は [ab-eval-results.md](ab-eval-results.md)）
+
+事前登録の条件・指標・ゲートは上記のまま変更していない。ユーザー承認（2027-01-01）により、予算上限なし・Codexなし・人間参加者なしで実施した。実際の実行はclaude-codeとopencodeの2クライアント×25ケース×2arm×3反復=300実行（Codex 150実行はunavailableとして欠測）。有効298実行を採点し、事前登録の解析を `bin/ab-eval.ts analyze` で実行した。総合ゲートはFAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、トリガーFAIL、理解度INCONCLUSIVE、完了性INCONCLUSIVE）。

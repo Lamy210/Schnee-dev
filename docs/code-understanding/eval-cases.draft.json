@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "status": "cases-added-not-run",
-  "note": "E01–E25の入力fixtureと採点用期待出力をevals/<skill>/evals.jsonのoutput_quality.casesへ追加済み。実モデルでの評価は未実行（not-run）。期待出力は実行役へ渡さない。",
+  "status": "cases-evaluated",
+  "note": "E01–E25の入力fixtureと採点用期待出力をevals/<skill>/evals.jsonのoutput_quality.casesへ追加済み。5.4の実ロードA/B評価を2027-01-01に実施し、結果はdocs/code-understanding/ab-eval-results.md（事前登録ゲート未達）。期待出力は実行役へ渡さない。",
   "cases": [
     {
       "id": "E01",
