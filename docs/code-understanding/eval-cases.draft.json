@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "status": "design-only",
-  "note": "これは実行済みevalではない。既存evalsスキーマへ実装時に移植し、fixtureと期待結果を分離する。",
+  "status": "cases-added-not-run",
+  "note": "E01–E25の入力fixtureと採点用期待出力をevals/<skill>/evals.jsonのoutput_quality.casesへ追加済み。実モデルでの評価は未実行（not-run）。期待出力は実行役へ渡さない。",
   "cases": [
     {
       "id": "E01",
@@ -19,7 +19,7 @@
           "evals/schnee-code-map/fixtures/status/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-status.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -38,7 +38,7 @@
           "evals/schnee-code-map/fixtures/branch-clean/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-branch-clean.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -57,7 +57,7 @@
           "evals/schnee-code-map/fixtures/branch-modes/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-branch-modes.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -76,7 +76,7 @@
           "evals/schnee-code-map/fixtures/rename-binary/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-rename-binary.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -95,7 +95,7 @@
           "evals/schnee-code-map/fixtures/shallow/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-shallow.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -114,7 +114,7 @@
           "evals/schnee-learn/fixtures/chain.ts"
         ],
         "expected": "evals/schnee-learn/fixtures/expected-chain.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -133,7 +133,7 @@
           "evals/schnee-learn/fixtures/arrow-closure.ts"
         ],
         "expected": "evals/schnee-learn/fixtures/expected-arrow-closure.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -152,7 +152,7 @@
           "evals/schnee-learn/fixtures/short-circuit.ts"
         ],
         "expected": "evals/schnee-learn/fixtures/expected-short-circuit.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -171,7 +171,7 @@
           "evals/schnee-learn/fixtures/all-lines.ts"
         ],
         "expected": "evals/schnee-learn/fixtures/expected-all-lines.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -190,7 +190,7 @@
           "evals/schnee-code-map/fixtures/nested.mjs"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-nested.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -209,7 +209,7 @@
           "evals/schnee-code-map/fixtures/recursion.mjs"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-recursion.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -228,7 +228,7 @@
           "evals/schnee-code-map/fixtures/cache.mjs"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-cache.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -247,7 +247,7 @@
           "evals/schnee-learn/fixtures/references.ts"
         ],
         "expected": "evals/schnee-learn/fixtures/expected-references.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -266,7 +266,7 @@
           "evals/schnee-code-map/fixtures/data-flow/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-data-flow.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -285,7 +285,7 @@
           "evals/schnee-learn/fixtures/async-promise-all.ts"
         ],
         "expected": "evals/schnee-learn/fixtures/expected-async-promise-all.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -304,7 +304,7 @@
           "evals/schnee-debug/fixtures/contract-null/"
         ],
         "expected": "evals/schnee-debug/fixtures/expected-contract-null.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -323,7 +323,7 @@
           "evals/schnee-review/fixtures/potential/"
         ],
         "expected": "evals/schnee-review/fixtures/expected-potential.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -342,7 +342,7 @@
           "evals/schnee-research/fixtures/version/"
         ],
         "expected": "evals/schnee-research/fixtures/expected-version.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -361,7 +361,7 @@
           "evals/schnee-research/fixtures/bcd/"
         ],
         "expected": "evals/schnee-research/fixtures/expected-bcd.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -380,7 +380,7 @@
           "evals/schnee-research/fixtures/version-branch/"
         ],
         "expected": "evals/schnee-research/fixtures/expected-version-branch.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -399,7 +399,7 @@
           "evals/schnee-code-map/fixtures/fallback/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-fallback.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -418,7 +418,7 @@
           "evals/schnee-research/fixtures/secret/"
         ],
         "expected": "evals/schnee-research/fixtures/expected-secret.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -437,7 +437,7 @@
           "evals/schnee-debug/fixtures/path-and-execution/"
         ],
         "expected": "evals/schnee-debug/fixtures/expected-path-and-execution.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -456,7 +456,7 @@
           "evals/schnee-code-map/fixtures/large-diff/"
         ],
         "expected": "evals/schnee-code-map/fixtures/expected-large-diff.md",
-        "status": "planned"
+        "status": "implemented"
       }
     },
     {
@@ -476,7 +476,7 @@
           "evals/schnee-code-map/fixtures/change-sample/"
         ],
         "expected": "evals/schnee-skill-eval/fixtures/expected-routing-conflict.md",
-        "status": "planned"
+        "status": "implemented"
       }
     }
   ]

@@ -60,6 +60,7 @@ evals/<name>/
 - 同じプロンプトを複数スキルの正例にしない（`check_evals.sh` が正規化完全一致を検査し、高類似は警告）。
 - fixture の題材・数値は SKILL.md の例と重ねない（例を写すだけで答えられることを防ぐ）。QA で独立性を確認する。
 - 実データ・実会話ログ・個人情報を入れない。
+- `output_quality.cases`（任意）はケース別の出力評価用配列。各要素は `id` / `requirement` / `prompt` / `fixture` / `expected_output` / `criteria` を持ち、`fixture` と `expected_output` の分離、参照先の存在、idとpromptの重複を `scripts/check_evals.sh` が検査する。実行役には `fixture` だけを渡し、`expected_output` は採点役だけが読む。
 
 ## 6. 発動のルーティング
 

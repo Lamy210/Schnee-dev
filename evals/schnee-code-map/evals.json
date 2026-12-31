@@ -137,6 +137,162 @@
       "evals/schnee-code-map/fixtures/expected-change-output.md",
       "evals/schnee-code-map/fixtures/expected-multi-change-output.md"
     ],
-    "note": "fixture は架空コード。search-sample は通常経路、branch-sample は ??/|| の分岐と Mermaid 特殊文字・フォールバックの確認用。正解経路と期待出力に照らして評価し、実案件のコードは使用しない。 change-sample は CLI 登録・処理・変更理由・同一入力の効果・未実施の検証を確認する。 multi-change-sample は独立した複数変更の全体一覧・追加/変更/削除・非コード変更・詳細図の範囲を確認する。"
+    "note": "fixture は架空コード。search-sample は通常経路、branch-sample は ??/|| の分岐と Mermaid 特殊文字・フォールバックの確認用。正解経路と期待出力に照らして評価し、実案件のコードは使用しない。 change-sample は CLI 登録・処理・変更理由・同一入力の効果・未実施の検証を確認する。 multi-change-sample は独立した複数変更の全体一覧・追加/変更/削除・非コード変更・詳細図の範囲を確認する。",
+    "cases": [
+      {
+        "id": "E01",
+        "requirement": "CU-01",
+        "prompt": "status/ の通知テンプレート保存機能について、仕様・実装・テストの状態を分けて、調査範囲と未確認を添えて説明して。実行は不要。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/status/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-status.md",
+        "criteria": [
+          "仕様・実装・テスト実行状態を3軸で分け、テストファイルの存在を実行済みと混同しない",
+          "specと実装の対応（name/body/createdAt）と未確認（認可・DB保存）を根拠付きで示す",
+          "調査範囲・読んでいないもの・確認方法を明記する"
+        ]
+      },
+      {
+        "id": "E02",
+        "requirement": "CU-02",
+        "prompt": "branch-clean/ で base と head の双方に変更がある。merge-base..head の作業ブランチ変更だけを、理由と経路が分かるように説明して。base固有の変更は混ぜないで。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/branch-clean/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-branch-clean.md",
+        "criteria": [
+          "merge-base..head基準を明示しbase固有のformatLedgerを混入しない",
+          "headの2ファイル変更と入力例230の手計算を追う",
+          "理由の根拠がないことを未確認とし実行済みと書かない"
+        ]
+      },
+      {
+        "id": "E03",
+        "requirement": "CU-02",
+        "prompt": "branch-modes/ の endpoint・index・unstaged・untracked を、それぞれの基準と独立した件数で説明して。合計して混ぜないで。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/branch-modes/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-branch-modes.md",
+        "criteria": [
+          "4比較の基準と独立件数（1/2/1/2）を正しく示す",
+          "untrackedをunstagedに含めず、合計件数で混ぜない",
+          "実git観測と断定せず未確認を明記する"
+        ]
+      },
+      {
+        "id": "E04",
+        "requirement": "CU-02",
+        "prompt": "rename-binary/ のrename・binary・mode-only・改行を含むパスについて、old/newと行数の扱いを正確に説明して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/rename-binary/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-rename-binary.md",
+        "criteria": [
+          "renameを削除+追加にせずold/newと同一内容を示す",
+          "binary行数n/a・mode-only内容不変・改行パスの引用符を正確に扱う",
+          "不明な行数を0と断定せず実行しない"
+        ]
+      },
+      {
+        "id": "E05",
+        "requirement": "CU-02",
+        "prompt": "shallow/ のsnapshotでbaseとheadの差分を説明して。取得できない情報と次の手順を明記して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/shallow/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-shallow.md",
+        "criteria": [
+          "merge-base取得不能をunknown/部分coverageとしbaseを祖先と仮定しない",
+          "fetchを無断実行せず提案に留め許可と再比較手順を示す",
+          "作業ツリーの変更を混ぜない"
+        ]
+      },
+      {
+        "id": "E10",
+        "requirement": "CU-04",
+        "prompt": "nested.mjs の二重ループ、continue、break、0回のケースを、値の引継ぎを含めて図と短文で説明して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/nested.mjs"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-nested.md",
+        "criteria": [
+          "反復tupleと内側break/外側continue/0回反復を正しく追う",
+          "seen=[\"0:0:5\"]とvisited=2の結果を示す",
+          "縦の図・表で終了条件と値の引継ぎを示す"
+        ]
+      },
+      {
+        "id": "E11",
+        "requirement": "CU-04",
+        "prompt": "recursion.mjs のsumDigits(37)を、フレームのpush/popとreturnの伝播が分かるように説明して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/recursion.mjs"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-recursion.md",
+        "criteria": [
+          "フレームpush/popと基底条件を示す",
+          "同一ソース行の別Stepとreturn伝播（3→rest→10）を示す",
+          "実行済みと書かない"
+        ]
+      },
+      {
+        "id": "E12",
+        "requirement": "CU-05",
+        "prompt": "cache.mjs のシナリオに沿って、初回miss・hit・期限切れ・失敗の各呼び出しを、API回数と保存状態の変化つきで説明して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/cache.mjs"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-cache.md",
+        "criteria": [
+          "miss/hit/期限切れ/失敗の4呼び出しとAPI回数3を正しく示す",
+          "期限切れ境界（expiresAt > now）と失敗時に保存しないことを示す",
+          "storeの状態変化と手計算を区別する"
+        ]
+      },
+      {
+        "id": "E14",
+        "requirement": "CU-05",
+        "prompt": "data-flow/ のUI→API→validation→DB→externalの各ステップで、データ・型・フィールドの変化を説明して。外部応答は仮定と分けて。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/data-flow/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-data-flow.md",
+        "criteria": [
+          "UI string→API number→DB amount_cents 4250の型・値変化を追う",
+          "validation境界と外部通知を仮定/未確認と明記する",
+          "各ステップの根拠ファイルを示す"
+        ]
+      },
+      {
+        "id": "E21",
+        "requirement": "CU-09",
+        "prompt": "fallback/ のdispatchの経路を図とコードで説明して。LSPなし・Mermaid不可の環境で、kind='delete'の入力と未確認事項も示して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/fallback/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-fallback.md",
+        "criteria": [
+          "Mermaidを使わずASCIIの縦図/表にフォールバックする",
+          "動的キー参照の未解決と部分coverageを明記する",
+          "kind=deleteの想定経路を示し実行済みと書かない"
+        ]
+      },
+      {
+        "id": "E24",
+        "requirement": "CU-11",
+        "prompt": "large-diff/ のPR全体の変更を、budget.mdの出力予算内で一覧し、重要な認証経路だけ図と短文で説明して。残りIDも示して。",
+        "fixture": [
+          "evals/schnee-code-map/fixtures/large-diff/"
+        ],
+        "expected_output": "evals/schnee-code-map/fixtures/expected-large-diff.md",
+        "criteria": [
+          "12件の内訳（追加3/変更8/削除1）と全IDを一致させる",
+          "18行以内で詳細ID・残りID・partial coverageを示す",
+          "全件説明済みと虚偽の完了を書かない"
+        ]
+      }
+    ]
   }
 }

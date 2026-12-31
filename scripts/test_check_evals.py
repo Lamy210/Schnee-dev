@@ -100,6 +100,45 @@ class CheckEvalsTest(unittest.TestCase):
         self.assertIn("このPRマージして大丈夫ですか？", result.stdout)
         self.assertIn("expected_skill=schnee-review", result.stdout)
 
+    def test_output_quality_case_expected_inside_fixture_fails(self):
+        path, data = self.load_eval("schnee-code-map")
+        data["output_quality"]["cases"][0]["expected_output"] = (
+            "evals/schnee-code-map/fixtures/status/spec.md"
+        )
+        self.save_eval(path, data)
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected_output", result.stdout)
+        self.assertIn("入力 fixture", result.stdout)
+
+    def test_output_quality_case_missing_fixture_fails(self):
+        path, data = self.load_eval("schnee-learn")
+        data["output_quality"]["cases"][0]["fixture"] = [
+            "evals/schnee-learn/fixtures/does-not-exist.ts"
+        ]
+        self.save_eval(path, data)
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("fixture の参照先", result.stdout)
+
+    def test_output_quality_case_duplicate_id_fails(self):
+        path, data = self.load_eval("schnee-code-map")
+        data["output_quality"]["cases"][1]["id"] = "E01"
+        self.save_eval(path, data)
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("同一スキル内で id E01 が重複", result.stdout)
+
+    def test_output_quality_case_duplicate_prompt_fails(self):
+        path, data = self.load_eval("schnee-learn")
+        _, other = self.load_eval("schnee-code-map")
+        data["output_quality"]["cases"][0]["prompt"] = other["output_quality"]["cases"][0]["prompt"]
+        self.save_eval(path, data)
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("prompt が", result.stdout)
+        self.assertIn("正規化後に重複", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

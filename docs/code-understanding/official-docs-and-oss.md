@@ -12,7 +12,7 @@
 | Tree-sitter | https://tree-sitter.github.io/tree-sitter/ | 具体構文木と差分更新、構文エラー時にも解析を試みる。言語grammar版が必要。型・実行値・評価順は別解析。2026-12-31にgrammar ABI/版/拡張子検証とCST byte位置正規化・構文エラー部分結果を `tools/code-understanding/src/tree-sitter-adapter.ts` に実装（ネイティブruntime/grammar未読込） | P2多言語CST |
 | TypeScript Compiler API | https://github.com/Microsoft/TypeScript/wiki/Using-the-Compiler-API | Program/TypeCheckerからSymbolと型情報を取得。project tsconfig・解決済み依存と実バージョンを尊重。runtimeは未確定。2026-12-31に任意アダプタ（`tools/code-understanding/src/ts-checker-adapter.ts`）を実装し、TS 5.9.3/6.0.2のclassic APIで確認、TS 7.1.2はclassic API非対応として `compiler-api-incompatible` を返す | P1 TS/JS優先・3.3実装済み |
 | Mermaid | https://mermaid.js.org/syntax/flowchart.html | flowchart図の表現。現行公式には新旧版本があるが既存5種に制限、TBとASCII fallback。2026-12-31に `tools/code-understanding/src/ir-render.ts` の `validateMermaidDiagram` で生成図を検証し、不正時はASCIIへフォールバックする実装を追加（レンダラ実機互換は未検証） | P1・3.4実装済み |
-| Difftastic | https://github.com/Wilfred/difftastic | 構文に基づく差分の表示。ソース行の正本や完全な意味差の代用にはしない | P2任意 |
+| Difftastic | https://github.com/Wilfred/difftastic | 構文に基づく差分の表示。ソース行の正本や完全な意味差の代用にはしない。2027-01-01: 理解時間改善の実測証拠がないため4.4は未採用（採用時のみHTMLのCSP/escape/オフライン試験を実施） | P2任意・未採用 |
 | MDN | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining | 実例と演算子の挙動、互換性情報への入口 | P0人向け |
 | ECMAScript | https://tc39.es/ecma262/ | 言語の正式仕様・評価順序。live draftと確定版/対象ランタイムの差を区別 | P0必要時 |
 | OpenSpec | https://github.com/fission-ai/openspec/blob/main/docs/cli.md 、https://github.com/Fission-AI/OpenSpec/blob/main/openspec/specs/cli-validate/spec.md | change delta/validate。CLI v1.6.0を固定版として導入済み（2026-12-31）。`openspec validate integrate-code-understanding --strict` は1件PASS（exit 0）。受入条件照合は5.1後 | 設計用 |

@@ -68,6 +68,92 @@
     ],
     "fixture": "evals/schnee-learn/fixtures/snippet.ts",
     "expected_output": "evals/schnee-learn/fixtures/expected-points.md",
-    "note": "コード抜粋は実在の行に紐づける。推測を事実として書かない。"
+    "note": "コード抜粋は実在の行に紐づける。推測を事実として書かない。",
+    "cases": [
+      {
+        "id": "E06",
+        "requirement": "CU-03",
+        "prompt": "chain.ts の [4,0,7] のfilter/mapチェーンを、全式の値とindexの位置を含めて全行解説して。元配列がどうなるかも知りたい。",
+        "fixture": [
+          "evals/schnee-learn/fixtures/chain.ts"
+        ],
+        "expected_output": "evals/schnee-learn/fixtures/expected-chain.md",
+        "criteria": [
+          "filter全周回後にmap、filter後のindexで7が14になることを示す",
+          "全式の値と元配列不変（[4,0,7]）を示す",
+          "実行済みと書かず境界値を1つ添える"
+        ]
+      },
+      {
+        "id": "E07",
+        "requirement": "CU-03",
+        "prompt": "arrow-closure.ts のmakeArrowとmakeFunctionを比べて、引数・暗黙return・closure・thisの違いを教えて。",
+        "fixture": [
+          "evals/schnee-learn/fixtures/arrow-closure.ts"
+        ],
+        "expected_output": "evals/schnee-learn/fixtures/expected-arrow-closure.md",
+        "criteria": [
+          "アローは字句的this、通常関数は動的thisでorders:7/invoices:7を示す",
+          "引数stepのclosureと暗黙returnを説明する",
+          "fn(4)のthis条件と実行未確認を示す"
+        ]
+      },
+      {
+        "id": "E08",
+        "requirement": "CU-03",
+        "prompt": "short-circuit.ts の各代入で、右辺のprobeがいつ呼ばれるかと括弧による違いを全行解説して。",
+        "fixture": [
+          "evals/schnee-learn/fixtures/short-circuit.ts"
+        ],
+        "expected_output": "evals/schnee-learn/fixtures/expected-short-circuit.md",
+        "criteria": [
+          "??と||の短絡でprobe呼び出しとprobes値（2）を正しく追う",
+          "括弧内の評価範囲と最終オブジェクトを示す",
+          "0/空文字/falseの境界を確認する"
+        ]
+      },
+      {
+        "id": "E09",
+        "requirement": "CU-03",
+        "prompt": "all-lines.ts を全行モードで解説して。空行・コメント・複数行式・closing braceをどう扱うかも明記して。",
+        "fixture": [
+          "evals/schnee-learn/fixtures/all-lines.ts"
+        ],
+        "expected_output": "evals/schnee-learn/fixtures/expected-all-lines.md",
+        "criteria": [
+          "全17行を行IDと非実行/実行分類で列挙する",
+          "4〜7行を1つの複数行式として扱い、10/12行の分岐を82/79で区別する",
+          "出力gold/standardを手計算として示す"
+        ]
+      },
+      {
+        "id": "E13",
+        "requirement": "CU-05",
+        "prompt": "references.ts のshallow copyとmutationを、論理参照IDとruntime型・静的型の違いで説明して。",
+        "fixture": [
+          "evals/schnee-learn/fixtures/references.ts"
+        ],
+        "expected_output": "evals/schnee-learn/fixtures/expected-references.md",
+        "criteria": [
+          "論理参照IDでP1/P2と共有M1/A1を示す",
+          "shallow copyでnameは独立、meta/tagsは共有されtrue trueになる",
+          "静的型Profileとruntime参照を区別し出力を示す"
+        ]
+      },
+      {
+        "id": "E15",
+        "requirement": "CU-06",
+        "prompt": "async-promise-all.ts の2処理の並行laneと、retry・reject・後続処理の継続を図と短文で説明して。",
+        "fixture": [
+          "evals/schnee-learn/fixtures/async-promise-all.ts"
+        ],
+        "expected_output": "evals/schnee-learn/fixtures/expected-async-promise-all.md",
+        "criteria": [
+          "profile/alertsの並行laneとretry回数・rejectを正しく追う",
+          "Promise.all拒否→catchのdegradedと後続継続を示す",
+          "実行順序の不確定と因果の順を区別する"
+        ]
+      }
+    ]
   }
 }

@@ -1,0 +1,9 @@
+{
+  "lockfileVersion": 3,
+  "packages": {
+    "node_modules/kestrel-store": {
+      "version": "3.1.4",
+      "resolved": "https://registry.invalid/kestrel-store/-/kestrel-store-3.1.4.tgz"
+    }
+  }
+}
