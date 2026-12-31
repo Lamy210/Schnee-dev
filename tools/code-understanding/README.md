@@ -121,4 +121,17 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **最小リクエストとログ**: `buildExternalDocRequest()` は検証済みの4フィールドだけから `{template: "external-doc-query/v1", body: {provider, libraryId, version, apiName}}` を構築する。`makeExternalDocAuditEntry()` は `loggedAt`・SHA-256 `requestHash`・`libraryId`・`version` だけを返す。
 - **送信は明示承認と注入 transport がある場合のみ**: `sendExternalDocQuery()` は `approval: true` と `transport` が両方与えられ、検証が `valid` の場合だけ `transport` を1回呼ぶ。拒否・unavailable・未承認では `transport` を呼ばず送信0件。テストのモックHTTPサーバーは localhost だけで、拒否・未承認時にリクエスト0件、承認時に4フィールドだけ受信することを確認する。
 - **CLI**: `node tools/code-understanding/bin/external-doc-query.ts validate <query.json> --allowlist <allowlist.json> [--json]` と `build` を提供する。送信コマンドは存在しない。valid/readyは exit 0、rejected/unavailableは exit 1。
-- **テスト**: `test/external-doc-query.test.ts` 6件で、正常正規化・request組み立て・auditキー・JSON Schema整合・自由文/秘密/内部パス/allowlist外拒否・モック送信0件・CLIを検証する（全31件 pass）。
+- **テスト**: `test/external-doc-query.test.ts` 6件で、正常正規化・request組み立て・auditキー・JSON Schema整合・自由文/秘密/内部パス/allowlist外拒否・モック送信0件・CLIを検証する（4.1追加時点で全31件 pass、4.2追加後は全37件）。
+
+## BCD互換fixtureとスキーマ移行（4.2）
+
+`src/bcd-compat.ts`、`schema/bcd-dataset-v2.schema.json`、`fixtures/bcd/dataset-v1.json`、`fixtures/bcd/dataset-v2.json`、`bin/bcd-compat.ts` を追加した。架空APIと架空ブラウザーだけのローカルfixtureで、実データ・外部送信・追加依存は使わない。
+
+- **バージョン比較**: `parseBrowserVersion()` と `compareBrowserVersions()` は `major.minor.patch...` を数値セグメントで比較する。辞書順比較や `removed - 1` 推論はしない。不正な版表記は `unknown` / `invalid-version` として扱う。
+- **スキーマ移行**: `migrateBcdDataset()` は v1 snake_case と v2 camelCase の両方を canonical v2（`schemaVersion: 2`）へ正規化する。`version_added` / `version_removed` / `partial_implementation` / `derived_from`、notes の配列→改行結合、range の配列→`{start,end}`、flags の null→`[]` を変換する。`validateBcdDataset()` は v2 の必須7フィールド、未知プロパティ、版・rangeの順序、型を検査し、`{valid, issues}` を返す。
+- **サポート判定**: `lookupBcdSupport(dataset, {api, browser, version})` は範囲の両端を含む `range` と、追加版を含み削除版を含まない `versionAdded` / `versionRemoved` を評価する。statementの `flags` は `flagged`、`partial` は `partial`、通常は `supported`。複数statementが一致した場合は `supported > partial > flagged` を優先する。該当なし・API/ブラウザー不明・版不正は `unknown` と理由コードを返す。`derivedFrom` があれば `basis: "browser-derived"` とする。
+- **動作の正しさは別軸**: 返却する `correctness` は常に `"not-evaluated"`。データ上の利用可能性と実動作の正しさを混同しない。datasetの固定版は `datasetVersion` に保持する。
+- **fixture**: `dataset-v1.json` は v1 形式、`dataset-v2.json` は移行結果の正規化済みfixture。removed、range、flags、partial、browser-derived、unknown、複数statement優先を網羅する。
+- **CLI**: `node tools/code-understanding/bin/bcd-compat.ts migrate <dataset.json>`、`validate <dataset-v2.json>`、`lookup <dataset.json> --api <api> --browser <browser> --version <version>`。読み取り専用・送信なし。validate は valid で exit 0、不正で exit 1。
+- **テスト**: `test/bcd-compat.test.ts` 6件で、v1→v2移行、スキーマ検証（必須・未知・range）、数値版比較、lookupの各状態・優先順位・派生、range/removed境界、CLIを検証する（全37件 pass）。
+- **未確認・限界**: 実BCDデータの取得・変換は未実施。fixtureは架空データで、BCD v6以降の実スキーマ差分への完全対応や実データでの版順序検証は今後の確認事項。

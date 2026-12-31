@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 2,
+  "datasetVersion": "2026.12-fixture",
+  "entries": {
+    "Fixture.storage": {
+      "fixture-browser": [
+        {
+          "versionAdded": "2",
+          "versionRemoved": "4",
+          "range": null,
+          "flags": [],
+          "partial": false,
+          "notes": "stable since 2",
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": "1",
+          "versionRemoved": "2",
+          "range": null,
+          "flags": [
+            "legacy"
+          ],
+          "partial": false,
+          "notes": "removed in 2",
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": null,
+          "versionRemoved": null,
+          "range": {
+            "start": "4",
+            "end": "5"
+          },
+          "flags": [],
+          "partial": true,
+          "notes": "preview range\nparent behavior",
+          "derivedFrom": "fixture-browser-parent"
+        }
+      ]
+    },
+    "Fixture.multi": {
+      "fixture-browser": [
+        {
+          "versionAdded": "5",
+          "versionRemoved": null,
+          "range": null,
+          "flags": [
+            "flagged"
+          ],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": null,
+          "versionRemoved": null,
+          "range": {
+            "start": "5",
+            "end": "5"
+          },
+          "flags": [],
+          "partial": true,
+          "notes": null,
+          "derivedFrom": "fixture-browser-parent"
+        },
+        {
+          "versionAdded": "5",
+          "versionRemoved": null,
+          "range": null,
+          "flags": [],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        }
+      ]
+    },
+    "Fixture.multiPartialFlag": {
+      "fixture-browser": [
+        {
+          "versionAdded": "5",
+          "versionRemoved": null,
+          "range": null,
+          "flags": [
+            "flagged"
+          ],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        },
+        {
+          "versionAdded": null,
+          "versionRemoved": null,
+          "range": {
+            "start": "5",
+            "end": "5"
+          },
+          "flags": [],
+          "partial": true,
+          "notes": null,
+          "derivedFrom": null
+        }
+      ]
+    },
+    "Fixture.rangeOnly": {
+      "fixture-browser": [
+        {
+          "versionAdded": null,
+          "versionRemoved": null,
+          "range": {
+            "start": "2",
+            "end": "3"
+          },
+          "flags": [],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        }
+      ]
+    },
+    "Fixture.removedOnly": {
+      "fixture-browser": [
+        {
+          "versionAdded": "1",
+          "versionRemoved": "3",
+          "range": null,
+          "flags": [],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        }
+      ]
+    },
+    "Fixture.future": {
+      "fixture-browser": [
+        {
+          "versionAdded": "99",
+          "versionRemoved": null,
+          "range": null,
+          "flags": [],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        }
+      ]
+    },
+    "Fixture.unknown": {
+      "fixture-browser": [
+        {
+          "versionAdded": null,
+          "versionRemoved": null,
+          "range": null,
+          "flags": [],
+          "partial": false,
+          "notes": null,
+          "derivedFrom": null
+        }
+      ]
+    }
+  }
+}

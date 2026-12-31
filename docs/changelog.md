@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — BCD互換fixtureとスキーマ移行（4.2）
+
+- **BCD互換モジュール**: `tools/code-understanding/src/bcd-compat.ts` を追加し、固定 `datasetVersion` のv1 snake_case/v2入力をcanonical v2へ移行する `migrateBcdDataset()`、v2の必須7フィールド・未知プロパティ・版/range順序を検査する `validateBcdDataset()`、数値セグメントで版を比較してstatementを評価する `lookupBcdSupport()` を実装した。`range` は両端を含み、`versionRemoved` は排他、`flags`/`partial`/`supported` の優先順位、`derivedFrom` による browser-derived、`correctness: "not-evaluated"`（利用可能性と動作の正しさを別軸）を扱う。
+- **schemaとfixtures**: `schema/bcd-dataset-v2.schema.json`（draft 2020-12、`schemaVersion: const 2`、`additionalProperties: false`）と架空データの `fixtures/bcd/dataset-v1.json` / `dataset-v2.json` を追加した。removed、range、flags、partial、derived、unknown、複数statement優先を網羅する。
+- **CLIとテスト**: `bin/bcd-compat.ts` に読み取り専用の `migrate` / `validate` / `lookup` を追加した。`test/bcd-compat.test.ts` 6件で移行、スキーマ検証、数値版比較、lookupの状態/優先順位/派生、境界、CLIを検証し、`tools/code-understanding` 全37件 pass。実BCDデータ・実Mermaidレンダラ等の外部照合は未確認。
+- **ドキュメント・タスク**: `tools/code-understanding/README.md`、`docs/code-understanding/{official-docs-and-oss,design,current-state}.md`、`openspec/changes/integrate-code-understanding/tasks.md` を更新し、4.2を `[x]` にした。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（37件）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`test_change_report.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — 外部docsクエリのローカルゲート（4.1）
 
 - **構造化クエリ**: `tools/code-understanding/src/external-doc-query.ts` に `ExternalDocQuery` の送信前ゲートを追加した。許可フィールドは `{provider:"context7", libraryId, version, apiName}` のみで、追加フィールド・自由文・秘密を含む文字列・内部パス・allowlist外IDを送信対象にしない。`schema/external-doc-query.schema.json` に `additionalProperties:false` と文字種・長さの制約を固定し、`buildExternalDocRequest()` は検証済み4フィールドだけのリクエストを構築する。
