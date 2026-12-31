@@ -110,7 +110,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **性能 fixture**: 500 Step の IR で `maxSteps` / `maxBytes` / `maxDepth` の上限、`chunkSize` によるページ分割、`maxBytes` 切り詰め時の `remainingStepIds` を検証する。
 - **キャッシュ無効化**: 永続キャッシュを持たず、同じ入力の再実行で古い結果を再利用しない。IR を変更した再実行で出力が更新されること、実行によって作業ディレクトリへファイルを書かないことを確認する。
 
-未実装・未確認: adapter capability negotiation、schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合、外部docsクエリの実送信E2E（明示承認後）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
+未実装・未確認: 実 LSP サーバーの起動・initialize 往復、Tree-sitter ネイティブ runtime/grammar の読込、一般的な adapter capability negotiation（4.3 は LSP initialize 結果の正規化まで）、IR schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合、外部docsクエリの実送信E2E（明示承認後）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
 
 ## 外部docsクエリゲート（4.1）
 
@@ -135,3 +135,17 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **CLI**: `node tools/code-understanding/bin/bcd-compat.ts migrate <dataset.json>`、`validate <dataset-v2.json>`、`lookup <dataset.json> --api <api> --browser <browser> --version <version>`。読み取り専用・送信なし。validate は valid で exit 0、不正で exit 1。
 - **テスト**: `test/bcd-compat.test.ts` 6件で、v1→v2移行、スキーマ検証（必須・未知・range）、数値版比較、lookupの各状態・優先順位・派生、range/removed境界、CLIを検証する（全37件 pass）。
 - **未確認・限界**: 実BCDデータの取得・変換は未実施。fixtureは架空データで、BCD v6以降の実スキーマ差分への完全対応や実データでの版順序検証は今後の確認事項。
+
+## LSP capability・position encoding と Tree-sitter grammar の比較（4.3）
+
+`src/position-encoding.ts`、`src/lsp-adapter.ts`、`src/tree-sitter-adapter.ts`、`src/parser-benchmark.ts`、`bin/parser-compat.ts`、`fixtures/parsers/benchmark.json` を追加した。既設 LSP の `initialize` 結果と Tree-sitter grammar/CST のローカル fixture を使い、LSP 単独・Tree-sitter 単独・併用の精度と負荷を決定論的に比較する。実 LSP サーバーの起動、ネイティブ Tree-sitter runtime/grammar の読込、依存インストール、対象コード実行、外部送信、ファイル書込みは行わない。
+
+- **LSP capability**: `normalizeLspCapabilities()` は `definitionProvider` / `referencesProvider` / `documentSymbolProvider` / `callHierarchyProvider` を真偽値またはオブジェクトで正規化し、`positionEncoding` を LSP 3.17 の既定（省略時 `utf-16`）とクライアント候補で交渉する。未知の encoding は `position-encoding-unknown`、クライアント候補外は `position-encoding-unsupported`、`initialize` 不正は `invalid-initialize-result` として `unavailable` にする。
+- **Position encoding**: `offsetToLspPosition()` / `lspPositionToOffset()` は `utf-8` / `utf-16` / `utf-32` を扱い、サロゲートペア、CRLF/LF/CR、UTF-8 byte offset との境界を検査する。孤立CRは改行として扱い、孤立サロゲートはUTF-8置換文字（3 byte）として扱う。LSP 3.17 の範囲外clampは行わず、境界外の line/character は不正として拒否する（厳格化）。`lspRangeToSourceSpan()` は 0-based 半開区間の UTF-16 offset、UTF-8 byte offset、行・文字へ正規化し、`lspLocationToSourceSpan()` は `file:` URI を root 配下へ解決して root 外・`../`・絶対パス・ドライブパス・NUL/制御文字を拒否する。
+- **Tree-sitter grammar**: `validateTreeSitterGrammar()` は固定 `name` / `version` / ABI（対応範囲 13–15）/ `fileExtensions` を検査する。`selectTreeSitterGrammar()` は明示された導入済み grammar 配列から言語と拡張子で選び、未導入・拡張子不一致・版固定不一致・複数版曖昧を `unavailable` にする。
+- **Tree-sitter CST**: `parseTreeSitterTree()` は UTF-8 byte の `startByte` / `endByte` と Tree-sitter の byte column を検証し、0-based 半開区間の UTF-16 source span へ正規化する。`ERROR` / `missing` は `partial` / `syntax-error`、byte 境界・親子範囲・位置不一致・`text` 不一致・`maxNodes` / `maxDepth` 超過を issue と部分結果として返す。型・評価順・実行値は解決せず `semanticResolution: "not-evaluated"` とする。
+- **比較ハーネス**: `compareParsers()` は fixture の `expected` に対して各モードの recall / precision / accuracy、項目別 status、false positive、負荷（`elapsedMs` / `requests` / `responseBytes` / `parseBytes` / `nodesVisited`）を返す。負荷は fixture に宣言された値であり、実サーバー・実 runtime の実測ではない。rankings は `byAccuracy` / `byLoad` と `tradeoff`（bestAccuracy / lowestLoad / 差分）を返す。fixture の `root` は正規化済み絶対パス、`path` は安全な相対パスを要求し、NUL/制御文字を拒否する。LSP location の解決先が `fixture.path` と異なる場合は `location-rejected:path-mismatch` として拒否し、重複claimは除外する。LSP が partial なら combined も partial とし、理由を引き継ぐ。unavailable のモードは `evaluated: false` で件数・指標を `null` にし、どちらかが unavailable の tradeoff 差分も `null` にする。
+- **Fixture**: `fixtures/parsers/benchmark.json` は架空の LSP と Tree-sitter データで、semantic definition / references / syntax error と、絵文字を含むソース上の UTF-8 byte 位置・UTF-16 正規化を検証する。既定ケースは LSP 2/3、Tree-sitter 1/3、combined 3/3、宣言負荷は LSP 12.5ms / Tree-sitter 2.5ms / combined 15ms。
+- **CLI**: `node tools/code-understanding/bin/parser-compat.ts compare <fixture.json> [--client-encoding <enc>]...` と `capabilities <initialize-result.json>` を提供する。出力は常にJSON。送信・実行・書込みコマンドはない。`compare` は invalid fixture で exit 1、それ以外は exit 0、`capabilities` は unavailable で exit 1。各サブコマンドは `--help` で用法を表示して exit 0。
+- **テスト**: `test/parser-compat.test.ts` 8件で、capability 正規化、3 encoding の変換・境界拒否・孤立CR/孤立サロゲート、LSP range/URI/path 安全（NUL・制御文字含む）、grammar 検証・選択、CST の byte 位置・ERROR/MISSING・limits、既定/縮退/不一致/重複/別ファイル/combined partial の比較、CLI（help・不正JSON・不存在ファイル）を検証する（全45件 pass）。
+- **未確認・限界**: 実 LSP サーバーでの capability/positionEncoding 交渉と実 Tree-sitter runtime/grammar の読込は未実施。負荷値は fixture 宣言値で、実測の性能比較ではない。LSP は動的呼出しを網羅しないことがあり、Tree-sitter は構文構造だけを扱う。Tree-sitter の行は `\n` 基準、LSP 位置正規化は孤立CRも改行として扱うため、孤立CRを含むソースでは行位置が一致しないことがある（検証で不一致を検出する）。実サーバー/実runtimeでの実測比較は4.3のfixtureレベル完了とは別に、承認後に実施する。

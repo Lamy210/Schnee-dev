@@ -8,8 +8,8 @@
 | Git | https://git-scm.com/docs/git-diff | commit/working tree/index比較、merge-base比較。意味差・動作は分からない | P0標準 |
 | Context7 | https://github.com/upstash/context7/blob/master/docs/api-guide.mdx 、https://github.com/upstash/context7/blob/master/docs/tips.mdx | version付きlibrary IDをAPIで指定可能。存在しない版/索引の欠損、MCPでの版指定や取得結果の一致は保証としない。外部サービス、公開queryのみ、公式原文を照合。送信は下記の構造化クエリvalidatorを通した場合だけ許可（ローカルvalidator実装済み、実送信E2Eは明示承認待ち） | P2任意 |
 | MDN Browser Compat Data | https://github.com/mdn/browser-compat-data/blob/main/schemas/public.schema.md 、https://github.com/mdn/browser-compat-data/blob/main/release_notes/v6.md | version_added/removed/last、prefix等。v6でtrue/null廃止などスキーマ差あり。範囲表現・複数statement・flags/partial・mirrorを正規化。ブラウザー互換資料であり任意npm APIの版保証ではない | P1/P2ローカル固定データ |
-| LSP 3.17 | https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ | 仕様とLanguage Featuresを確認。参照/定義/call hierarchy等はサーバーcapabilitiesと実装に依存し、全動的呼出しを確定しない。採用時に対象サーバーを実機検証 | P2既設のみ |
-| Tree-sitter | https://tree-sitter.github.io/tree-sitter/ | 具体構文木と差分更新、構文エラー時にも解析を試みる。言語grammar版が必要。型・実行値・評価順は別解析 | P2多言語CST |
+| LSP 3.17 | https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ | 仕様とLanguage Featuresを確認。参照/定義/call hierarchy等はサーバーcapabilitiesと実装に依存し、全動的呼出しを確定しない。採用時に対象サーバーを実機検証。2026-12-31にinitialize結果のcapability/positionEncoding正規化とUTF-8/16/32変換を `tools/code-understanding/src/lsp-adapter.ts` / `src/position-encoding.ts` に実装（実サーバー未起動） | P2既設のみ |
+| Tree-sitter | https://tree-sitter.github.io/tree-sitter/ | 具体構文木と差分更新、構文エラー時にも解析を試みる。言語grammar版が必要。型・実行値・評価順は別解析。2026-12-31にgrammar ABI/版/拡張子検証とCST byte位置正規化・構文エラー部分結果を `tools/code-understanding/src/tree-sitter-adapter.ts` に実装（ネイティブruntime/grammar未読込） | P2多言語CST |
 | TypeScript Compiler API | https://github.com/Microsoft/TypeScript/wiki/Using-the-Compiler-API | Program/TypeCheckerからSymbolと型情報を取得。project tsconfig・解決済み依存と実バージョンを尊重。runtimeは未確定。2026-12-31に任意アダプタ（`tools/code-understanding/src/ts-checker-adapter.ts`）を実装し、TS 5.9.3/6.0.2のclassic APIで確認、TS 7.1.2はclassic API非対応として `compiler-api-incompatible` を返す | P1 TS/JS優先・3.3実装済み |
 | Mermaid | https://mermaid.js.org/syntax/flowchart.html | flowchart図の表現。現行公式には新旧版本があるが既存5種に制限、TBとASCII fallback。2026-12-31に `tools/code-understanding/src/ir-render.ts` の `validateMermaidDiagram` で生成図を検証し、不正時はASCIIへフォールバックする実装を追加（レンダラ実機互換は未検証） | P1・3.4実装済み |
 | Difftastic | https://github.com/Wilfred/difftastic | 構文に基づく差分の表示。ソース行の正本や完全な意味差の代用にはしない | P2任意 |
@@ -43,6 +43,10 @@
 | unavailable | 取得不可/未導入/権限不可 |
 
 BCDデータは datasetの固定versionを記録し、範囲/numeric比較は正規のbrowser version順を使う。文字列辞書順や removed-1 推論は禁止、flags/partial/複数support statement、ブラウザー派生、対象版なしは未知。利用可能性と動作の正しさは別。2026-12-31に `tools/code-understanding/src/bcd-compat.ts` でローカル互換判定（固定datasetVersion、数値版比較、v1/v2移行、flags/partial/range/removed/derived、優先順位、`correctness: "not-evaluated"`）と `schema/bcd-dataset-v2.schema.json`、`fixtures/bcd/dataset-v1.json` / `dataset-v2.json`、CLI `bin/bcd-compat.ts`、テスト6件を実装した。実BCDデータ・実レンダラとの照合は未実施。
+
+## LSP/Tree-sitter の比較ハーネス（4.3）
+
+2026-12-31に `tools/code-understanding/src/position-encoding.ts`、`src/lsp-adapter.ts`、`src/tree-sitter-adapter.ts`、`src/parser-benchmark.ts`、`fixtures/parsers/benchmark.json`、`bin/parser-compat.ts` を追加し、既存LSPのcapability/positionEncodingとTree-sitter grammar/CSTをローカルfixtureで比較する決定論的ハーネスを実装した。LSPは`definition` / `references` / `documentSymbol` / `callHierarchy`のprovider有無と`positionEncoding`（省略時`utf-16`、クライアント候補との交渉）を正規化し、UTF-8/UTF-16/UTF-32の位置を0-based半開区間のUTF-16 offset・UTF-8 byte offsetへ変換する。Tree-sitterは固定`version`・ABI（13–15）・`fileExtensions`のgrammarを検証し、UTF-8 byteのCST位置を検証して`ERROR`/`missing`を部分結果として扱う。`compareParsers()`はLSP単独・Tree-sitter単独・併用のrecall/precision/accuracyと宣言負荷（`elapsedMs`/`requests`/`responseBytes`/`parseBytes`/`nodesVisited`）を比較する。rootは正規化済み絶対パス、path/locationはNUL・制御文字・root外・別ファイルURIを拒否し、重複claimを除外する。LSPがpartialならcombinedもpartialとし、unavailableモードは`evaluated: false`・指標`null`、unavailableを含むtradeoff差分は`null`とする。LSP 3.17の範囲外clampは行わず厳格に拒否する。`test/parser-compat.test.ts` 8件で検証した（全45件 pass）。ただし実LSPサーバーの起動・実Tree-sitter runtime/grammarの読込は未実施で、負荷はfixture宣言値であり実測性能ではない。LSPは動的呼出しを網羅しないことがあり、Tree-sitterは構文構造だけを扱う。fixtureレベルの比較完了であり、実サーバー/実runtimeでの実測比較は未実施（別途承認後）。
 
 ## 外部docsクエリの機械的制約（P2・Context7等）
 

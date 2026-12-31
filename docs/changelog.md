@@ -2,6 +2,17 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — LSP capability/position encodingとTree-sitter grammarの比較（4.3）
+
+- **Position encoding**: `tools/code-understanding/src/position-encoding.ts` を追加し、LSP 3.17の `utf-8` / `utf-16` / `utf-32` を0-based半開区間のUTF-16 offset・UTF-8 byte offsetへ相互変換する `offsetToLspPosition()` / `lspPositionToOffset()` / `createUtf8Index()` を実装した。サロゲートペア、CRLF/LF/CR、文字境界外・範囲外を拒否し、孤立CRは改行、孤立サロゲートはUTF-8置換文字（3 byte）として扱う。LSP 3.17の範囲外clampは行わず厳格に拒否する。
+- **LSP capability**: `src/lsp-adapter.ts` に `normalizeLspCapabilities()` を追加し、`definitionProvider` / `referencesProvider` / `documentSymbolProvider` / `callHierarchyProvider` を真偽値またはオブジェクトで正規化し、`positionEncoding` を省略時`utf-16`の既定とクライアント候補で交渉する。未知のencoding・候補外encoding・initialize不正は`unavailable`と理由コードを返す。`lspRangeToSourceSpan()` / `lspLocationToSourceSpan()` は`file:` URIをroot配下へ解決し、root外・絶対パス・`../`・ドライブパス・NUL/制御文字を拒否する。fixture rootは正規化済み絶対パスを要求する。
+- **Tree-sitter grammar/CST**: `src/tree-sitter-adapter.ts` に `validateTreeSitterGrammar()`（固定`version`・ABI 13–15・`fileExtensions`）、`selectTreeSitterGrammar()`（未導入・拡張子不一致・版固定不一致・複数版曖昧を`unavailable`）、`parseTreeSitterTree()`（UTF-8 byte範囲・Tree-sitter byte column・親子範囲・`text`を検証し、`ERROR`/`missing`とlimitsを部分結果に）を追加した。型・評価順・実行値は扱わず`semanticResolution: "not-evaluated"`とする。
+- **比較ハーネスとfixture**: `src/parser-benchmark.ts` の `compareParsers()` がLSP/Tree-sitter/combinedのrecall・precision・accuracy、項目別status、false positive、fixture宣言負荷（`elapsedMs` / `requests` / `responseBytes` / `parseBytes` / `nodesVisited`）とranking/tradeoffを返す。fixture外のLSP locationは`location-rejected:path-mismatch`として拒否し、重複claimを除外する。LSPがpartialならcombinedもpartialとして理由を引き継ぐ。unavailableモードは`evaluated: false`・件数/指標`null`、unavailableを含むtradeoff差分は`null`とする。`fixtures/parsers/benchmark.json` は架空のsemantic definition・references・syntax errorを絵文字入りソースで比較する（LSP 2/3、Tree-sitter 1/3、combined 3/3、宣言負荷12.5ms/2.5ms/15ms）。
+- **CLI・テスト**: `bin/parser-compat.ts` に読み取り専用の`compare` / `capabilities`（送信・実行・書込みコマンドなし、出力は常にJSON、サブコマンド`--help`対応）を追加した。`test/parser-compat.test.ts` 8件で変換境界・孤立CR/サロゲート・path/URI安全（NUL/制御文字含む）・grammar選択・CST部分結果・縮退/不一致/重複/別ファイル/combined partial比較・CLI（不正JSON・不存在ファイル）を検証し、`tools/code-understanding` 全45件 pass。
+- **ドキュメント・タスク**: `tools/code-understanding/README.md`、`docs/code-understanding/official-docs-and-oss.md`、`design.md`、`current-state.md`、OpenSpec tasksの4.3をfixtureレベルの完了として `[x]` に更新した（実サーバー/実runtimeでの実測比較は未実施・別途承認後）。
+- **未確認・限界**: 実LSPサーバーと実Tree-sitter runtime/grammarは実行していない。負荷はfixture宣言値で実測性能ではない。実測比較・有料/外部環境の実行は別途承認後に行う。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（45件）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`test_change_report.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — BCD互換fixtureとスキーマ移行（4.2）
 
 - **BCD互換モジュール**: `tools/code-understanding/src/bcd-compat.ts` を追加し、固定 `datasetVersion` のv1 snake_case/v2入力をcanonical v2へ移行する `migrateBcdDataset()`、v2の必須7フィールド・未知プロパティ・版/range順序を検査する `validateBcdDataset()`、数値セグメントで版を比較してstatementを評価する `lookupBcdSupport()` を実装した。`range` は両端を含み、`versionRemoved` は排他、`flags`/`partial`/`supported` の優先順位、`derivedFrom` による browser-derived、`correctness: "not-evaluated"`（利用可能性と動作の正しさを別軸）を扱う。
