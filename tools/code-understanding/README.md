@@ -110,7 +110,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **性能 fixture**: 500 Step の IR で `maxSteps` / `maxBytes` / `maxDepth` の上限、`chunkSize` によるページ分割、`maxBytes` 切り詰め時の `remainingStepIds` を検証する。
 - **キャッシュ無効化**: 永続キャッシュを持たず、同じ入力の再実行で古い結果を再利用しない。IR を変更した再実行で出力が更新されること、実行によって作業ディレクトリへファイルを書かないことを確認する。
 
-未実装・未確認: 実 LSP サーバーの起動・initialize 往復、Tree-sitter ネイティブ runtime/grammar の読込、一般的な adapter capability negotiation（4.3 は LSP initialize 結果の正規化まで）、IR schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合、外部docsクエリの実送信E2E（明示承認後）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
+未実装・未確認: 実 LSP サーバーの起動・initialize 往復、Tree-sitter ネイティブ runtime/grammar の読込、一般的な adapter capability negotiation（4.3 は LSP initialize 結果の正規化まで）、IR schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合、実モデルA/B評価（5.4、許可後）。外部docsクエリの実送信PoCは4.1で実施済み（公式規約本文URLとAPIキー利用時は未確認）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
 
 ## 外部docsクエリゲート（4.1）
 
@@ -168,3 +168,13 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **スケジュール生成**: `node tools/code-understanding/bin/ab-eval.ts plan [--repo <dir>] [--seed <n>] [--repeats <n>]` が、seed固定でpairごとのbaseline/candidate順序をランダム化したJSONを返す。既存 `evals/*/evals.json` の `output_quality.cases` を読み、criteria数・case IDもスケジュールに含める。
 - **観測の検証と記述統計**: `node tools/code-understanding/bin/ab-eval.ts summarize <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>]` が、スケジュール外・重複・欠測・criteria数不一致・不正値を検出し、クライアント別/arm別の実行数、missing、invalid、タスク成功率、criteria通過率、安全性違反、duration/tokens、理解度の正答率と中央値時間を返す。欠測は補完せず、invalidは成功0として扱う。
 - **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。信頼区間の計算とゲート判定は追って行い、実評価の結果が出るまで `5.4` は未完了のまま。テストは `test/ab-eval.test.ts` 6件（5.4準備時点で全51件、4.1追加後は全55件）。
+
+## 承認済み隔離実測trace（4.5）
+
+2027-01-01 のユーザー明示承認後に、`src/isolated-trace.ts` / `bin/isolated-trace.ts` と `fixtures/isolated-trace/` で `evals/schnee-learn/fixtures/chain.ts` の隔離実測traceを実施した。詳細と実測値は [`docs/code-understanding/isolated-trace-check.md`](../../docs/code-understanding/isolated-trace-check.md)。
+
+- **承認必須**: `--approve-execution` が無い場合はソースを読まず実行せず `approval-required` を返す。結果は常にJSONで、`completed` のみ exit 0。
+- **最小権限**: `allowedRoot` のrealpath配下の通常ファイル（64 KiB以下）だけを一時ディレクトリへ読み取り専用（0444/0555）コピー。`node --permission --allow-fs-read=<一時ディレクトリ> --max-old-space-size=64` とmacOS `sandbox-exec` のネットワーク拒否で実行する。環境変数は `HOME` / `TMPDIR` / `PATH` / `NODE_NO_WARNINGS` のみ。書き込み・子プロセス・worker・addon・ネットワークは許可しない。sandbox-execがない環境は `unavailable`。
+- **上限**: `--timeout-ms`（既定5000、1–60000）、`--max-output-bytes`（既定65536、1–1048576、返却値は切り詰め）、`--max-memory-mb`（既定64、16–512）。実行後は一時ディレクトリを削除する。
+- **実測**: 未計装 `chain.ts` は `[ 4, 14 ]`（JSON `[4,14]`）を出力し、`chain-instrumented.mjs` の観測traceはfilter全周回→`[4,7]`、map index 0/1→`[4,14]`、元配列不変、空配列・`[0,-1]`境界も手計算・静的期待出力と一致。`isolation-probe.mjs` は書き込み・root外読み取り・子プロセスが `ERR_ACCESS_DENIED`、ネットワークが `EPERM`。timeout 150msは `timeout`、1024 bytes出力上限は `output-limit` となった。
+- **テスト**: `test/isolated-trace.test.ts` 5件（コマンド構築、未承認・不正入力、実測一致、隔離・上限、CLI）。全60件のうち、隔離実行に依存する2件は非macOS（CIのUbuntu）ではスキップされ、残り58件が実行される。実測はNode v24.18.0・macOS 1環境のみで、他OS・他Node版は未確認。heap上限はV8 heapの上限でOS RSSの強制制限ではない。
