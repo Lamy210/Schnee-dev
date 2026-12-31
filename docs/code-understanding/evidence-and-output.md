@@ -18,7 +18,7 @@ Gitの raw/name-status/numstat の NUL 区切りで改名・空白・改行パ�
 
 ## 2. 中間表現（P0はIR-lite、P1でschemaVersion=1）
 ### P0 IR-lite（プロンプト運用・機械validatorなし）
-P0の実運用の正本は [skills/schnee-code-map/references/ir-lite-contract.md](../../skills/schnee-code-map/references/ir-lite-contract.md)。4つの主担当スキル（code-map/learn/debug/research）に同一内容のコピーを配布し、`scripts/check_skills.sh` で一致を検査する。
+P0の実運用の正本は `skills/schnee-code-map/references/ir-lite-contract.md` だったが、5.5の採用判定で不採用・凍結し、2027-01-01にP0説明機能をbaseline相当へ戻したため削除済み（[adoption-decision.md](adoption-decision.md)）。4つの主担当スキル（code-map/learn/debug/research）への同一コピー配布と `scripts/check_skills.sh` の一致検査も凍結実施で削除した。本節は設計記録として残す。
 P0はスキーマファイルやJSON validatorを必須にしない。Markdown/ASCIIの出力内で次の最小項目を使い、IDは同一回答内で一意にする。項目名はP1の完全IRと共通にし、P0で省略した詳細はP1導入時に追加する。
 
 | レコード | P0の必須項目 |

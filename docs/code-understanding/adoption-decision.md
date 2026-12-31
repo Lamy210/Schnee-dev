@@ -51,6 +51,6 @@
 ## 次のアクション
 
 1. P0説明機能の凍結実施（baseline相当へ戻して安全境界を維持）は2027-01-01に完了した。次は凍結状態を前提に、再評価用の縮小版を作るか、戻した状態を基準に新しい候補を設計する。
-2. 再評価用の事前登録と、per-case分析・メタデータ保存の改善を用意する（凍結実施後も未着手）。
+2. 再評価用の事前登録と、per-case分析・メタデータ保存の改善を用意する。[reeval-preregistration.md](reeval-preregistration.md) にドラフトを追加し、`ab-eval.ts` / `bin/ab-eval.ts` にメタデータ必須検証（`--require-metadata`）・per-case/criteria別分析・判定テスト12件を追加した。事前登録の実施には新たなユーザー承認が必要。
 3. 再評価の結果が事前登録ゲートを満たした場合だけ、5.5の採用を再判断する。
 4. この判断と再評価の結果は `docs/changelog.md`、`docs/code-understanding/acceptance-check.md`、OpenSpec `tasks.md` に同期する。
