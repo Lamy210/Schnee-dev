@@ -60,7 +60,7 @@
 
 | パス | 現状 / ギャップ |
 |---|---|
-| scripts/change_report.sh | worktree mode は従来どおりHEAD既定で作業ツリー状態・numstat・untracked・直近commit。cleanなら `(変更なし)` で早期終了。`--mode branch --base <ref> [--head <ref>]` を追加し、merge-base..headのコミット済み差分だけをNUL安全に列挙（index/working tree/untracked除外、rename/binary/mode-only/特殊パス、終了コード0/2/3/4、`--no-ext-diff --no-textconv`）。`scripts/test_change_report.py` 9件でfixtureを検証 |
+| scripts/change_report.sh | worktree mode は従来どおりHEAD既定で作業ツリー状態・numstat・untracked・直近commit。cleanなら `(変更なし)` で早期終了。`--mode branch --base <ref> [--head <ref>]` はmerge-base..headのコミット済み差分だけをNUL安全に列挙し、raw/numstatと `--unified=0` hunkの旧新行数を照合（`lines=verified|mismatch`）、実行前後のref/merge-base再解決、`--no-ext-diff --no-textconv`、`--literal-pathspecs`、JSONエスケープしたold/newパス、`status=complete|partial`・`scope=merge-base..head` を出力する。終了コード0/2/3/4。`scripts/test_change_report.py` 11件でfixtureを検証 |
 | scripts/inventory.sh | Claude CLIやインストール済みスキル・pluginの棚卸し。アプリコード構造とは別物、流用しない |
 | scripts/install.sh / test_install.sh | skills/* をコピー、既定dry-run、--target、同名更新。他のスキルを消さない。共通参照をrepo直下だけに置くと配布時に欠落するためスキル内正本＋生成/整合性検査を検討。外部ツール導入は別opt-in |
 | scripts/check_skills.sh | 本文・frontmatter・references等の静的チェック、行数上限 |

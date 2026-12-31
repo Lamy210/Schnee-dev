@@ -42,7 +42,8 @@ evals（独立評価） / knowledge（許可時のみ）
 - 比較基準: `git merge-base --all <base> <head>` で一意に得たmerge-baseからheadまで（`base...head`）。base固有の変更を含めず、working tree/indexは含めない。
 - 出力: stdoutに `mode=branch`、`base=<ref>@<sha>`、`head=<ref>@<sha>`、`merge-base=<sha>`、変更ファイル全件（status、old/new path、add/del、binary/mode-only/renameの状態）、合計、次の確認コマンド。欠落や省略時は covered/total と残りを明記し、stderrにエラーを出す。
 - 終了コード: 0=成功（差分0件を含む）、2=引数・モード不正、3=リポジトリ/ref不正、4=merge-baseが一意に取れない（shallow・複数候補）。失敗時にfetch/checkout等の変更操作をしない。
-- 安全: revisionは引数配列で渡しシェル展開しない。パスはNUL区切りのGit出力を扱い、rename/特殊文字/バイナリで行数を捏造しない。既存worktree modeの出力・終了コードは回帰テストで固定する。
+- 安全: revisionは引数配列で渡しシェル展開しない。パスはNUL区切りのGit出力を扱い、rename/特殊文字/バイナリで行数を捏造しない。外部diff/textconv対策として `--no-ext-diff --no-textconv --literal-pathspecs` を使い、パスはJSONエスケープして出力する。既存worktree modeの出力・終了コードは回帰テストで固定する。
+- 行対応・snapshot・status（3.2）: テキスト変更は `--unified=0` のpatch hunkをファイルごとに取得し、hunkの旧新行数合計をnumstatの削除・追加行数と照合する（不一致は `state=hunk-mismatch`、`status=partial`、終了コード3）。実行前後にbase/head refとmerge-baseを再解決し、変化時はsnapshot不一致として終了コード3を返す。stdoutに `status=complete|partial`、`scope=merge-base..head`、`snapshot-check=stable`、`external-diff=disabled`、`textconv=disabled`、`path-encoding=nul-json` を明示する。
 
 ## スキルルーティング
 1主スキル＋必要条件付き補助。単純な質問で全スキルを読まない。初回は既存21を維持、schnee-code-explain/branch-map等は独立主スキルでなくモード名。統合依頼の主担当は目的で決め、並行する複数目的はセクション分離。
