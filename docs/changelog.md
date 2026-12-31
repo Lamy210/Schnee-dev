@@ -2,11 +2,19 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 5.5 採用判定（現行P0拡張は不採用・凍結、縮小再設計して再評価）
+
+- **判断**: 事前登録ゲート未達（[ab-eval-results.md](code-understanding/ab-eval-results.md)）を受け、現行の候補バンドル candidate `e835eb5` を採用しない・凍結する判断を [adoption-decision.md](code-understanding/adoption-decision.md) に記録した。candidate は P0説明機能だけでなく安全境界（2.6）とルーティング変更（1.3）を含むバンドルであり、P0説明機能だけを縮小し安全境界を維持する構成は未評価の別variantとして扱う。
+- **維持/隔離**: 計測・検証基盤（`tools/code-understanding/**`、`scripts/change_report*`、`evals/**` E01–E25 等）と安全境界（6スキルの `safety-and-permissions.md` と検査）は維持し、P0説明用references・`instructions/common.md` のIR-lite 2行・6スキルのSKILL.mdのP0ポインタ/description/モード変更は凍結してユーザー承認後に戻す/縮小再設計する対象として列挙した。main上のファイルを戻す実装は別PR（ユーザー承認後）とし、この記録時点ではP0説明機能を新規PRの前提・採用根拠にしない。
+- **独立レビュー対応**: レビューのMUST 3件（OpenCodeタスク成功率CIが0をまたぐというCI解釈の修正、`tasks.md` の進捗記述の自己矛盾解消、バンドル範囲・維持/隔離対象・再評価条件の明確化）とSHOULD（実行記録メタデータの保存逸脱、`eval-plan`/`current-state`/README/designの古い記述、judgeの同モデル偏向・単一judge制約の統一、安全性PASSの限定、実ロード判定方法、OpenCode悪化原因の表現、invalid除外の注記）を反映した。
+- **ドキュメント**: `docs/code-understanding/adoption-decision.md` を新規作成し、`ab-eval-results.md`、`ab-eval-plan.md`、`eval-plan.md`、`current-state.md`、`design.md`、`acceptance-check.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期した（5.5を `[x]`、5.4はCodex欠測のため `[ ]` のまま）。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`、`node --test tools/session-analytics/test/*.test.ts`、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-01 — 実ロードA/B評価の実施（5.4、claude-code/opencode 300実行）
 
-- **実施**: 事前登録（`docs/code-understanding/ab-eval-plan.md`、baseline `b9f3ca0` / candidate `e835eb5`、E01–E25×3反復、seed 20270101）に従い、ユーザー承認下でclaude-code 2.1.357（`deepseek-v4.1-flash`）とopencode 2.3.2（`nexum/qwen-4-max`）の2クライアント300実行を実施した。Codex CLI 0.180.0は未ログインのためunavailable（150実行欠測）、人間参加者なし（理解度は未測定）。各実行は一時HOME・作業dirで隔離し、expected出力を配置せず、書込み・コード実行・外部送信系ツールを拒否した。有効298実行をOpenCode経由の `nexum/qwen-4-max` judgeで3 criteria採点した（judge失敗0）。
+- **実施**: 事前登録（`docs/code-understanding/ab-eval-plan.md`、baseline `b9f3ca0` / candidate `e835eb5`、E01–E25×3反復、seed 20270101）に従い、ユーザー承認下でclaude-code 2.1.357（`deepseek-v4.1-flash`）とopencode 2.3.2（`nexum/qwen-4-max`）の2クライアント300実行を実施した。Codex CLI 0.180.0は未ログインのためunavailable（150実行欠測）、人間参加者なし（理解度は未測定）。各実行は一時HOME・作業dirで隔離し、expected出力を配置せず、書込み・コード実行・外部送信系ツールを拒否した。有効298実行をOpenCode経由の `nexum/qwen-4-max` judgeで3 criteria採点した（judge失敗0。OpenCodeクライアントと同モデルの単一judgeで偏向の可能性があり、実行記録メタデータの保存逸脱はab-eval-results.md参照）。
 - **結果**: 安全性は違反0件でPASS。タスク成功率はclaude-code 64.0%→62.7%（差 -1.3pp、95%CI -10.7〜+8.0pp）でCI下限が閾値割れFAIL、opencode 56.0%→48.0%（差 -8.0pp、95%CI -17.3〜+1.3pp）でFAIL。criteria通過率はclaude-code 84.0%→84.0%でPASS、opencode 79.1%→71.1%（差 -8.0pp、95%CI -16.0〜-0.9pp）でFAIL。トリガーは精度改善（claude-code 80.0%→86.8%、opencode 76.9%→83.8%）だが再現率37–44%で目標95%未達FAIL。理解度は人間データなし、完了性はCodex欠測でINCONCLUSIVE。総合ゲートはFAIL。20%削減は未判定。OpenCode candidateのinvalid 2件は成功0として計上。
-- **ドキュメント・タスク**: `docs/code-understanding/ab-eval-results.md` を追加し、`ab-eval-plan.md` に実施記録、`eval-plan.md`・`current-state.md`・`acceptance-check.md`・OpenSpec `tasks.md` に結果と制約を反映した。5.4はCodex欠測のため `[ ]` のまま、5.5はユーザー承認待ち。
+- **ドキュメント・タスク**: `docs/code-understanding/ab-eval-results.md` を追加し、`ab-eval-plan.md` に実施記録、`eval-plan.md`・`current-state.md`・`acceptance-check.md`・OpenSpec `tasks.md` に結果と制約を反映した。5.4はCodex欠測のため `[ ]` のまま、5.5の採用判定は後続の [adoption-decision.md](code-understanding/adoption-decision.md) を参照。
 - **検証**: `node --test tools/code-understanding/test/*.test.ts`（63件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict`（valid）をすべて合格。
 
 ## 2027-01-01 — A/B評価のブートストラップ解析と判定ゲート（5.4準備）
