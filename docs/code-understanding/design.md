@@ -93,7 +93,7 @@ descriptionの非対象は「主目的の場合」として補助許可を明記
 - skills/schnee-research/references/: version-resolution、official-doc-evidence、既存 sources-and-evidence 拡張。
 - review/consistency/test/finish/knowledge/handoff: 補助の読み込み条件と証拠ID連携、全体書き換えは不要。
 - 共通出力正本は code-map references 内。配布後に参照できるか確認し、必要ならインストール時に個別パッケージへ生成コピー＋ハッシュ照合（片方不在でも短い最小契約で動作）。scripts/install.sh の既定dry-runと既存更新条件維持。
-- tools/code-understanding/（P1、3.3・3.4・3.5実装済み）: `src/ts-checker-adapter.ts` / `bin/ts-checker.ts` のTypeScript classic Compiler API任意アダプタ（明示依存許可・tsconfig・シンボル/型/source span・未解決/診断・部分結果・timeout）、`src/ir-validator.ts` / `src/ir-render.ts` / `schema/ir-v1.schema.json` / `bin/ir.ts` のIR validator/render（P0/P1、ASCII/Markdown/Mermaid、chunk・maxBytes・timeout・coverage・manifest）、`test/security-and-performance.test.ts` のsymlink/path逸脱・注入・上限・性能・キャッシュ無効化fixture。永続キャッシュは持たず、実行のたびに再検証する。snapshot, git-diff, source-range, normalizerは後続。session-analyticsとコード本文を共有しない。
+- tools/code-understanding/（P1、3.3・3.4・3.5実装済み、4.1ローカルゲート実装済み）: `src/ts-checker-adapter.ts` / `bin/ts-checker.ts` のTypeScript classic Compiler API任意アダプタ（明示依存許可・tsconfig・シンボル/型/source span・未解決/診断・部分結果・timeout）、`src/ir-validator.ts` / `src/ir-render.ts` / `schema/ir-v1.schema.json` / `bin/ir.ts` のIR validator/render（P0/P1、ASCII/Markdown/Mermaid、chunk・maxBytes・timeout・coverage・manifest）、`test/security-and-performance.test.ts` のsymlink/path逸脱・注入・上限・性能・キャッシュ無効化fixture。永続キャッシュは持たず、実行のたびに再検証する。4.1の外部docsクエリゲート（`src/external-doc-query.ts` のExternalDocQuery validator、`schema/external-doc-query.schema.json`、`bin/external-doc-query.ts` のvalidate/build、モック送信0件テスト）も実装済み（実送信E2Eは明示承認待ち）。snapshot, git-diff, source-range, normalizerは後続。session-analyticsとコード本文を共有しない。
 
 ## 処理・運用・障害モード
 | 障害 | 挙動 |
