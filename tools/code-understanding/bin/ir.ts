@@ -5,9 +5,9 @@ import { validateIr, type IrProfile, type ValidateIrOptions } from '../src/ir-va
 import { renderIr, type RenderFormat, type RenderOptions } from '../src/ir-render.ts';
 
 const USAGE = `使い方:
-  ir.ts validate <file.json> [--profile auto|p0|p1] [--json] [--max-bytes N] [--max-steps N] [--max-depth N]
+  ir.ts validate <file.json> [--profile auto|p0|p1] [--json] [--max-bytes N] [--max-steps N] [--max-depth N] [--timeout-ms N]
   ir.ts render <file.json> [--format ascii|markdown|mermaid] [--chunk N] [--chunk-size N]
-                 [--max-bytes N] [--max-nodes N] [--max-steps N] [--max-depth N] [--json] [--manifest]
+                 [--max-bytes N] [--max-nodes N] [--max-steps N] [--max-depth N] [--timeout-ms N] [--json] [--manifest]
 
 validate: P0 IR-lite または P1 complete IR (schemaVersion=1) を検証する。
 render:   検証済みIRを ASCII / Markdown / Mermaid で表示する。出力は読み取り専用でファイルへ書かない。
@@ -21,6 +21,13 @@ function fail(message: string): never {
 function parsePositiveInt(flag: string, value: string | undefined): number {
   if (value === undefined || !/^\d+$/.test(value) || Number(value) <= 0) {
     fail(`${flag} には 1 以上の整数が必要です`);
+  }
+  return Number(value);
+}
+
+function parseNonNegativeInt(flag: string, value: string | undefined): number {
+  if (value === undefined || !/^\d+$/.test(value)) {
+    fail(`${flag} には 0 以上の整数が必要です`);
   }
   return Number(value);
 }
@@ -52,6 +59,7 @@ function main(argv: string[]): number {
   let maxNodes: number | undefined;
   let maxSteps: number | undefined;
   let maxDepth: number | undefined;
+  let timeoutMs: number | undefined;
 
   while (args.length > 0) {
     const arg = args.shift() as string;
@@ -109,6 +117,10 @@ function main(argv: string[]): number {
       maxDepth = parsePositiveInt(arg, takeValue(args, arg));
       continue;
     }
+    if (arg === '--timeout-ms') {
+      timeoutMs = parseNonNegativeInt(arg, takeValue(args, arg));
+      continue;
+    }
     if (arg.startsWith('-')) fail(`不明なオプションです: ${arg}`);
     if (file) fail(`ファイルは1つだけ指定してください: ${arg}`);
     file = arg;
@@ -129,7 +141,7 @@ function main(argv: string[]): number {
   }
 
   if (command === 'validate') {
-    const options: ValidateIrOptions = { profile, maxBytes, maxSteps, maxDepth };
+    const options: ValidateIrOptions = { profile, maxBytes, maxSteps, maxDepth, timeoutMs };
     const result = validateIr(input, options);
     if (jsonOutput) {
       process.stdout.write(JSON.stringify(result, null, 2) + '\n');
@@ -154,6 +166,7 @@ function main(argv: string[]): number {
     maxNodes,
     maxSteps,
     maxDepth,
+    timeoutMs,
   };
   const result = renderIr(input, options);
   if (result.status === 'invalid') {

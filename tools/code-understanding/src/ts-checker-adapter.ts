@@ -73,6 +73,8 @@ export interface CheckerOptions {
   allowDependencies: string[];
   compilerModule?: string;
   loadModule?: (modulePath: string | undefined, root: string) => Promise<unknown>;
+  timeoutMs?: number;
+  now?: () => number;
 }
 
 const REQUIRED_FUNCTIONS = [
@@ -103,14 +105,81 @@ function isInsideRoot(root: string, candidate: string): boolean {
   return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
 }
 
-function canonicalExistingPath(root: string, candidate: string): string {
+function canonicalExistingPath(root: string, candidate: string): string | null {
   const abs = path.resolve(root, candidate);
   try {
     const real = fs.realpathSync(abs);
-    return isInsideRoot(root, real) ? real : abs;
+    return isInsideRoot(root, real) ? real : null;
   } catch {
-    return abs;
+    return null;
   }
+}
+
+function isAllowedReadPath(root: string, candidate: unknown): candidate is string {
+  if (typeof candidate !== 'string' || candidate.length === 0) return false;
+  const abs = path.resolve(candidate);
+  if (!isInsideRoot(root, abs)) return false;
+  try {
+    const real = fs.realpathSync(abs);
+    return isInsideRoot(root, real);
+  } catch {
+    return false;
+  }
+}
+
+function rootBoundSys(root: string, sys: Record<string, unknown>): Record<string, unknown> {
+  const wrapped: Record<string, unknown> = { ...sys };
+  const readFile = sys.readFile;
+  if (typeof readFile === 'function') {
+    wrapped.readFile = (file: unknown, encoding?: unknown) => {
+      if (!isAllowedReadPath(root, file)) return undefined;
+      return (readFile as (p: string, e?: unknown) => string | undefined).call(sys, file, encoding);
+    };
+  }
+  const fileExists = sys.fileExists;
+  if (typeof fileExists === 'function') {
+    wrapped.fileExists = (file: unknown) => isAllowedReadPath(root, file) && Boolean((fileExists as (p: string) => boolean).call(sys, file));
+  }
+  const directoryExists = sys.directoryExists;
+  if (typeof directoryExists === 'function') {
+    wrapped.directoryExists = (dir: unknown) => isAllowedReadPath(root, dir) && Boolean((directoryExists as (p: string) => boolean).call(sys, dir));
+  }
+  const readDirectory = sys.readDirectory;
+  if (typeof readDirectory === 'function') {
+    wrapped.readDirectory = (dir: unknown, ...rest: unknown[]) => {
+      if (!isAllowedReadPath(root, dir)) return [];
+      return (readDirectory as (...args: unknown[]) => string[]).call(sys, dir, ...rest);
+    };
+  }
+  const realpath = sys.realpath;
+  if (typeof realpath === 'function') {
+    wrapped.realpath = (file: unknown) => {
+      if (!isAllowedReadPath(root, file)) return file;
+      return (realpath as (p: string) => string).call(sys, file);
+    };
+  }
+  return wrapped;
+}
+
+function restrictCompilerHost(root: string, host: unknown): unknown {
+  if (host === null || typeof host !== 'object') return host;
+  const record = host as Record<string, unknown>;
+  const wrap = (name: string, denied: (...args: unknown[]) => unknown): void => {
+    const original = record[name];
+    if (typeof original !== 'function') return;
+    record[name] = (...args: unknown[]) => {
+      const p = args[0];
+      if (!isAllowedReadPath(root, p)) return denied(...args);
+      return (original as (...a: unknown[]) => unknown).apply(record, args);
+    };
+  };
+  wrap('getSourceFile', () => undefined);
+  wrap('readFile', () => undefined);
+  wrap('fileExists', () => false);
+  wrap('directoryExists', () => false);
+  wrap('readDirectory', () => []);
+  wrap('realpath', (file) => file);
+  return host;
 }
 
 function emptyCoverage(requestedFiles: number): CheckerResult['coverage'] {
@@ -146,6 +215,50 @@ function unavailableResult(
     files: [],
     coverage: emptyCoverage(requestedFiles),
     limitations: opts.limitations ?? [],
+  };
+}
+
+function timeoutPartialResult(
+  requestedFiles: number,
+  timeoutMs: number,
+  opts: {
+    version?: string;
+    classicApi?: boolean;
+    tsconfig?: string;
+    files?: FileResult[];
+    fileCount?: number;
+    configDiagnostics?: CheckerDiagnostic[];
+  } = {},
+): CheckerResult {
+  const files = opts.files ?? [];
+  const symbols = files.flatMap((file) => file.symbols);
+  const diagnostics = files.flatMap((file) => file.diagnostics);
+  const configDiagnostics = opts.configDiagnostics ?? [];
+  const coveredFiles = files.filter((file) => file.status === 'complete').length;
+  return {
+    status: 'partial',
+    reason: 'timeout',
+    compiler: {
+      name: 'typescript',
+      version: opts.version ?? 'unknown',
+      classicApi: opts.classicApi ?? false,
+    },
+    dependency: { name: 'typescript', allowed: true },
+    snapshot: {
+      tsconfig: opts.tsconfig ?? 'tsconfig.json',
+      fileCount: opts.fileCount ?? 0,
+      configDiagnostics,
+    },
+    files,
+    coverage: {
+      requestedFiles,
+      coveredFiles,
+      unresolvedSymbols: symbols.filter((symbol) => symbol.resolution === 'unresolved').length,
+      unknownTypes: symbols.filter((symbol) => symbol.typeStatus === 'unknown').length,
+      diagnostics: diagnostics.length + configDiagnostics.length,
+      complete: false,
+    },
+    limitations: [`timeout: ${timeoutMs}ms の上限に達したため部分結果を返しました`],
   };
 }
 
@@ -394,6 +507,10 @@ function extractFile(
 export async function runTsChecker(options: CheckerOptions): Promise<CheckerResult> {
   const requested = Array.isArray(options.files) ? options.files : [];
   const requestedCount = requested.length;
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const now = options.now ?? Date.now;
+  const deadline = now() + timeoutMs;
+  const timedOut = (): boolean => timeoutMs <= 0 || now() >= deadline;
   const allowed = Array.isArray(options.allowDependencies) && options.allowDependencies.includes('typescript');
   const rootInput = path.resolve(options.root);
   if (!allowed) {
@@ -436,6 +553,10 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
     });
   }
 
+  if (timedOut()) {
+    return timeoutPartialResult(requestedCount, timeoutMs, { tsconfig: tsconfigRel });
+  }
+
   const loader = options.loadModule ?? defaultLoadModule;
   let imported: unknown;
   try {
@@ -462,7 +583,11 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
     });
   }
 
-  const sys = ts.sys as Record<string, unknown>;
+  if (timedOut()) {
+    return timeoutPartialResult(requestedCount, timeoutMs, { version, classicApi: true, tsconfig: tsconfigRel });
+  }
+
+  const sys = rootBoundSys(root, ts.sys as Record<string, unknown>);
   const readConfigFile = ts.readConfigFile as (
     fileName: string,
     readFile: (fileName: string) => string | undefined,
@@ -505,9 +630,14 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
 
   const configDiagnostics = (Array.isArray(parsed.errors) ? parsed.errors : []).map((d) => mapDiagnostic(ts, d, root));
   const compilerOptions = parsed.options ?? {};
-  const fileNames = (Array.isArray(parsed.fileNames) ? parsed.fileNames : [])
-    .filter((f): f is string => typeof f === 'string' && f.length > 0)
-    .map((f) => canonicalExistingPath(root, f));
+  const fileNames: string[] = [];
+  let excludedConfigFiles = 0;
+  for (const f of Array.isArray(parsed.fileNames) ? parsed.fileNames : []) {
+    if (typeof f !== 'string' || f.length === 0) continue;
+    const canonical = canonicalExistingPath(root, f);
+    if (canonical) fileNames.push(canonical);
+    else excludedConfigFiles += 1;
+  }
 
   const fileResults: FileResult[] = [];
   const requestedResolved: Array<{ abs: string; rel: string } | null> = [];
@@ -552,7 +682,7 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
   try {
     const hostFactory = ts.createCompilerHost as (opts: unknown) => unknown;
     const createProgram = ts.createProgram as (roots: string[], opts: unknown, host: unknown) => Record<string, unknown>;
-    const host = hostFactory.call(ts, compilerOptions);
+    const host = restrictCompilerHost(root, hostFactory.call(ts, compilerOptions));
     program = createProgram.call(ts, rootNames, compilerOptions, host);
   } catch {
     return unavailableResult('program-create-failed', requestedCount, {
@@ -563,13 +693,30 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
     });
   }
 
+  if (timedOut()) {
+    return timeoutPartialResult(requestedCount, timeoutMs, {
+      version,
+      classicApi: true,
+      tsconfig: tsconfigRel,
+      fileCount: rootNames.length,
+      configDiagnostics,
+    });
+  }
+
   const sourceFiles = (program.getSourceFiles as (() => Array<Record<string, unknown>>) | undefined)?.call(program) ?? [];
   const sourceByPath = new Map<string, Record<string, unknown>>();
   for (const sf of sourceFiles) {
-    if (sf && typeof sf.fileName === 'string') sourceByPath.set(canonicalExistingPath(root, sf.fileName), sf);
+    if (!sf || typeof sf.fileName !== 'string') continue;
+    const canonical = canonicalExistingPath(root, sf.fileName);
+    if (canonical) sourceByPath.set(canonical, sf);
   }
 
+  let timedOutDuringFiles = false;
   for (let i = 0; i < requested.length; i += 1) {
+    if (timedOut()) {
+      timedOutDuringFiles = true;
+      break;
+    }
     const resolved = requestedResolved[i];
     if (!resolved) {
       const raw = typeof requested[i] === 'string' ? requested[i] : String(requested[i] ?? '');
@@ -602,14 +749,18 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
   const coveredFiles = fileResults.filter((f) => f.status === 'complete').length;
   const unresolvedSymbols = symbols.filter((s) => s.resolution === 'unresolved').length;
   const unknownTypes = symbols.filter((s) => s.typeStatus === 'unknown').length;
+  if (!timedOutDuringFiles && timedOut()) timedOutDuringFiles = true;
   const limitations: string[] = [];
+  if (excludedConfigFiles > 0) limitations.push(`tsconfig の fileNames から root 外のファイルを ${excludedConfigFiles} 件除外しました`);
   if (configDiagnostics.length > 0) limitations.push('tsconfig の解析診断があります');
   if (fileResults.some((f) => f.status !== 'complete')) limitations.push('未解析の要求ファイルがあります');
+  if (timedOutDuringFiles) limitations.push(`timeout: ${timeoutMs}ms の上限に達したため部分結果を返しました`);
   if (unresolvedSymbols > 0) limitations.push('未解決シンボルは unresolved として記録しました');
   if (unknownTypes > 0) limitations.push('型を確定できない箇所は unknown として記録しました');
-  const partial = configDiagnostics.length > 0 || coveredFiles !== requestedCount;
+  const partial = timedOutDuringFiles || configDiagnostics.length > 0 || coveredFiles !== requestedCount || excludedConfigFiles > 0;
   return {
     status: partial ? 'partial' : 'complete',
+    ...(timedOutDuringFiles ? { reason: 'timeout' } : {}),
     compiler: { name: 'typescript', version, classicApi: true },
     dependency: { name: 'typescript', allowed: true },
     snapshot: {
@@ -624,7 +775,7 @@ export async function runTsChecker(options: CheckerOptions): Promise<CheckerResu
       unresolvedSymbols,
       unknownTypes,
       diagnostics: diagnostics.length + configDiagnostics.length,
-      complete: coveredFiles === requestedCount && configDiagnostics.length === 0,
+      complete: coveredFiles === requestedCount && configDiagnostics.length === 0 && !timedOutDuringFiles && excludedConfigFiles === 0,
     },
     limitations,
   };

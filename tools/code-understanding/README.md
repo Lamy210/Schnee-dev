@@ -24,12 +24,13 @@ node tools/code-understanding/bin/ts-checker.ts \
 - `--file` は複数指定できる。相対パスは `--root` 基準
 - `--tsconfig` の既定は `tsconfig.json`（`--root` 基準）。root 外や symlink で root 外へ出るパスは拒否する
 - `--compiler-module <path>` で明示した TypeScript モジュールを使える（root 相対または絶対）
+- `--timeout-ms <ms>` は処理時間の上限（既定 30000、0 は即時タイムアウト）。超過時は `status: "partial"`, `reason: "timeout"`, `limitations` に理由を入れ、取得済みの部分結果だけを返す
 - 終了コード: `0` はレポート出力（`status` が `complete` / `partial` / `unavailable` を含む）、`1` はコマンドライン引数の誤り
 
 ### 出力（JSON）
 
-- `status`: `complete`（要求ファイルをすべて抽出）、`partial`（tsconfig 診断や未抽出ファイルあり）、`unavailable`（依存許可なし・未導入・互換 API なし・tsconfig 不正など）
-- `reason`: `dependency-not-allowed` / `dependency-not-found` / `dependency-load-failed` / `compiler-api-incompatible` / `tsconfig-not-found` / `tsconfig-outside-root` / `tsconfig-read-failed` / `tsconfig-parse-failed` / `program-create-failed` / `root-not-found` / `root-not-directory` など
+- `status`: `complete`（要求ファイルをすべて抽出）、`partial`（tsconfig 診断・未抽出ファイル・タイムアウトあり）、`unavailable`（依存許可なし・未導入・互換 API なし・tsconfig 不正など）
+- `reason`: `dependency-not-allowed` / `dependency-not-found` / `dependency-load-failed` / `compiler-api-incompatible` / `tsconfig-not-found` / `tsconfig-outside-root` / `tsconfig-read-failed` / `tsconfig-parse-failed` / `program-create-failed` / `root-not-found` / `root-not-directory` / `timeout`（partial時）など
 - `compiler`: `{ name: "typescript", version, classicApi }`
 - `dependency`: `{ name: "typescript", allowed }`
 - `snapshot`: `{ tsconfig, fileCount, configDiagnostics }`
@@ -46,8 +47,9 @@ node tools/code-understanding/bin/ts-checker.ts \
 
 - `--allow-dependency typescript` がない場合は、TypeScript モジュールを読み込まず `dependency-not-allowed` を返す
 - 読み取りは `--root` の realpath 配下に限定。root 外・存在しない要求ファイルは `files[]` に `path-outside-root` / `file-not-found` として記録し、全体を `partial` にする
-- 対象コードは実行しない。`createProgram` は emit せず、parsing/checker のメタデータだけを読む。外部送信・キャッシュ保存・依存インストールはしない
+- 対象コードは実行しない。`createProgram` は emit せず、parsing/checker のメタデータだけを読む。外部送信・永続キャッシュ保存・依存インストールはしない（実行のたびに再検証し、古い結果を再利用しない）
 - `--compiler-module` は信頼したローカルの TypeScript モジュールだけを指定する。動的 import はそのモジュールのコードを実行するため、許可した依存に限定する
+- タイムアウトはモジュール読込前・読込後・Program 作成後・要求ファイルごとの境界で確認する。TypeScript Compiler API の同期呼び出し自体は途中で強制中断できないため、実時間の厳密な上限保証ではなく協調的な上限として扱う
 
 ### テスト
 
@@ -66,6 +68,7 @@ node --test tools/code-understanding/test/*.test.ts
 ```bash
 node tools/code-understanding/bin/ir.ts validate ir.json
 node tools/code-understanding/bin/ir.ts validate ir.json --profile p1 --json
+node tools/code-understanding/bin/ir.ts validate ir.json --timeout-ms 30000 --json
 ```
 
 - `--profile auto`（既定）: `schemaVersion` がなければ P0 として検証し、あれば P1 として完全性を検証する。
@@ -73,7 +76,7 @@ node tools/code-understanding/bin/ir.ts validate ir.json --profile p1 --json
 - `--profile p1`: P1 完全 IR として検証し、`schemaVersion: 1` と 12 コレクション（`snapshots` / `evidences` / `changes` / `codeUnits` / `edges` / `scenarios` / `steps` / `values` / `claims` / `coverages` / `issues` / `docEvidences`）を必須にする。
 - P0 のコレクションは `snapshots` / `evidences` / `claims` / `coverages` / `steps` / `scenarios` / `docEvidences`。P0 は `snapshots` があれば他のコレクションを省略でき、未知の拡張項目を許可する。
 - 検証する主な内容: 必須項目・型・enum、ID の一意性、Evidence/Snapshot/Step/Claim などの参照切れ、Coverage の整合（`complete=true` なら `coveredUnits===requestedUnits` かつ `pendingIds` 空）、0-based 半開区間の `sourceSpan`（root 相対の安全なパス）、URL（http/https）、日付、P1 の `excludedUnits[].reason`、`schemaVersion` の付与条件。
-- 上限既定値: 入力 `maxBytes=1000000`、`maxSteps=10000`、`maxDepth=32`（CLI の `--max-bytes` / `--max-steps` / `--max-depth` で変更可能）。超過は不正として扱う。
+- 上限既定値: 入力 `maxBytes=1000000`、`maxSteps=10000`、`maxDepth=32`、`timeoutMs=30000`（CLI の `--max-bytes` / `--max-steps` / `--max-depth` / `--timeout-ms` で変更可能）。超過は不正（`limit-bytes` / `limit-steps` / `limit-depth` / `limit-timeout`）として扱う。
 - 成功時だけ `level: "p1"` と `schemaVersion: 1` を返す。P0 成功時は `level: "p0"`、`schemaVersion: null`。
 - 終了コード: `0` は valid、`1` は invalid または入力・引数エラー。
 
@@ -82,11 +85,13 @@ node tools/code-understanding/bin/ir.ts validate ir.json --profile p1 --json
 ```bash
 node tools/code-understanding/bin/ir.ts render ir.json --format markdown --chunk 1
 node tools/code-understanding/bin/ir.ts render ir.json --format mermaid --max-nodes 7 --json
+node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-ms 30000
 ```
 
 - `--format`: `ascii`（既定）/ `markdown` / `mermaid`。Markdown はHTML文字をエスケープし、Mermaid は `flowchart TB` の1経路図を `--max-nodes`（既定7）ごとに分割する。生成した図は `validateMermaidDiagram` で検証し、不正なら ASCII にフォールバックする。
 - `--chunk`（1始まり、既定1）と `--chunk-size`（既定50）で Step をページ分割する。出力と manifest にチャンク・カバレッジ・残り Step ID を明記する。
 - `--max-bytes`（出力上限、既定200000）を超える場合はブロック境界で切り詰め、`[partial] coveredSteps=x/y remainingStepIds=...` と manifest の `truncated/remainingStepIds` を出す。
+- `--timeout-ms`（既定30000）は入力検証と描画処理の期限として適用され、超過時は `status: "invalid"` と `limit-timeout` を返す。
 - manifest は `format` / `level` / `schemaVersion` / `chunk` / `chunkSize` / `chunkCount` / `totalSteps` / `chunkStepIds` / `coveredStepIds` / `coveredSteps` / `remainingStepIds` / `truncated` / `bytes` / `maxBytes` / `maxNodes` / `nextChunk` / `fallback` / `recordCounts` / `coverage` を含む。
 - `--json` は `RenderResult` 全体、`--manifest` は manifest だけを JSON で出力する。`status` は `complete` / `partial` / `invalid`。invalid は出力を出さず stderr に issues を表示して終了コード1。
 
@@ -94,4 +99,15 @@ node tools/code-understanding/bin/ir.ts render ir.json --format mermaid --max-no
 
 - `schema/ir-v1.schema.json` は P1 完全 IR の JSON Schema（draft 2020-12、`schemaVersion: const 1`、12 コレクション必須、未知の追加項目を許可）。
 - テストは `test/ir-validator.test.ts` にあり、P0/P1 の境界、必須項目、参照切れ、Coverage、source span、上限、Markdown エスケープ、Mermaid 検証・分割・フォールバック、チャンク、`maxBytes` 切り詰め、CLI の終了コードを検証する。
-- まだ実装していないもの: timeout、adapter capability negotiation、schema migration、`git-diff`/`normalizer` の統合。
+
+## セキュリティ・性能・タイムアウト（3.5）
+
+`test/security-and-performance.test.ts` に security / permission / performance fixture を追加した。外部依存なしで次を検証する。
+
+- **権限・パス境界**: IR の sourceSpan / fileHashes / Change path で `../` と絶対パスを拒否する。ts-checker は root 外を指す symlink の要求ファイルと、root 外を指す symlink の tsconfig を拒否する。
+- **出力注入対策**: Markdown は HTML をエスケープし、Mermaid はラベル内の引用符・改行・危険文字を無害化して `validateMermaidDiagram` を通す。
+- **タイムアウトと縮退**: validator と render は `timeoutMs` 超過で `limit-timeout` を返す。ts-checker は `timeoutMs` 超過時に `status: "partial"`, `reason: "timeout"` で取得済み部分結果だけを返す。依存未許可・非互換 API・tsconfig 不正時は従来どおり `unavailable` に縮退する。
+- **性能 fixture**: 500 Step の IR で `maxSteps` / `maxBytes` / `maxDepth` の上限、`chunkSize` によるページ分割、`maxBytes` 切り詰め時の `remainingStepIds` を検証する。
+- **キャッシュ無効化**: 永続キャッシュを持たず、同じ入力の再実行で古い結果を再利用しない。IR を変更した再実行で出力が更新されること、実行によって作業ディレクトリへファイルを書かないことを確認する。
+
+未実装・未確認: adapter capability negotiation、schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。

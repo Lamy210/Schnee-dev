@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — セキュリティ・権限・性能fixture、タイムアウト・縮退・キャッシュ無効化（3.5）
+
+- **security/permission fixture**: `tools/code-understanding/test/security-and-performance.test.ts` を追加した。IR の sourceSpan / fileHashes / Change path で `../` と絶対パスを拒否し、ts-checker で root 外を指す symlink の要求ファイルと tsconfig を拒否することを検証した。Markdown の HTML エスケープと Mermaid ラベルの危険文字無害化も検証した。
+- **timeout・縮退**: `ir-validator.ts` と `ir-render.ts` に `timeoutMs`（既定30,000）を追加し、超過時は `limit-timeout` を返す。`ts-checker-adapter.ts` は境界チェックで `timeoutMs` を確認し、超過時は `status: "partial"`, `reason: "timeout"` で部分結果を返す。同期 Compiler API 呼び出し自体は強制中断できない制約をREADMEに明記した。CLI `ir.ts` / `ts-checker.ts` に `--timeout-ms` を追加した。
+- **performance fixture**: 500 Step の IR で `maxSteps` / `maxBytes` / `maxDepth` の上限、`chunkSize` によるページ分割、`maxBytes` 切り詰め時の `remainingStepIds` と出力バイト上限を検証した。
+- **キャッシュ無効化**: 永続キャッシュを持たず、IR変更後の再描画で出力が更新されること、実行によって作業ディレクトリへファイルを書かないことを検証した。`tools/code-understanding/README.md` とOpenSpec tasksの3.5を更新した。
+- **レビュー対応**: 独立レビューのMUST指摘（ts-checkerのroot外読み取り制限、P1 JSON Schemaとvalidatorのパス契約統一、Markdownリンク/画像のエスケープ、描画全体のtimeout、ts-checker部分結果・CLI timeoutテスト、ドキュメント件数修正）を反映した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts` 25件（3.3 7件 + 3.4 13件 + 3.5 5件）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`test_change_report.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — IR validator/render・上限・チャンク・manifest（3.4）
 
 - **IR validator**: `tools/code-understanding/src/ir-validator.ts` を追加した。P0 IR-lite（必須項目・追加項目許容）とP1完全IR（`schemaVersion: 1` と12コレクション必須）を検証し、P1 validator通過時だけ `schemaVersion: 1` を返す。ID重複、Evidence/Snapshot/Step/Claimなどの参照切れ、Coverage整合、0-based半開区間のsourceSpan、URL・日付、`excludedUnits[].reason`、既定上限（maxBytes=1,000,000 / maxSteps=10,000 / maxDepth=32）を検査する。

@@ -16,6 +16,7 @@ function usage(): void {
   --tsconfig <path>            tsconfig のパス（既定: tsconfig.json、root 相対）
   --allow-dependency <name>    依存を明示許可する（現状は typescript のみ）
   --compiler-module <path>     typescript モジュールの明示パス（root 相対または絶対）
+  --timeout-ms <ms>            処理時間の上限（既定 30000、0 は即時タイムアウト）
   --help                       この使い方を表示する
 
 注意:
@@ -31,6 +32,7 @@ interface ParsedArgs {
   files: string[];
   allowDependencies: string[];
   compilerModule?: string;
+  timeoutMs?: number;
   help: boolean;
 }
 
@@ -49,7 +51,7 @@ function parseArgs(argv: string[]): ParsedArgs {
       args.help = true;
       continue;
     }
-    if (arg === '--root' || arg === '--tsconfig' || arg === '--file' || arg === '--allow-dependency' || arg === '--compiler-module') {
+    if (arg === '--root' || arg === '--tsconfig' || arg === '--file' || arg === '--allow-dependency' || arg === '--compiler-module' || arg === '--timeout-ms') {
       if (index >= argv.length) throw new Error(`${arg} の引数がありません`);
       const value = argv[index];
       index += 1;
@@ -61,6 +63,10 @@ function parseArgs(argv: string[]): ParsedArgs {
         if (value !== 'typescript') throw new Error(`未対応の依存です: ${value}`);
         args.allowDependencies.push(value);
       } else if (arg === '--compiler-module') args.compilerModule = value;
+      else if (arg === '--timeout-ms') {
+        if (!/^\d+$/.test(value)) throw new Error('--timeout-ms には 0 以上の整数が必要です');
+        args.timeoutMs = Number(value);
+      }
       continue;
     }
     throw new Error(`不明なオプションです: ${arg}`);
@@ -93,6 +99,7 @@ async function main(): Promise<number> {
     files,
     allowDependencies,
     compilerModule: parsed.compilerModule,
+    timeoutMs: parsed.timeoutMs,
   });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   return 0;
