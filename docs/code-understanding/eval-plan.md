@@ -1,8 +1,8 @@
-# 評価計画（fixture追加済み・実モデル評価は未実行）
+# 評価計画（fixture追加済み・5.4実評価済み）
 
 既存evalを置換しない。評価ケースは下のカタログを基に、実装PRで既存 evals/<skill>/evals.json に追記する。正例/負例/境界/情報不足/near_miss/output_quality（object）の形式を維持。fixture入力と採点用 expected_path/expected_output/expected_findings を分離し、実行役に答えを見せない。既存ケースは維持し矛盾する criteria（code-mapの巨大図禁止は維持しモジュール概要許可、短い抜粋は明示詳細時に解除など）だけ根拠を示して調整する。
 
-2026-12-31〜2027-01-01、5.1としてE01–E25の入力fixtureと採点用期待出力を作成し、各主担当スキルの `evals/<skill>/evals.json` の `output_quality.cases` に追加した（code-map 11 / learn 6 / debug 2 / review 1 / research 4 / skill-eval 1、計25件）。期待出力は `evals/<skill>/fixtures/expected-*.md` にあり、`output_quality.cases` の `fixture` には含めない。`scripts/check_evals.sh` が cases の参照存在・入力/期待分離・id/prompt重複を検査する。実モデルでの評価は未実行（not-run）であり、静的追加のみ完了。
+2026-12-31〜2027-01-01、5.1としてE01–E25の入力fixtureと採点用期待出力を作成し、各主担当スキルの `evals/<skill>/evals.json` の `output_quality.cases` に追加した（code-map 11 / learn 6 / debug 2 / review 1 / research 4 / skill-eval 1、計25件）。期待出力は `evals/<skill>/fixtures/expected-*.md` にあり、`output_quality.cases` の `fixture` には含めない。`scripts/check_evals.sh` が cases の参照存在・入力/期待分離・id/prompt重複を検査する。5.4の実ロードA/B評価は2027-01-01に実施し、結果と制約は [ab-eval-results.md](ab-eval-results.md) を参照（事前登録ゲートは未達）。
 
 ## 既存eval・fixtureとの重複監査（2026-12-31追記）
 
@@ -28,11 +28,11 @@
 
 ## fixtureとcasesの実体（2027-01-01）
 
-E01–E25の入力fixtureと期待出力は `evals/<skill>/fixtures/` に配置し、主担当スキルの `evals.json` の `output_quality.cases` から `fixture` / `expected_output` / `criteria` を参照する。E01–E25の対応表は [fixture-allocation.md](fixture-allocation.md)、受入条件との照合は [acceptance-check.md](acceptance-check.md) を参照。`output_quality.cases` は既存の `should_trigger` 等を置き換えず、実モデル評価の実行結果・発動率・理解時間の測定結果はまだない（not-run）。
+E01–E25の入力fixtureと期待出力は `evals/<skill>/fixtures/` に配置し、主担当スキルの `evals.json` の `output_quality.cases` から `fixture` / `expected_output` / `criteria` を参照する。E01–E25の対応表は [fixture-allocation.md](fixture-allocation.md)、受入条件との照合は [acceptance-check.md](acceptance-check.md) を参照。`output_quality.cases` は既存の `should_trigger` 等を置き換えない。5.4の実行結果・発動率は [ab-eval-results.md](ab-eval-results.md) を参照。理解時間は人間参加者なしのため未測定。
 
 ## 実ロードA/B評価の事前登録（5.4、2027-01-01固定）
 
-5.4の実施前に、比較条件（baseline `b9f3ca0` / candidate `e835eb5`）、E01–E25・3クライアント・3反復のサンプル数、主要指標、ペア付きbootstrap、非劣化ゲート、20%削減の探索的扱いを [ab-eval-plan.md](ab-eval-plan.md) に固定した。ローカルの `tools/code-understanding/bin/ab-eval.ts` は、実モデルを呼ばずに実行順の生成（`plan`）と観測JSONの検証・記述統計（`summarize`）だけを行う。実モデル・有料環境・人間参加者による評価は未実施（not-run）で、明示承認後にだけ実行する。
+5.4の実施前に、比較条件（baseline `b9f3ca0` / candidate `e835eb5`）、E01–E25・3クライアント・3反復のサンプル数、主要指標、ペア付きbootstrap、非劣化ゲート、20%削減の探索的扱いを [ab-eval-plan.md](ab-eval-plan.md) に固定した。ローカルの `tools/code-understanding/bin/ab-eval.ts` は、実モデルを呼ばずに実行順の生成（`plan`）と観測JSONの検証・記述統計（`summarize`）だけを行う。2027-01-01にユーザー承認下でclaude-code/opencode 2クライアント・Codexなし・人間参加者なしで実施し、結果は [ab-eval-results.md](ab-eval-results.md) を参照（総合ゲートFAIL、Codexはunavailable）。
 
 ## ケースカタログ
 | ID | requirement | 主スキル | fixture（架空） | 合格オラクル |
@@ -99,4 +99,4 @@ E01–E25の入力fixtureと期待出力は `evals/<skill>/fixtures/` に配置�
 | 利用者理解 | 正答率非劣化と理解時間非劣化（悪化なし）を必須。中央値理解時間20%削減は探索的仮目標で、事前登録・十分なサンプル・区間/検定で改善確認できるまで採否判定に使わず、少標本は未判定 |
 | 運用 | 小型データ取得10秒目安、30秒/50MBでpartial、失敗時ASCII fallback |
 
-Draft時点では実モデル・fixture・スキルの静的検査を実行していない。実装後に docs/skill-evaluation.md と結果ファイルを更新する。
+5.4の実評価結果は [ab-eval-results.md](ab-eval-results.md) に記録した。実モデルの採点はjudge（`nexum/qwen-4-max`）による0/1評価で、Codex・人間参加者による理解時間評価は未実施である。

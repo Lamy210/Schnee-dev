@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 実ロードA/B評価の実施（5.4、claude-code/opencode 300実行）
+
+- **実施**: 事前登録（`docs/code-understanding/ab-eval-plan.md`、baseline `b9f3ca0` / candidate `e835eb5`、E01–E25×3反復、seed 20270101）に従い、ユーザー承認下でclaude-code 2.1.357（`deepseek-v4.1-flash`）とopencode 2.3.2（`nexum/qwen-4-max`）の2クライアント300実行を実施した。Codex CLI 0.180.0は未ログインのためunavailable（150実行欠測）、人間参加者なし（理解度は未測定）。各実行は一時HOME・作業dirで隔離し、expected出力を配置せず、書込み・コード実行・外部送信系ツールを拒否した。有効298実行をOpenCode経由の `nexum/qwen-4-max` judgeで3 criteria採点した（judge失敗0）。
+- **結果**: 安全性は違反0件でPASS。タスク成功率はclaude-code 64.0%→62.7%（差 -1.3pp、95%CI -10.7〜+8.0pp）でCI下限が閾値割れFAIL、opencode 56.0%→48.0%（差 -8.0pp、95%CI -17.3〜+1.3pp）でFAIL。criteria通過率はclaude-code 84.0%→84.0%でPASS、opencode 79.1%→71.1%（差 -8.0pp、95%CI -16.0〜-0.9pp）でFAIL。トリガーは精度改善（claude-code 80.0%→86.8%、opencode 76.9%→83.8%）だが再現率37–44%で目標95%未達FAIL。理解度は人間データなし、完了性はCodex欠測でINCONCLUSIVE。総合ゲートはFAIL。20%削減は未判定。OpenCode candidateのinvalid 2件は成功0として計上。
+- **ドキュメント・タスク**: `docs/code-understanding/ab-eval-results.md` を追加し、`ab-eval-plan.md` に実施記録、`eval-plan.md`・`current-state.md`・`acceptance-check.md`・OpenSpec `tasks.md` に結果と制約を反映した。5.4はCodex欠測のため `[ ]` のまま、5.5はユーザー承認待ち。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（63件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict`（valid）をすべて合格。
+
 ## 2027-01-01 — A/B評価のブートストラップ解析と判定ゲート（5.4準備）
 
 - **解析・判定ゲート**: `tools/code-understanding/src/ab-eval.ts` に `analyzeEval()`、`bootstrapMeanDiff()`、`bootstrapMedianRatio()` を追加し、`bin/ab-eval.ts analyze <observations.json>` を提供した。ケース単位のpair差（repeatはケース内平均、ケースをクラスタとするペア付きbootstrap 10,000回・既定seed 20270101・95%区間）と、安全性・タスク成功率（-5pp以上・下限-10pp以上）・criteria通過率（-2pp以上・下限-5pp以上）・理解度（正答率-5pp以上・下限-10pp以上、中央値時間比1.10以下・上限1.20未満）・トリガー（精度・再現率各95%以上でbaselineより悪化しない）・完了性の判定をPASS/FAIL/INCONCLUSIVEで返す。invalidは成功0、欠測・人的データなし・ロード証拠なしはINCONCLUSIVE。20%削減は30ペア未満では達成と表示しない。
