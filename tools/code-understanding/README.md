@@ -114,7 +114,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 
 ## 外部docsクエリゲート（4.1）
 
-`src/external-doc-query.ts`、`schema/external-doc-query.schema.json`、`bin/external-doc-query.ts` で、Context7等の外部docs照会を送信前にローカルで検証するゲートを実装した。実送信機能・外部HTTPクライアントは実装していない。
+`src/external-doc-query.ts`、`schema/external-doc-query.schema.json`、`bin/external-doc-query.ts` で、Context7等の外部docs照会を送信前にローカルで検証するゲートを実装した。`bin/external-doc-query.ts` は送信コマンドを持たない。実送信は明示承認付きの別CLI `bin/context7-poc.ts` と `src/context7-transport.ts` に分離した（下記）。
 
 - **許可フィールドのみ**: `ExternalDocQuery` は `{provider: "context7", libraryId, version, apiName}` の4フィールドだけ。自由文 `query`/`prompt`、コード、ログ、URLクエリ・トークン、内部パス、社内パッケージ名、環境変数を受け取るフィールドは設けない。追加フィールドは `additional-property` で拒否する。
 - **スキーマとallowlist**: `schema/external-doc-query.schema.json` は `additionalProperties: false` と長さ・文字種の正規表現を固定する。`validateExternalDocQuery(input, {allowlist})` はさらに、`libraryId` / `version` / `apiName` がローカル固定の公開allowlistに完全一致する場合だけ `valid` にする。allowlist外・allowlist未設定は `unavailable` とし送信しない。
@@ -122,6 +122,16 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **送信は明示承認と注入 transport がある場合のみ**: `sendExternalDocQuery()` は `approval: true` と `transport` が両方与えられ、検証が `valid` の場合だけ `transport` を1回呼ぶ。拒否・unavailable・未承認では `transport` を呼ばず送信0件。テストのモックHTTPサーバーは localhost だけで、拒否・未承認時にリクエスト0件、承認時に4フィールドだけ受信することを確認する。
 - **CLI**: `node tools/code-understanding/bin/external-doc-query.ts validate <query.json> --allowlist <allowlist.json> [--json]` と `build` を提供する。送信コマンドは存在しない。valid/readyは exit 0、rejected/unavailableは exit 1。
 - **テスト**: `test/external-doc-query.test.ts` 6件で、正常正規化・request組み立て・auditキー・JSON Schema整合・自由文/秘密/内部パス/allowlist外拒否・モック送信0件・CLIを検証する（4.1追加時点で全31件 pass、4.2追加後は全37件）。
+
+## 承認済みContext7実送信PoC（4.1）
+
+2027-01-01のユーザー明示承認後に、`src/context7-transport.ts` と `bin/context7-poc.ts` を使って構造化クエリをContext7へ実送信した。詳細は [`docs/code-understanding/external-doc-poc.md`](../../docs/code-understanding/external-doc-poc.md)。
+
+- **CLI**: `node tools/code-understanding/bin/context7-poc.ts --query <query.json> --allowlist <allowlist.json> --approve-external [--timeout-ms <ms>]`。`--approve-external` を毎回要求し、省略時は `approval-required` で送信しない。固定エンドポイント `https://context7.com/api/v2/context`、`redirect: "error"`、既定20秒タイムアウト。
+- **送信内容**: allowlistに完全一致した4フィールドだけを `libraryId` / `query`（`apiName` を写す）/ `version` / `type=json` に写す。追加の自由文はない。`X-Context7-Benchmark: skip` を常時付与し、`CONTEXT7_API_KEY` があればBearer認証を付ける（ログには出さない）。
+- **fixture**: `fixtures/external-doc/allowlist.json`（`/react/react`、`18.2.0`、`useState`）と `query.json`。
+- **実測**: ゲート付きCLIでHTTP 200、`sent: true`、`version: {requested: "18.2.0", served: "v18.2.0", status: "verified"}`、2スニペットを確認。監査項目は `loggedAt` / `requestHash` / `libraryId` / `version` のみ。公式原文 `https://github.com/react/react/blob/v18.2.0/packages/react/README.md` も取得し `useState` の記載を確認した（API送信は合計4件、匿名・無料枠）。
+- **テスト**: `test/context7-poc.test.ts` 4件で、4フィールドだけのURL写像、`redirect: error`、`X-Context7-Benchmark: skip`、Authorization、HTTP/JSON失敗時のfail-closed、未承認・不正クエリ時の送信0件を確認する（全55件 pass）。
 
 ## BCD互換fixtureとスキーマ移行（4.2）
 
@@ -147,7 +157,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **比較ハーネス**: `compareParsers()` は fixture の `expected` に対して各モードの recall / precision / accuracy、項目別 status、false positive、負荷（`elapsedMs` / `requests` / `responseBytes` / `parseBytes` / `nodesVisited`）を返す。負荷は fixture に宣言された値であり、実サーバー・実 runtime の実測ではない。rankings は `byAccuracy` / `byLoad` と `tradeoff`（bestAccuracy / lowestLoad / 差分）を返す。fixture の `root` は正規化済み絶対パス、`path` は安全な相対パスを要求し、NUL/制御文字を拒否する。LSP location の解決先が `fixture.path` と異なる場合は `location-rejected:path-mismatch` として拒否し、重複claimは除外する。LSP が partial なら combined も partial とし、理由を引き継ぐ。unavailable のモードは `evaluated: false` で件数・指標を `null` にし、どちらかが unavailable の tradeoff 差分も `null` にする。
 - **Fixture**: `fixtures/parsers/benchmark.json` は架空の LSP と Tree-sitter データで、semantic definition / references / syntax error と、絵文字を含むソース上の UTF-8 byte 位置・UTF-16 正規化を検証する。既定ケースは LSP 2/3、Tree-sitter 1/3、combined 3/3、宣言負荷は LSP 12.5ms / Tree-sitter 2.5ms / combined 15ms。
 - **CLI**: `node tools/code-understanding/bin/parser-compat.ts compare <fixture.json> [--client-encoding <enc>]...` と `capabilities <initialize-result.json>` を提供する。出力は常にJSON。送信・実行・書込みコマンドはない。`compare` は invalid fixture で exit 1、それ以外は exit 0、`capabilities` は unavailable で exit 1。各サブコマンドは `--help` で用法を表示して exit 0。
-- **テスト**: `test/parser-compat.test.ts` 8件で、capability 正規化、3 encoding の変換・境界拒否・孤立CR/孤立サロゲート、LSP range/URI/path 安全（NUL・制御文字含む）、grammar 検証・選択、CST の byte 位置・ERROR/MISSING・limits、既定/縮退/不一致/重複/別ファイル/combined partial の比較、CLI（help・不正JSON・不存在ファイル）を検証する（4.3追加時点で全45件 pass、5.4準備追加後は全51件）。
+- **テスト**: `test/parser-compat.test.ts` 8件で、capability 正規化、3 encoding の変換・境界拒否・孤立CR/孤立サロゲート、LSP range/URI/path 安全（NUL・制御文字含む）、grammar 検証・選択、CST の byte 位置・ERROR/MISSING・limits、既定/縮退/不一致/重複/別ファイル/combined partial の比較、CLI（help・不正JSON・不存在ファイル）を検証する（4.3追加時点で全45件 pass、5.4準備・4.1追加後は全55件）。
 - **未確認・限界**: 実 LSP サーバーでの capability/positionEncoding 交渉と実 Tree-sitter runtime/grammar の読込は未実施。負荷値は fixture 宣言値で、実測の性能比較ではない。LSP は動的呼出しを網羅しないことがあり、Tree-sitter は構文構造だけを扱う。Tree-sitter の行は `\n` 基準、LSP 位置正規化は孤立CRも改行として扱うため、孤立CRを含むソースでは行位置が一致しないことがある（検証で不一致を検出する）。実サーバー/実runtimeでの実測比較は4.3のfixtureレベル完了とは別に、承認後に実施する。
 
 ## 実ロードA/B評価の事前登録と準備ハーネス（5.4）
@@ -157,4 +167,4 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **対象**: E01–E25 の `output_quality.cases` 25件、baseline `b9f3ca0` / candidate `e835eb5`、クライアント `claude-code` / `opencode` / `codex`、各ケース×arm×クライアント3回（全クライアントで450実行）。
 - **スケジュール生成**: `node tools/code-understanding/bin/ab-eval.ts plan [--repo <dir>] [--seed <n>] [--repeats <n>]` が、seed固定でpairごとのbaseline/candidate順序をランダム化したJSONを返す。既存 `evals/*/evals.json` の `output_quality.cases` を読み、criteria数・case IDもスケジュールに含める。
 - **観測の検証と記述統計**: `node tools/code-understanding/bin/ab-eval.ts summarize <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>]` が、スケジュール外・重複・欠測・criteria数不一致・不正値を検出し、クライアント別/arm別の実行数、missing、invalid、タスク成功率、criteria通過率、安全性違反、duration/tokens、理解度の正答率と中央値時間を返す。欠測は補完せず、invalidは成功0として扱う。
-- **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。信頼区間の計算とゲート判定は追って行い、実評価の結果が出るまで `5.4` は未完了のまま。テストは `test/ab-eval.test.ts` 6件（全51件 pass）。
+- **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。信頼区間の計算とゲート判定は追って行い、実評価の結果が出るまで `5.4` は未完了のまま。テストは `test/ab-eval.test.ts` 6件（5.4準備時点で全51件、4.1追加後は全55件）。

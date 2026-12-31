@@ -1,0 +1,7 @@
+[
+  {
+    "libraryId": "/react/react",
+    "versions": ["18.2.0"],
+    "apiNames": ["useState"]
+  }
+]
