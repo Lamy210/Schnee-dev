@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — Context7構造化クエリの承認付き実送信PoC（4.1）
+
+- **承認付きトランスポートとCLI**: `tools/code-understanding/src/context7-transport.ts` と `bin/context7-poc.ts` を追加した。`--approve-external` を毎回必須とし、固定エンドポイント `https://context7.com/api/v2/context`、`redirect: "error"`、既定20秒タイムアウト、`X-Context7-Benchmark: skip` を付与。`ExternalDocQuery` の4フィールドを `libraryId` / `query`（`apiName` 写像）/ `version` / `type=json` にだけ写す。
+- **fixture**: `fixtures/external-doc/allowlist.json` と `query.json`（`/react/react`、`18.2.0`、`useState`）を追加。
+- **実送信PoC**: ユーザー明示承認後、承認付きCLIでHTTP 200・`sent: true`・版 `verified`・2スニペットを確認。応答 `codeId` の公式原文 `https://github.com/react/react/blob/v18.2.0/packages/react/README.md` を取得し `useState` の記載を確認。公式プライバシー文書の `X-Context7-Benchmark: skip` と料金（Free 1,000 calls/月、Pro $10/seat/月）を確認。合計4送信・匿名・APIキー未使用・無料枠。詳細は `docs/code-understanding/external-doc-poc.md`。
+- **テスト**: `tools/code-understanding/test/context7-poc.test.ts` 4件を追加し、`node --test tools/code-understanding/test/*.test.ts` は全55件 pass。
+- **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/{external-doc-poc,official-docs-and-oss,design,current-state,acceptance-check}.md`、`openspec/changes/integrate-code-understanding/tasks.md`（4.1を完了、規約本文URLとAPIキー利用時は未確認と明記）を更新した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（55件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2027-01-01 — G0設計レビュー承認を記録（1.1）
 
 - ユーザー（Lamy210）の2027-01-01の承認を `docs/code-understanding/g0-approval.md` に記録し、`openspec/changes/integrate-code-understanding/tasks.md` の1.1を完了にした。
