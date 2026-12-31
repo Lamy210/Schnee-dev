@@ -1,0 +1,161 @@
+{
+  "fixtureVersion": "parser-fixture/v1",
+  "language": "typescript",
+  "root": "/repo",
+  "path": "src/sample.ts",
+  "source": "const greet = (name: string) => `Hello ${name}`;\nconst msg = greet('😀');\nconst broken = ;\n",
+  "lsp": {
+    "initialize": {
+      "serverInfo": { "name": "fixture-lsp", "version": "0.1.0" },
+      "capabilities": {
+        "positionEncoding": "utf-16",
+        "definitionProvider": true,
+        "referencesProvider": { "workDoneProgress": false },
+        "documentSymbolProvider": false,
+        "callHierarchyProvider": false
+      }
+    },
+    "requests": [
+      {
+        "id": "req-def-greet",
+        "caseId": "semantic-definition",
+        "feature": "definition",
+        "locations": [
+          {
+            "uri": "file:///repo/src/sample.ts",
+            "range": {
+              "start": { "line": 0, "character": 6 },
+              "end": { "line": 0, "character": 11 }
+            }
+          }
+        ]
+      },
+      {
+        "id": "req-ref-greet",
+        "caseId": "semantic-reference",
+        "feature": "references",
+        "locations": [
+          {
+            "uri": "file:///repo/src/sample.ts",
+            "range": {
+              "start": { "line": 1, "character": 12 },
+              "end": { "line": 1, "character": 17 }
+            }
+          }
+        ]
+      }
+    ],
+    "load": { "elapsedMs": 12.5, "requests": 3, "responseBytes": 2048 }
+  },
+  "treeSitter": {
+    "grammar": {
+      "name": "typescript",
+      "version": "0.1.0",
+      "abiVersion": 15,
+      "fileExtensions": [".ts", ".tsx"]
+    },
+    "tree": {
+      "language": "typescript",
+      "rootNode": {
+        "type": "program",
+        "named": true,
+        "startByte": 0,
+        "endByte": 93,
+        "startPosition": { "row": 0, "column": 0 },
+        "endPosition": { "row": 3, "column": 0 },
+        "children": [
+          {
+            "type": "lexical_declaration",
+            "named": true,
+            "startByte": 0,
+            "endByte": 48,
+            "startPosition": { "row": 0, "column": 0 },
+            "endPosition": { "row": 0, "column": 48 },
+            "children": [
+              {
+                "type": "identifier",
+                "named": true,
+                "startByte": 6,
+                "endByte": 11,
+                "startPosition": { "row": 0, "column": 6 },
+                "endPosition": { "row": 0, "column": 11 },
+                "text": "greet"
+              }
+            ]
+          },
+          {
+            "type": "lexical_declaration",
+            "named": true,
+            "startByte": 49,
+            "endByte": 75,
+            "startPosition": { "row": 1, "column": 0 },
+            "endPosition": { "row": 1, "column": 26 },
+            "children": [
+              {
+                "type": "identifier",
+                "named": true,
+                "startByte": 61,
+                "endByte": 66,
+                "startPosition": { "row": 1, "column": 12 },
+                "endPosition": { "row": 1, "column": 17 },
+                "text": "greet"
+              }
+            ]
+          },
+          {
+            "type": "lexical_declaration",
+            "named": true,
+            "startByte": 76,
+            "endByte": 92,
+            "startPosition": { "row": 2, "column": 0 },
+            "endPosition": { "row": 2, "column": 16 },
+            "children": [
+              {
+                "type": "identifier",
+                "named": true,
+                "startByte": 82,
+                "endByte": 88,
+                "startPosition": { "row": 2, "column": 6 },
+                "endPosition": { "row": 2, "column": 12 },
+                "text": "broken"
+              },
+              {
+                "type": "ERROR",
+                "named": true,
+                "startByte": 91,
+                "endByte": 92,
+                "startPosition": { "row": 2, "column": 15 },
+                "endPosition": { "row": 2, "column": 16 },
+                "text": ";"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "load": { "elapsedMs": 2.5, "parseBytes": 93, "nodesVisited": 8 }
+  },
+  "expected": [
+    {
+      "id": "E1",
+      "caseId": "semantic-definition",
+      "kind": "semantic",
+      "feature": "definition",
+      "span": { "startLine": 0, "startCharacter": 6, "endLine": 0, "endCharacter": 11 }
+    },
+    {
+      "id": "E2",
+      "caseId": "semantic-reference",
+      "kind": "semantic",
+      "feature": "references",
+      "span": { "startLine": 1, "startCharacter": 12, "endLine": 1, "endCharacter": 17 }
+    },
+    {
+      "id": "E3",
+      "caseId": "syntax-error",
+      "kind": "syntax",
+      "feature": "syntax",
+      "span": { "startLine": 2, "startCharacter": 15, "endLine": 2, "endCharacter": 16 }
+    }
+  ]
+}
