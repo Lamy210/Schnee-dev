@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — G0設計レビュー承認を記録（1.1）
+
+- ユーザー（Lamy210）の2027-01-01の承認を `docs/code-understanding/g0-approval.md` に記録し、`openspec/changes/integrate-code-understanding/tasks.md` の1.1を完了にした。
+- 承認範囲（設計文書・P0共通出力契約・安全境界・対象版・read-only方針）と、4.1/4.5/5.4の個別承認・5.5の最終承認を分離して明記した。
+- `docs/code-understanding/acceptance-check.md` の未完了理由から1.1を除外し、実モデル評価（5.4）・採用判定（5.5）は未確認のまま残した。
+
 ## 2027-01-01 — 実ロードA/B評価の事前登録とローカル準備ハーネス（5.4準備）
 
 - **事前登録**: `docs/code-understanding/ab-eval-plan.md` を追加し、baseline `b9f3ca0` / candidate `e835eb5`、E01–E25×3クライアント×3反復（最大450実行）、主要指標（タスク成功率・criteria通過率・実ロード/トリガー・理解度・安全性）、ペア付きbootstrap（10,000回、seed `20270101`）、非劣化ゲート、20%削減の探索的扱いを実評価前に固定した。実モデル・有料環境・人間参加者による評価は未実施（not-run）。
