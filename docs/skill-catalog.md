@@ -51,7 +51,5 @@
 | CLI | 配置先 | 検証状況 |
 |---|---|---|
 | Claude Code | `~/.claude/skills/` | 実機確認済み |
-| Codex | `~/.agents/skills/` | 公式ドキュメント確認済み（2026-12-23）、実機ロードは未確認 |
-| OpenCode | `~/.config/opencode/skills/` + 互換 | 公式ドキュメント確認済み（2026-12-23）、この4スキルの実機ロードは未確認 |
-
-コード理解の主担当4スキル（code-map/learn/debug/research）は、依頼ごとに主担当1つのSKILL.mdだけを読み、referencesを条件一致時だけ段階開示する。共通指示は各クライアントのグローバル指示ファイルへ追記し、SKILL.mdにはプラットフォーム固有語を入れない。詳細なロード方針と実機確認状況は [docs/code-understanding/design.md](code-understanding/design.md) の「クライアント別ロード方針」を参照。
+| Codex | `~/.agents/skills/` | 公式ドキュメント確認済み（2026-12-23） |
+| OpenCode | `~/.config/opencode/skills/` + 互換 | 公式ドキュメント確認済み（2026-12-23） |

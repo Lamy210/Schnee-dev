@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — P0説明機能の凍結実施（安全境界は維持）
+
+- **変更**: 5.5の判断とユーザー承認に従い、P0説明機能を baseline `b9f3ca0` 相当へ戻した。削除: code-map の `snapshot-and-branch.md` / `execution-and-trace.md` / `ir-lite-contract.md`、learn の `line-and-expression.md` / `ir-lite-contract.md`、debug・research の `ir-lite-contract.md`、research の `version-resolution.md`、review の `diff-trace-and-regression.md`。復元: 6スキルの SKILL.md（description・モード変更・P0ポインタを戻し、`safety-and-permissions.md` の参照行だけを維持）、`instructions/common.md` のP0 IR-lite 2行、debug `root-cause-and-fixes.md` と test `assertions.md` の追加分。
+- **維持**: 6スキルの `references/safety-and-permissions.md`（同一コピー）と `scripts/check_skills.sh` / `scripts/test_install.sh` の安全境界検査、`tools/code-understanding/**`、`scripts/change_report*`、E01–E25 fixture/cases。`scripts/check_skills.sh` と `scripts/test_install.sh` から削除したP0 IR-lite契約検査を除き、安全境界検査はそのまま残した。
+- **ドキュメント・統計**: `docs/skill-evaluation.md` を実測（desc 5,468 / 本文 3,111行 / references 5,296行 / 最大 schnee-review 623行）に同期し、`scripts/test_check_docs_stats.py` の想定値を更新。`docs/skill-system.md` の行数説明と§13を安全境界のみに更新、`docs/skill-catalog.md` のP0ロード方針記述を削除、`docs/code-understanding/{adoption-decision,acceptance-check,current-state,design}.md` と OpenSpec `tasks.md` に凍結実施を同期した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（63件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict`（valid）を実行し、すべて合格した。
+
 ## 2027-01-01 — 5.5 採用判定（現行P0拡張は不採用・凍結、縮小再設計して再評価）
 
 - **判断**: 事前登録ゲート未達（[ab-eval-results.md](code-understanding/ab-eval-results.md)）を受け、現行の候補バンドル candidate `e835eb5` を採用しない・凍結する判断を [adoption-decision.md](code-understanding/adoption-decision.md) に記録した。candidate は P0説明機能だけでなく安全境界（2.6）とルーティング変更（1.3）を含むバンドルであり、P0説明機能だけを縮小し安全境界を維持する構成は未評価の別variantとして扱う。

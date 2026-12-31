@@ -1,12 +1,12 @@
 ---
 name: schnee-debug
-description: "Debug problem: バグや想定外の動作について、症状・再現・切り分け・失敗trace・根本原因・修正案・回帰テストまで整理するときに使う。「なぜこうなる？」「同じエラーがまた出た」「どこが原因か分からない」が代表例。ゴールと受入条件を先に決め、仮説を1つずつ反証し、表層の症状と根本原因を分け、修正前後を同じ入力で示す。コードの意味の解説（schnee-learn）、処理経路の可視化（schnee-code-map）、差分の良否（schnee-review）、回帰テストの設計（schnee-test）、提出・完了確認（schnee-finish）が主目的なら使わない（原因究明に必要な補助は可）。"
+description: "Debug problem: バグや想定外の動作について、症状・再現・切り分け・根本原因・修正案・回帰テストまで整理するときに使う。「なぜこうなる？」「同じエラーがまた出た」「どこが原因か分からない」が代表例。ゴールと受入条件を先に決め、仮説を1つずつ検証し、表層の症状と根本原因を分ける。コードの意味の解説（schnee-learn）、処理経路の可視化（schnee-code-map）、差分の良否（schnee-review）、回帰テストの設計（schnee-test）、提出・完了確認（schnee-finish）だけなら使わない。"
 ---
 
 # 問題から根本原因まで
 
 症状を直すのではなく、原因を特定して最小の修正を選ぶ。推測を事実として扱わない。
-対象: バグ・想定外の動作の再現、切り分け、失敗trace、原因連鎖、仮説の反証、根本原因、修正案の比較、修正前後と回帰確認。非対象（主目的の場合）: 意味の解説、経路の図示だけ、差分レビューだけ、テスト設計だけ、提出確認だけ。原因究明に必要な範囲の経路・意味・テストは補助で使う（[連携先](#10-連携先と-references)、[共通出力契約](references/ir-lite-contract.md)）。
+対象: バグ・想定外の動作の再現、切り分け、根本原因、修正案の比較、回帰確認。非対象: コードの意味の解説、処理経路の図示だけ、差分レビューだけ、テスト設計だけ、提出・完了確認だけ（[連携先](#10-連携先と-references)を参照）。
 調査は読み取り専用を基本とする。修正の編集は依頼された範囲だけ（[権限](#11-権限副作用)を参照）。
 
 ## 発動する例
@@ -103,8 +103,9 @@ description: "Debug problem: バグや想定外の動作について、症状・
 ## 10. 連携先と references
 
 - 証拠の残し方・仮説と反証条件の詳細 → [references/evidence-and-hypotheses.md](references/evidence-and-hypotheses.md)（仮説が多い、否定が続くとき）
-- 原因分類・最初の逸脱・潜在問題・修正比較・再発防止 → [references/root-cause-and-fixes.md](references/root-cause-and-fixes.md)（本番影響・修正案・再発防止）
-- 短い例・出力例 → [references/examples.md](references/examples.md) ／ 権限・secret・外部照会 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
+- 原因分類・重大度・緩和策・修正比較・境界値 → [references/root-cause-and-fixes.md](references/root-cause-and-fixes.md)（本番影響がある、修正案を比べるとき）
+- 短い例・出力例 → [references/examples.md](references/examples.md)（出力の形に迷うとき）
+- 権限・secret・外部照会・部分出力 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 - 原因が分かった後の回帰テスト設計 → schnee-test
 - コードの意味 → schnee-learn / 複数ファイルの経路 → schnee-code-map / 差分の良否 → schnee-review
 - 提出・完了確認 → schnee-finish

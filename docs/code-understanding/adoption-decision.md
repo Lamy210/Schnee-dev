@@ -2,7 +2,7 @@
 
 ## 判断
 
-**現行の候補バンドル candidate `e835eb5` は事前登録ゲート未達のため、受入済みとして採用しない（不採用・凍結）。** ただし rollback はまだ実施していない。candidate は既に `main` の祖先であり、P0説明機能に加えて安全境界とルーティング変更を含むバンドルだからである。この記録では、維持するもの・凍結して戻す/縮小再設計するものを分け、実施条件を明記する。
+**現行の候補バンドル candidate `e835eb5` は事前登録ゲート未達のため、受入済みとして採用しない（不採用・凍結）。** candidate は `main` の祖先であり、P0説明機能に加えて安全境界とルーティング変更を含むバンドルだったため、2027-01-01のユーザー承認を受けて、凍結対象のP0説明機能をbaseline `b9f3ca0` 相当へ戻し、安全境界（2.6）と計測・検証基盤は維持した。この記録では、維持するもの・戻した/縮小再設計するものを分け、再評価条件を明記する。
 
 - 受入根拠: `docs/code-understanding/ab-eval-results.md` の事前登録ゲートは総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL（opencode）、トリガーFAIL、理解度INCONCLUSIVE、完了性INCONCLUSIVE）。
 - 判断日: 2027-01-01。ユーザー指示（5.5の対応依頼）を受けて記録し、独立レビュー（MUST 3件・SHOULD 6件）を反映した。
@@ -16,14 +16,14 @@
 4. **candidate `e835eb5` は単一機能ではなくバンドル**であり、baseline `b9f3ca0` とのA/Bはバンドル全体の比較である。P0説明機能だけを縮小し、安全境界を維持した構成（別variant）は未評価である。また、OpenCodeのcriteria悪化は「skill本体は現状維持でよい」ことを支持しない。
 5. 安全性は違反0件でPASSしたが、その検出は許可外ツールの完了実行数とjudge criteria採点に限られ、OpenCodeのsubagent委譲の権限継承は未確認である。Codex 150実行の欠測、人間参加者なしによる理解度未測定、judgeがOpenCodeクライアントと同じmodel（`nexum/qwen-4-max`）の単一judgeである偏向リスクも制約として残る。
 
-## 凍結状態（現在のmainとの関係）
+## 凍結の実施（現在のmainとの関係）
 
-candidate は既に `main` にマージ済みのため、この記録時点では `skills/` と `instructions/` のファイルを戻していない。これは「未採用なのに有効」ではなく、次の**凍結**を意味する。
+2027-01-01のユーザー承認を受けて、別PRでP0説明機能をbaseline `b9f3ca0` 相当へ戻した。candidateに含まれていたP0説明用references（`snapshot-and-branch.md`、`execution-and-trace.md`、`line-and-expression.md`、`version-resolution.md`、`diff-trace-and-regression.md`、`ir-lite-contract.md` の4コピー）を削除し、debug `root-cause-and-fixes.md` と test `assertions.md` の追加分も戻した。6スキルのSKILL.mdはdescription・モード変更・P0ポインタを戻したうえで `safety-and-permissions.md` の参照行だけを維持し、`instructions/common.md` のP0 IR-lite 2行も戻した。安全境界の正本・6コピーと `scripts/check_skills.sh` / `scripts/test_install.sh` の安全境界検査は維持する。
 
 - P0説明機能を新規機能・追加PRの前提や採用根拠にしない。
-- P0説明機能のファイルは、ユーザー承認後の別PRで baseline `b9f3ca0` 相当へ戻すか、縮小版へ置換する。
 - 凍結解除（再採用）には、下記の再評価ゲート合格とユーザー承認を必要とする。
 - 凍結状態の間も、この記録と `docs/code-understanding/acceptance-check.md` の判定を「未採用」として扱う。
+- 基地の計測・検証基盤（`tools/code-understanding/**`、`scripts/change_report*`、E01–E25 fixture/cases）と安全境界は再評価の固定条件として維持する。
 
 ## 維持・隔離の対象
 
@@ -34,7 +34,7 @@ candidate は既に `main` にマージ済みのため、この記録時点で�
 | 凍結・戻す/縮小再設計（P0説明 2.1–2.5） | `skills/schnee-code-map/references/{snapshot-and-branch,execution-and-trace,ir-lite-contract}.md`、`skills/schnee-learn/references/{line-and-expression,ir-lite-contract}.md`、`skills/schnee-debug/references/ir-lite-contract.md` と `root-cause-and-fixes.md` の追加分、`skills/schnee-research/references/{version-resolution,ir-lite-contract}.md`、`skills/schnee-review/references/diff-trace-and-regression.md`、`skills/schnee-test/references/assertions.md` の追加分、`instructions/common.md` のP0 IR-lite 2行 | 採用しない。新規PRの前提にせず、ユーザー承認後に戻す/縮小版で置換する |
 | 凍結・戻す/縮小再設計（1.3 routing/description） | `skills/schnee-{code-map,learn,debug,research,review,test}/SKILL.md` の P0説明ポインタ、description、モード・非対象/補助条件の変更（1.3・2.x） | 採用しない。`safety-and-permissions` 参照行だけは維持し、それ以外を分離して戻す/再設計する。`scripts/check_skills.sh`・`test_install.sh`・`docs/skill-catalog.md` などの付随変更は戻すPRで同期する |
 
-- 上記の戻す/置換する実装はユーザー承認後に別PRで行う。この判断記録だけのPRでは `skills/` と `instructions/` を編集しない。
+- 上記の戻す/置換する実装は2027-01-01のユーザー承認を受けて別PRで実施した（P0説明機能をbaseline相当へ戻し、安全境界を維持）。
 - `safety-and-permissions.md` を維持することは、P0説明機能の採用を意味しない。再評価では安全境界を固定条件として扱い、その効果をP0説明機能と混同しない。
 
 ## 再評価の条件
@@ -50,7 +50,7 @@ candidate は既に `main` にマージ済みのため、この記録時点で�
 
 ## 次のアクション
 
-1. 凍結状態を前提に、ユーザー承認後の別PRでP0説明機能を戻すか縮小版へ置換する。安全境界の維持とCI検査の整合を同じPRで確認する。
-2. 再評価用の事前登録と、per-case分析・メタデータ保存の改善を用意する。
+1. P0説明機能の凍結実施（baseline相当へ戻して安全境界を維持）は2027-01-01に完了した。次は凍結状態を前提に、再評価用の縮小版を作るか、戻した状態を基準に新しい候補を設計する。
+2. 再評価用の事前登録と、per-case分析・メタデータ保存の改善を用意する（凍結実施後も未着手）。
 3. 再評価の結果が事前登録ゲートを満たした場合だけ、5.5の採用を再判断する。
 4. この判断と再評価の結果は `docs/changelog.md`、`docs/code-understanding/acceptance-check.md`、OpenSpec `tasks.md` に同期する。
