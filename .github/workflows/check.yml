@@ -49,3 +49,5 @@ jobs:
         run: python3 scripts/test_trigger_eval.py
       - name: Run session analytics tests
         run: node --test tools/session-analytics/test/*.test.ts
+      - name: Run code-understanding tests
+        run: node --test tools/code-understanding/test/*.test.ts

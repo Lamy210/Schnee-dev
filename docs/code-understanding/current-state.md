@@ -69,7 +69,8 @@
 | scripts/trigger_eval.py | Claude CLI stream-json の Skill tool_useを測定する設計。OpenCode/Codex 実行証拠にはそのまま使えない。既存しきい値は各ケース多数決 >0.5 |
 | scripts/session_analytics.sh | 既存 session analytics CLI ラッパー |
 | tools/session-analytics/ | README/contract/config/hooks/recorder/report/storage・Codex/OpenCode adapter。メタデータだけ、ローカルSQLite、実行時間の集計。コード値/ログ本文は対象外。同じDBへトレース本文を入れない |
-| .github/workflows/check.yml | Node 22、static/evals/install/docs/shell/差分・executable・session analytics node test。READMEの Node 24以上とCI Node 22の差は別途互換確認事項（現時点で不具合とは断定しない） |
+| tools/code-understanding/ | 3.3 TypeScript compiler checker任意アダプタ（Node 24型ストリッピング、外部依存なし）。`src/ts-checker-adapter.ts` は `--allow-dependency typescript` がない限り外部モジュールを読み込まず、classic Compiler API必須・tsconfig/root allowlist・識別子のシンボル/型/source span（0-based半開区間）・未解決/型不明・診断・部分結果をJSON化する。`bin/ts-checker.ts` はCLI。実TS 5.9.3/6.0.2で任意確認、TS 7.1.2は非互換として `compiler-api-incompatible` |
+| .github/workflows/check.yml | Node 22、static/evals/install/docs/shell/差分・executable・session analytics/code-understanding node test。READMEの Node 24以上とCI Node 22の差は別途互換確認事項（現時点で不具合とは断定しない） |
 
 ## 現行の制約と変更方針
 
