@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 承認済み隔離実測traceと最小権限の検証（4.5）
+
+- **隔離実行ランナー**: `tools/code-understanding/src/isolated-trace.ts` と `bin/isolated-trace.ts` を追加した。`--approve-execution` が無い場合はソースを読まず `approval-required` を返す。`allowedRoot` のrealpath配下の通常ファイル（64 KiB以下）だけを一時ディレクトリへ0444/0555でコピーし、Node `--permission --allow-fs-read=<一時ディレクトリ>`・`--max-old-space-size=64` とmacOS `sandbox-exec`（`(deny network*)`）で実行する。環境変数は最小限のみ、timeout/出力上限/heap上限を適用し、実行後に一時ディレクトリを削除する。sandbox-execがない環境は `unavailable` で実行しない。
+- **fixture・テスト**: `fixtures/isolated-trace/chain-instrumented.mjs`（`evals/schnee-learn/fixtures/chain.ts` の計装ミラー）、`isolation-probe.mjs`、`slow-loop.mjs`、`large-output.mjs` を追加。`test/isolated-trace.test.ts` 5件でコマンド構築、未承認・root外/symlink/ディレクトリ拒否、未計装・計装の実測一致、隔離プローブ、timeout/出力上限、CLIを検証した（全60件 pass、macOS実行依存2件は非macOSでスキップ）。
+- **実測**: ユーザー明示承認後、Node v24.18.0・macOSで未計装 `chain.ts` が `[ 4, 14 ]`（JSON `[4,14]`）を出力し、計装ミラーの観測trace（filter 4:true/0:false/7:true→`[4,7]`、map index0/1→`[4,14]`、元配列`[4,0,7]`不変、空配列・`[0,-1]`境界）が静的・手計算と一致。隔離プローブは書き込み・root外読み取り・子プロセスが `ERR_ACCESS_DENIED`、ネットワークが `EPERM`。timeout 150msは `timeout`、1024 bytes上限は `output-limit` となり、一時ディレクトリの残留なしを確認した（[isolated-trace-check.md](code-understanding/isolated-trace-check.md)）。
+- **ドキュメント・タスク**: `docs/code-understanding/isolated-trace-check.md` を追加し、`tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec tasks（4.5を完了）を更新した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（60件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2027-01-01 — Context7構造化クエリの承認付き実送信PoC（4.1）
 
 - **承認付きトランスポートとCLI**: `tools/code-understanding/src/context7-transport.ts` と `bin/context7-poc.ts` を追加した。`--approve-external` を毎回必須とし、固定エンドポイント `https://context7.com/api/v2/context`、`redirect: "error"`、既定20秒タイムアウト、`X-Context7-Benchmark: skip` を付与。`ExternalDocQuery` の4フィールドを `libraryId` / `query`（`apiName` 写像）/ `version` / `type=json` にだけ写す。
