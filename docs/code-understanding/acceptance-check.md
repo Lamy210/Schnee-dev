@@ -1,6 +1,6 @@
 # 受入条件照合（5.3、2027-01-01）
 
-OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、5.1 完了時点（5.4準備を含む）の実装・fixture・検証結果に照合した記録。**受入（採用）の宣言ではない**。実モデル評価（5.4）・G0承認（1.1）・採用判定（5.5）が未完了のため、総合判定は **未確認（UNVERIFIED）** とする。
+OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、5.1 完了時点（5.4準備・G0承認を含む）の実装・fixture・検証結果に照合した記録。**受入（採用）の宣言ではない**。G0承認（1.1）は2027-01-01に記録済みだが、実モデル評価（5.4）・採用判定（5.5）が未完了のため、総合判定は **未確認（UNVERIFIED）** とする。
 
 ## OpenSpec validate
 
@@ -24,7 +24,7 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、5.1 完了
 
 ## 未完了・未確認（受入を保留する理由）
 
-- 1.1 G0承認記録が未実施。
+- 1.1 G0承認は2027-01-01に記録済み（[g0-approval.md](g0-approval.md)）。
 - 4.1 実送信PoCと4.5 承認済み隔離traceは明示承認待ち。
 - 5.4 実モデル/クライアント別A/B評価は有料・外部環境の許可後。事前登録とローカル準備ハーネス（`ab-eval-plan.md`、`bin/ab-eval.ts`）は実装済みだが、実モデル評価はnot-run。
 - 5.5 受入・縮小・rollbackの判断は5.1–5.4の結果とユーザー承認後。
