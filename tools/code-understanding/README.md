@@ -56,3 +56,42 @@ node --test tools/code-understanding/test/*.test.ts
 ```
 
 通常テストは TypeScript 非依存の fake compiler module を注入して、依存許可・互換 API チェック・tsconfig・シンボル/型/未解決・診断・source span・部分結果・CLI を検証する。実 TypeScript モジュールでの確認は、信頼できる classic Compiler API 版のパスを環境変数 `SCHNEE_TEST_TS_MODULE` に指定した場合だけ追加で実行する（未指定時はスキップ）。
+
+## IR validator / render（3.4）
+
+`src/ir-validator.ts`、`src/ir-render.ts`、`schema/ir-v1.schema.json`、`bin/ir.ts` は、P0 IR-lite と P1 完全 IR（`schemaVersion: 1`）を検証・描画する。外部依存なしで、入力の読み取りと標準出力への結果出力だけを行う。
+
+### Validator
+
+```bash
+node tools/code-understanding/bin/ir.ts validate ir.json
+node tools/code-understanding/bin/ir.ts validate ir.json --profile p1 --json
+```
+
+- `--profile auto`（既定）: `schemaVersion` がなければ P0 として検証し、あれば P1 として完全性を検証する。
+- `--profile p0`: P0 IR-lite として検証する。`schemaVersion` を名乗る入力は不正。
+- `--profile p1`: P1 完全 IR として検証し、`schemaVersion: 1` と 12 コレクション（`snapshots` / `evidences` / `changes` / `codeUnits` / `edges` / `scenarios` / `steps` / `values` / `claims` / `coverages` / `issues` / `docEvidences`）を必須にする。
+- P0 のコレクションは `snapshots` / `evidences` / `claims` / `coverages` / `steps` / `scenarios` / `docEvidences`。P0 は `snapshots` があれば他のコレクションを省略でき、未知の拡張項目を許可する。
+- 検証する主な内容: 必須項目・型・enum、ID の一意性、Evidence/Snapshot/Step/Claim などの参照切れ、Coverage の整合（`complete=true` なら `coveredUnits===requestedUnits` かつ `pendingIds` 空）、0-based 半開区間の `sourceSpan`（root 相対の安全なパス）、URL（http/https）、日付、P1 の `excludedUnits[].reason`、`schemaVersion` の付与条件。
+- 上限既定値: 入力 `maxBytes=1000000`、`maxSteps=10000`、`maxDepth=32`（CLI の `--max-bytes` / `--max-steps` / `--max-depth` で変更可能）。超過は不正として扱う。
+- 成功時だけ `level: "p1"` と `schemaVersion: 1` を返す。P0 成功時は `level: "p0"`、`schemaVersion: null`。
+- 終了コード: `0` は valid、`1` は invalid または入力・引数エラー。
+
+### Render
+
+```bash
+node tools/code-understanding/bin/ir.ts render ir.json --format markdown --chunk 1
+node tools/code-understanding/bin/ir.ts render ir.json --format mermaid --max-nodes 7 --json
+```
+
+- `--format`: `ascii`（既定）/ `markdown` / `mermaid`。Markdown はHTML文字をエスケープし、Mermaid は `flowchart TB` の1経路図を `--max-nodes`（既定7）ごとに分割する。生成した図は `validateMermaidDiagram` で検証し、不正なら ASCII にフォールバックする。
+- `--chunk`（1始まり、既定1）と `--chunk-size`（既定50）で Step をページ分割する。出力と manifest にチャンク・カバレッジ・残り Step ID を明記する。
+- `--max-bytes`（出力上限、既定200000）を超える場合はブロック境界で切り詰め、`[partial] coveredSteps=x/y remainingStepIds=...` と manifest の `truncated/remainingStepIds` を出す。
+- manifest は `format` / `level` / `schemaVersion` / `chunk` / `chunkSize` / `chunkCount` / `totalSteps` / `chunkStepIds` / `coveredStepIds` / `coveredSteps` / `remainingStepIds` / `truncated` / `bytes` / `maxBytes` / `maxNodes` / `nextChunk` / `fallback` / `recordCounts` / `coverage` を含む。
+- `--json` は `RenderResult` 全体、`--manifest` は manifest だけを JSON で出力する。`status` は `complete` / `partial` / `invalid`。invalid は出力を出さず stderr に issues を表示して終了コード1。
+
+### Schema とテスト
+
+- `schema/ir-v1.schema.json` は P1 完全 IR の JSON Schema（draft 2020-12、`schemaVersion: const 1`、12 コレクション必須、未知の追加項目を許可）。
+- テストは `test/ir-validator.test.ts` にあり、P0/P1 の境界、必須項目、参照切れ、Coverage、source span、上限、Markdown エスケープ、Mermaid 検証・分割・フォールバック、チャンク、`maxBytes` 切り詰め、CLI の終了コードを検証する。
+- まだ実装していないもの: timeout、adapter capability negotiation、schema migration、`git-diff`/`normalizer` の統合。

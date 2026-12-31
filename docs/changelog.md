@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — IR validator/render・上限・チャンク・manifest（3.4）
+
+- **IR validator**: `tools/code-understanding/src/ir-validator.ts` を追加した。P0 IR-lite（必須項目・追加項目許容）とP1完全IR（`schemaVersion: 1` と12コレクション必須）を検証し、P1 validator通過時だけ `schemaVersion: 1` を返す。ID重複、Evidence/Snapshot/Step/Claimなどの参照切れ、Coverage整合、0-based半開区間のsourceSpan、URL・日付、`excludedUnits[].reason`、既定上限（maxBytes=1,000,000 / maxSteps=10,000 / maxDepth=32）を検査する。
+- **IR render**: `tools/code-understanding/src/ir-render.ts` を追加した。ASCII（既定）・Markdown（HTMLエスケープ）・Mermaid（`flowchart TB`、`--max-nodes` ごとに分割、`validateMermaidDiagram` で検証し不正時はASCIIへフォールバック）を実装した。Stepのチャンク表示、`--max-bytes` 超過時のブロック境界切り詰め、`[partial] coveredSteps=x/y remainingStepIds=...`、manifest（format/level/schemaVersion/chunk/chunkCount/totalSteps/coveredSteps/remainingStepIds/truncated/bytes/maxBytes/maxNodes/nextChunk/fallback/recordCounts/coverage）を出力する。
+- **Schema・CLI**: `tools/code-understanding/schema/ir-v1.schema.json`（JSON Schema draft 2020-12、P1用）と `tools/code-understanding/bin/ir.ts`（validate/renderサブコマンド、`--profile` / `--format` / `--chunk` / `--chunk-size` / `--max-bytes` / `--max-nodes` / `--json` / `--manifest`）を追加した。READMEに使い方・出力・安全境界を追記した。
+- **テスト・ドキュメント**: `tools/code-understanding/test/ir-validator.test.ts` 13件を追加（P0/P1境界、参照・coverage・span・url・date・limits、render各形式、HTMLエスケープ、Mermaid検証/分割/フォールバック、chunk、maxBytes切り詰め、schema構造、CLI終了コード）。`docs/code-understanding/evidence-and-output.md` / `design.md` / `current-state.md` / `official-docs-and-oss.md` と OpenSpec `tasks.md` の3.4を更新した（G0承認記録は1.1で別途）。
+- **検証（実測）**: `node --test tools/code-understanding/test/*.test.ts`（20件）、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`test_change_report.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — TypeScript compiler checker任意アダプタ（3.3）
 
 - **任意アダプタ**: `tools/code-understanding/src/ts-checker-adapter.ts` を追加し、TypeScript classic Compiler API（Program/TypeChecker）から指定ファイルの識別子・シンボル・型・診断をJSONで返すようにした。`--allow-dependency typescript` がない限りモジュールを読み込まず、依存インストール・emit・対象コード実行・外部送信・ファイル書き込みは行わない。
