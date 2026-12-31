@@ -6,7 +6,7 @@
 | 候補 | 公式資料（確認した範囲） | 強み・限界 | 判定 |
 |---|---|---|---|
 | Git | https://git-scm.com/docs/git-diff | commit/working tree/index比較、merge-base比較。意味差・動作は分からない | P0標準 |
-| Context7 | https://github.com/upstash/context7/blob/master/docs/api-guide.mdx 、https://github.com/upstash/context7/blob/master/docs/tips.mdx | version付きlibrary IDをAPIで指定可能。存在しない版/索引の欠損、MCPでの版指定や取得結果の一致は保証としない。外部サービス、公開queryのみ、公式原文を照合。送信は下記の構造化クエリvalidatorを通した場合だけ許可 | P2任意 |
+| Context7 | https://github.com/upstash/context7/blob/master/docs/api-guide.mdx 、https://github.com/upstash/context7/blob/master/docs/tips.mdx | version付きlibrary IDをAPIで指定可能。存在しない版/索引の欠損、MCPでの版指定や取得結果の一致は保証としない。外部サービス、公開queryのみ、公式原文を照合。送信は下記の構造化クエリvalidatorを通した場合だけ許可（ローカルvalidator実装済み、実送信E2Eは明示承認待ち） | P2任意 |
 | MDN Browser Compat Data | https://github.com/mdn/browser-compat-data/blob/main/schemas/public.schema.md 、https://github.com/mdn/browser-compat-data/blob/main/release_notes/v6.md | version_added/removed/last、prefix等。v6でtrue/null廃止などスキーマ差あり。範囲表現・複数statement・flags/partial・mirrorを正規化。ブラウザー互換資料であり任意npm APIの版保証ではない | P1/P2ローカル固定データ |
 | LSP 3.17 | https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ | 仕様とLanguage Featuresを確認。参照/定義/call hierarchy等はサーバーcapabilitiesと実装に依存し、全動的呼出しを確定しない。採用時に対象サーバーを実機検証 | P2既設のみ |
 | Tree-sitter | https://tree-sitter.github.io/tree-sitter/ | 具体構文木と差分更新、構文エラー時にも解析を試みる。言語grammar版が必要。型・実行値・評価順は別解析 | P2多言語CST |
@@ -51,6 +51,8 @@ BCDデータは datasetの固定versionを記録し、範囲/numeric比較は正
 - **送信前ゲート**: JSON Schemaの `additionalProperties:false` と長さ・文字種検査に加え、`libraryId` が公開allowlistに完全一致しなければ失敗させる。allowlist外・検証不能は `unavailable` として送信しない。ソースやログから抽出した文字列をそのまま `libraryId`/`apiName` に自動転記しない。
 - **最小化と検証**: リクエストは許可フィールドから `buildExternalDocRequest()` が構築し、テンプレート外の値を混ぜない。送信ログは日時・hash・allowlist ID・版だけを残し、応答snippetは公式原文と照合する。実装テストでは「自由文フィールド」「秘密を含む文字列」「内部パス」「allowlist外ID」を入力し、モックHTTPサーバーへのリクエストが0件であることを確認する。実送信のE2Eは明示承認後だけ行う。
 - **失敗時**: validator失敗・allowlist外・権限なし・ネットワーク失敗はいずれも送信せずローカル分析へ戻し、ユーザーへ理由と代替確認方法を表示する。
+
+**ローカルゲートの実装状況（2026-12-31）**: `tools/code-understanding/src/external-doc-query.ts` に `ExternalDocQuery` の完全キー検査・provider固定・文字種/長さ検査・公開allowlist完全一致・`buildExternalDocRequest()`・最小auditログ・明示承認+注入transport時だけ送る `sendExternalDocQuery()` を実装した。`schema/external-doc-query.schema.json`（draft 2020-12、`additionalProperties:false`）と `bin/external-doc-query.ts`（validate/build、送信コマンドなし）を追加し、`test/external-doc-query.test.ts` 6件で自由文・秘密・内部パス・allowlist外を拒否し、モックHTTPサーバーへ拒不承認時0件・承認時4フィールドだけ送ることを確認した。外部HTTPクライアントや実送信E2Eは実装しておらず、実送信は明示承認後だけ行う。
 
 ## OpenSpec CLIの導入とvalidate
 

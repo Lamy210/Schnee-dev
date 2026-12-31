@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — 外部docsクエリのローカルゲート（4.1）
+
+- **構造化クエリ**: `tools/code-understanding/src/external-doc-query.ts` に `ExternalDocQuery` の送信前ゲートを追加した。許可フィールドは `{provider:"context7", libraryId, version, apiName}` のみで、追加フィールド・自由文・秘密を含む文字列・内部パス・allowlist外IDを送信対象にしない。`schema/external-doc-query.schema.json` に `additionalProperties:false` と文字種・長さの制約を固定し、`buildExternalDocRequest()` は検証済み4フィールドだけのリクエストを構築する。
+- **送信制御とログ**: `sendExternalDocQuery()` は明示 `approval:true` と注入された `transport` がある valid なクエリだけを送り、拒否・unavailable・未承認では送信0件。`makeExternalDocAuditEntry()` は日時・SHA-256 hash・`libraryId`・`version` だけを返す。実通信クライアントは追加していない。
+- **CLI・テスト**: `bin/external-doc-query.ts` に validate/build サブコマンド（送信コマンドなし）を追加した。`test/external-doc-query.test.ts` 6件で、自由文/秘密/内部パス/allowlist外拒否、モックHTTPサーバーへの送信0件、承認時4フィールド送信、不正入力を検証した。全テストは31件（3.3 7 + 3.4 13 + 3.5 5 + 4.1 6）。
+- **ドキュメント・タスク**: `tools/code-understanding/README.md`、`docs/code-understanding/official-docs-and-oss.md`、`design.md`、`current-state.md`、OpenSpec tasksを更新した。4.1はローカルゲート実装済みだが実送信E2Eは明示承認待ちのため未チェックのままにした。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts` 31件、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`test_change_report.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — セキュリティ・権限・性能fixture、タイムアウト・縮退・キャッシュ無効化（3.5）
 
 - **security/permission fixture**: `tools/code-understanding/test/security-and-performance.test.ts` を追加した。IR の sourceSpan / fileHashes / Change path で `../` と絶対パスを拒否し、ts-checker で root 外を指す symlink の要求ファイルと tsconfig を拒否することを検証した。Markdown の HTML エスケープと Mermaid ラベルの危険文字無害化も検証した。

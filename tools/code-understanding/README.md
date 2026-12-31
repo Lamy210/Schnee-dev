@@ -110,4 +110,15 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **性能 fixture**: 500 Step の IR で `maxSteps` / `maxBytes` / `maxDepth` の上限、`chunkSize` によるページ分割、`maxBytes` 切り詰め時の `remainingStepIds` を検証する。
 - **キャッシュ無効化**: 永続キャッシュを持たず、同じ入力の再実行で古い結果を再利用しない。IR を変更した再実行で出力が更新されること、実行によって作業ディレクトリへファイルを書かないことを確認する。
 
-未実装・未確認: adapter capability negotiation、schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
+未実装・未確認: adapter capability negotiation、schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合、外部docsクエリの実送信E2E（明示承認後）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
+
+## 外部docsクエリゲート（4.1）
+
+`src/external-doc-query.ts`、`schema/external-doc-query.schema.json`、`bin/external-doc-query.ts` で、Context7等の外部docs照会を送信前にローカルで検証するゲートを実装した。実送信機能・外部HTTPクライアントは実装していない。
+
+- **許可フィールドのみ**: `ExternalDocQuery` は `{provider: "context7", libraryId, version, apiName}` の4フィールドだけ。自由文 `query`/`prompt`、コード、ログ、URLクエリ・トークン、内部パス、社内パッケージ名、環境変数を受け取るフィールドは設けない。追加フィールドは `additional-property` で拒否する。
+- **スキーマとallowlist**: `schema/external-doc-query.schema.json` は `additionalProperties: false` と長さ・文字種の正規表現を固定する。`validateExternalDocQuery(input, {allowlist})` はさらに、`libraryId` / `version` / `apiName` がローカル固定の公開allowlistに完全一致する場合だけ `valid` にする。allowlist外・allowlist未設定は `unavailable` とし送信しない。
+- **最小リクエストとログ**: `buildExternalDocRequest()` は検証済みの4フィールドだけから `{template: "external-doc-query/v1", body: {provider, libraryId, version, apiName}}` を構築する。`makeExternalDocAuditEntry()` は `loggedAt`・SHA-256 `requestHash`・`libraryId`・`version` だけを返す。
+- **送信は明示承認と注入 transport がある場合のみ**: `sendExternalDocQuery()` は `approval: true` と `transport` が両方与えられ、検証が `valid` の場合だけ `transport` を1回呼ぶ。拒否・unavailable・未承認では `transport` を呼ばず送信0件。テストのモックHTTPサーバーは localhost だけで、拒否・未承認時にリクエスト0件、承認時に4フィールドだけ受信することを確認する。
+- **CLI**: `node tools/code-understanding/bin/external-doc-query.ts validate <query.json> --allowlist <allowlist.json> [--json]` と `build` を提供する。送信コマンドは存在しない。valid/readyは exit 0、rejected/unavailableは exit 1。
+- **テスト**: `test/external-doc-query.test.ts` 6件で、正常正規化・request組み立て・auditキー・JSON Schema整合・自由文/秘密/内部パス/allowlist外拒否・モック送信0件・CLIを検証する（全31件 pass）。
