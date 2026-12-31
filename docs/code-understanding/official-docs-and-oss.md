@@ -11,7 +11,7 @@
 | LSP 3.17 | https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ | 仕様とLanguage Featuresを確認。参照/定義/call hierarchy等はサーバーcapabilitiesと実装に依存し、全動的呼出しを確定しない。採用時に対象サーバーを実機検証 | P2既設のみ |
 | Tree-sitter | https://tree-sitter.github.io/tree-sitter/ | 具体構文木と差分更新、構文エラー時にも解析を試みる。言語grammar版が必要。型・実行値・評価順は別解析 | P2多言語CST |
 | TypeScript Compiler API | https://github.com/Microsoft/TypeScript/wiki/Using-the-Compiler-API | Program/TypeCheckerからSymbolと型情報を取得。project tsconfig・解決済み依存と実バージョンを尊重。runtimeは未確定。2026-12-31に任意アダプタ（`tools/code-understanding/src/ts-checker-adapter.ts`）を実装し、TS 5.9.3/6.0.2のclassic APIで確認、TS 7.1.2はclassic API非対応として `compiler-api-incompatible` を返す | P1 TS/JS優先・3.3実装済み |
-| Mermaid | https://mermaid.js.org/syntax/flowchart.html | flowchart図の表現。現行公式には新旧版本があるが既存5種に制限、TBとASCII fallback。レンダラ互換未検証 | P0既存 |
+| Mermaid | https://mermaid.js.org/syntax/flowchart.html | flowchart図の表現。現行公式には新旧版本があるが既存5種に制限、TBとASCII fallback。2026-12-31に `tools/code-understanding/src/ir-render.ts` の `validateMermaidDiagram` で生成図を検証し、不正時はASCIIへフォールバックする実装を追加（レンダラ実機互換は未検証） | P1・3.4実装済み |
 | Difftastic | https://github.com/Wilfred/difftastic | 構文に基づく差分の表示。ソース行の正本や完全な意味差の代用にはしない | P2任意 |
 | MDN | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining | 実例と演算子の挙動、互換性情報への入口 | P0人向け |
 | ECMAScript | https://tc39.es/ecma262/ | 言語の正式仕様・評価順序。live draftと確定版/対象ランタイムの差を区別 | P0必要時 |

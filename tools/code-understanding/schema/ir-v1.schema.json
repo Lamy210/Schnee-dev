@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schnee-dev.local/schema/ir-v1.schema.json",
+  "title": "Schnee code-understanding IR v1",
+  "description": "P1 complete IR. P0 IR-lite is accepted as a subset by the validator; only validated P1 output may claim schemaVersion=1. Unknown extension properties are allowed.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "snapshots",
+    "evidences",
+    "changes",
+    "codeUnits",
+    "edges",
+    "scenarios",
+    "steps",
+    "values",
+    "claims",
+    "coverages",
+    "issues",
+    "docEvidences"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "snapshots": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/snapshot" } },
+    "evidences": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+    "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
+    "codeUnits": { "type": "array", "items": { "$ref": "#/$defs/codeUnit" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "scenarios": { "type": "array", "items": { "$ref": "#/$defs/scenario" } },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "values": { "type": "array", "items": { "$ref": "#/$defs/value" } },
+    "claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } },
+    "coverages": { "type": "array", "items": { "$ref": "#/$defs/coverage" } },
+    "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } },
+    "docEvidences": { "type": "array", "items": { "$ref": "#/$defs/docEvidence" } }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "safePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!\\\\|\\\\)(?!.*(?:^|[/\\\\])\\.\\.(?:$|[/\\\\]))[^\\u0000]+$"
+    },
+    "dateTime": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}" },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "sourceSpan": {
+      "type": "object",
+      "required": ["path", "startOffset", "endOffset", "startLine", "startCharacter", "endLine", "endCharacter"],
+      "properties": {
+        "path": { "$ref": "#/$defs/safePath" },
+        "startOffset": { "type": "integer", "minimum": 0 },
+        "endOffset": { "type": "integer", "minimum": 0 },
+        "startLine": { "type": "integer", "minimum": 0 },
+        "startCharacter": { "type": "integer", "minimum": 0 },
+        "endLine": { "type": "integer", "minimum": 0 },
+        "endCharacter": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["id", "baseRef", "headRef", "SHA", "mergeBase", "comparisonMode", "completeness", "capturedAt", "fileHashes", "environmentId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "baseRef": { "type": "string", "minLength": 1 },
+        "headRef": { "type": "string", "minLength": 1 },
+        "SHA": { "type": "string", "minLength": 1 },
+        "mergeBase": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "comparisonMode": { "type": "string", "minLength": 1 },
+        "completeness": { "type": "string", "minLength": 1 },
+        "capturedAt": { "$ref": "#/$defs/dateTime" },
+        "fileHashes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "hash"],
+            "properties": {
+              "path": { "$ref": "#/$defs/safePath" },
+              "hash": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "environmentId": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["id", "kind", "locator", "snapshotId", "confidence", "limitation", "verification"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["static", "observed", "manual", "hypothesis", "unknown"] },
+        "locator": { "type": "string", "minLength": 1 },
+        "snapshotId": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "string", "minLength": 1 },
+        "limitation": { "type": "string" },
+        "verification": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "change": {
+      "type": "object",
+      "required": ["id", "status", "oldPath", "newPath", "oldSpan", "newSpan", "exactLines", "reasonEvidenceIds", "impactIds"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["add", "delete", "modify", "rename", "copy", "mode", "binary"] },
+        "oldPath": { "type": ["string", "null"] },
+        "newPath": { "type": ["string", "null"] },
+        "oldSpan": { "anyOf": [{ "$ref": "#/$defs/sourceSpan" }, { "type": "null" }] },
+        "newSpan": { "anyOf": [{ "$ref": "#/$defs/sourceSpan" }, { "type": "null" }] },
+        "exactLines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["oldLine", "newLine"],
+            "properties": {
+              "oldLine": { "type": ["integer", "null"], "minimum": 0 },
+              "newLine": { "type": ["integer", "null"], "minimum": 0 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "reasonEvidenceIds": { "type": "array", "items": { "type": "string" } },
+        "impactIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "codeUnit": {
+      "type": "object",
+      "required": ["id", "span", "exactText", "kind", "parentId", "evidenceIds"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "span": { "$ref": "#/$defs/sourceSpan" },
+        "exactText": { "type": "string" },
+        "kind": { "type": "string", "minLength": 1 },
+        "parentId": { "type": ["string", "null"] },
+        "symbolId": { "type": ["string", "null"] },
+        "inferredType": {},
+        "declaredType": {},
+        "evidenceIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "relation", "evidenceIds", "resolution"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "relation": { "enum": ["call", "import", "read", "write", "return", "event", "await", "type"] },
+        "evidenceIds": { "type": "array", "items": { "type": "string" } },
+        "resolution": { "enum": ["confirmed", "candidate", "unknown"] }
+      },
+      "additionalProperties": true
+    },
+    "scenario": {
+      "type": "object",
+      "required": ["id", "title", "input", "initialState", "assumptions", "branchRef", "environmentId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "input": {},
+        "initialState": {},
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "oracle": { "type": ["string", "object", "null"] },
+        "branchRef": { "type": "string", "minLength": 1 },
+        "environmentId": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "id", "scenarioId", "predecessorIds", "index", "iterationPath", "frameId",
+        "sourceSpan", "operation", "before", "after", "input", "output", "condition", "result",
+        "effects", "outcome", "evidenceIds"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "scenarioId": { "type": "string", "minLength": 1 },
+        "predecessorIds": { "type": "array", "items": { "type": "string" } },
+        "index": { "type": "integer", "minimum": 0 },
+        "iterationPath": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "frameId": { "type": "string", "minLength": 1 },
+        "sourceSpan": { "$ref": "#/$defs/sourceSpan" },
+        "expressionSpan": { "anyOf": [{ "$ref": "#/$defs/sourceSpan" }, { "type": "null" }] },
+        "operation": { "type": "string", "minLength": 1 },
+        "before": {},
+        "after": {},
+        "input": {},
+        "output": {},
+        "condition": {},
+        "result": {},
+        "effects": {},
+        "outcome": { "type": "string", "minLength": 1 },
+        "evidenceIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "value": {
+      "type": "object",
+      "required": ["logicalId", "type", "preview", "origin", "mutation", "truncated"],
+      "properties": {
+        "logicalId": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "object",
+          "required": ["kind", "text"],
+          "properties": {
+            "kind": { "enum": ["declared", "inferred", "runtime"] },
+            "text": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": true
+        },
+        "preview": { "type": "string" },
+        "origin": { "type": "string", "minLength": 1 },
+        "refId": { "type": ["string", "null"] },
+        "mutation": { "type": "boolean" },
+        "truncated": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "claim": {
+      "type": "object",
+      "required": ["id", "assertion", "scope", "evidenceIds", "applicability", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "assertion": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "minLength": 1 },
+        "evidenceIds": { "type": "array", "items": { "type": "string" } },
+        "applicability": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["confirmed", "inferred", "hypothesis", "unknown"] }
+      },
+      "additionalProperties": true
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["requestedUnits", "coveredUnits", "excludedUnits", "pendingIds", "complete"],
+      "properties": {
+        "requestedUnits": { "type": "integer", "minimum": 0 },
+        "coveredUnits": { "type": "integer", "minimum": 0 },
+        "excludedUnits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["unit", "reason"],
+            "properties": {
+              "unit": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "pendingIds": { "type": "array", "items": { "type": "string" } },
+        "complete": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "issue": {
+      "type": "object",
+      "required": [
+        "id", "symptom", "firstDivergenceStep", "directCause", "rootCauseHypotheses",
+        "contributors", "trigger", "impact", "severity", "confidence", "regressionTestIds"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "symptom": { "type": "string", "minLength": 1 },
+        "firstDivergenceStep": { "type": "string", "minLength": 1 },
+        "directCause": { "type": "string", "minLength": 1 },
+        "rootCauseHypotheses": { "type": "array", "items": { "type": "string" } },
+        "contributors": { "type": "array", "items": { "type": "string" } },
+        "trigger": { "type": "string", "minLength": 1 },
+        "impact": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "string", "minLength": 1 },
+        "regressionTestIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "docEvidence": {
+      "type": "object",
+      "required": [
+        "id", "provider", "officialUrl", "title", "section", "product", "requestedVersion",
+        "actualDocVersion", "matching", "retrievedAt", "applicability", "claimIds"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "officialUrl": { "$ref": "#/$defs/url" },
+        "title": { "type": "string", "minLength": 1 },
+        "section": { "type": "string", "minLength": 1 },
+        "product": { "type": "string", "minLength": 1 },
+        "requestedVersion": { "type": "string", "minLength": 1 },
+        "actualDocVersion": { "type": "string", "minLength": 1 },
+        "matching": { "type": "string", "minLength": 1 },
+        "retrievedAt": { "$ref": "#/$defs/dateTime" },
+        "sourceRevision": { "type": ["string", "null"] },
+        "applicability": { "type": "string", "minLength": 1 },
+        "claimIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    }
+  }
+}
