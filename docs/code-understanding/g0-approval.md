@@ -7,7 +7,7 @@
 ## 承認対象
 
 - 設計: [design.md](design.md)、[evidence-and-output.md](evidence-and-output.md)、[eval-plan.md](eval-plan.md)、[official-docs-and-oss.md](official-docs-and-oss.md)、[current-state.md](current-state.md)、[fixture-allocation.md](fixture-allocation.md)、[ab-eval-plan.md](ab-eval-plan.md)
-- P0共通出力契約: [skills/schnee-code-map/references/ir-lite-contract.md](../../skills/schnee-code-map/references/ir-lite-contract.md)（4主担当スキルへ同一コピー配布、`scripts/check_skills.sh` で検査）
+- P0共通出力契約（承認当時）: `skills/schnee-code-map/references/ir-lite-contract.md`（4主担当スキルへ同一コピー配布、`scripts/check_skills.sh` で検査。5.5凍結と2027-01-01の実施により削除済み、[adoption-decision.md](adoption-decision.md)参照）
 - 安全境界: [skills/schnee-code-map/references/safety-and-permissions.md](../../skills/schnee-code-map/references/safety-and-permissions.md)（6スキルへ同一コピー配布）
 - 受入条件の照合: [acceptance-check.md](acceptance-check.md)（5.3時点。G0承認によって実測・採用の未確認は解消しない）
 

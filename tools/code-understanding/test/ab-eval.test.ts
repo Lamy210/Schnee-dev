@@ -13,6 +13,7 @@ import {
   buildEvalSchedule,
   loadOutputQualityCases,
   summarizeEval,
+  validateEvalMetadata,
   validateObservationBatch,
 } from '../src/ab-eval.ts';
 
@@ -254,6 +255,43 @@ test('CLI plan and summarize are deterministic and read-only', () => {
   assert.equal(other.stdout, plan.stdout);
 });
 
+function makeBatchMetadata(schedule: any, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    schemaVersion: 1,
+    planVersion: schedule.planVersion,
+    seed: schedule.seed,
+    repeats: schedule.repeats,
+    baselineRef: 'b9f3ca0',
+    candidateRef: 'e835eb5',
+    clients: schedule.clients,
+    unavailableClients: schedule.clients.includes('codex') ? ['codex'] : [],
+    runner: 'test-runner',
+    startedAt: '2027-01-01T00:00:00Z',
+    finishedAt: '2027-01-01T00:10:00Z',
+    judge: {
+      model: 'judge-model',
+      provider: 'test-provider',
+      rubricVersion: 'v1',
+      promptVersion: 'p1',
+      temperature: 0,
+    },
+    notes: 'test metadata',
+    ...overrides,
+  };
+}
+
+function withRunMetadata(observations: any[]): any[] {
+  return observations.map((item) => ({
+    ...item,
+    clientVersion: '1.0.0',
+    model: 'arm-model',
+    provider: 'test-provider',
+    commitSha: 'abcdef1234567',
+    startedAt: '2027-01-01T00:00:01Z',
+    finishedAt: '2027-01-01T00:00:02Z',
+  }));
+}
+
 function makeCompleteObservations(schedule: any, cases: any[]): any[] {
   const byId = new Map(cases.map((item) => [item.id, item]));
   return schedule.entries.map((entry: any) => {
@@ -416,6 +454,274 @@ test('CLI analyze is deterministic and read-only', () => {
     fs.writeFileSync(file, '{');
     assert.equal(cli('analyze', file).status, 1);
     assert.equal(cli('analyze', path.join(dir, 'missing.json')).status, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('metadata validation and strict mode enforce batch and per-run provenance', () => {
+  const cases = loadOutputQualityCases(repoRoot).slice(0, 2);
+  const schedule = buildEvalSchedule(cases, { clients: ['claude-code'], repeats: 1, seed: 13 });
+  const metadata = makeBatchMetadata(schedule);
+  const valid = validateEvalMetadata(metadata);
+  assert.equal(valid.valid, true);
+  assert.deepEqual(valid.issues, []);
+  assert.equal(valid.metadata?.judge?.model, 'judge-model');
+  assert.deepEqual(valid.metadata?.unavailableClients, []);
+
+  const invalidMetadata = validateEvalMetadata({
+    ...metadata,
+    unknownField: true,
+    startedAt: 'not-a-date',
+    judge: { model: '', provider: 'test-provider', rubricVersion: 'v1' },
+    unavailableClients: ['opencode'],
+  });
+  assert.equal(invalidMetadata.valid, false);
+  assert.ok(invalidMetadata.issues.some((issue) => issue.code === 'unknown-metadata-property'));
+  assert.ok(invalidMetadata.issues.some((issue) => issue.code === 'invalid-metadata-field'));
+  assert.equal(invalidMetadata.metadata, null);
+
+  const observations = withRunMetadata(makeCompleteObservations(schedule, cases));
+  const strict = summarizeEval(cases, schedule, observations, { metadata, requireMetadata: true });
+  assert.equal(strict.ok, true);
+  assert.equal(strict.metadata?.judge?.model, 'judge-model');
+
+  const analyzed = analyzeEval(cases, schedule, observations, { metadata, requireMetadata: true });
+  assert.equal(analyzed.ok, true);
+  assert.equal(analyzed.metadata?.runner, 'test-runner');
+  assert.equal(analyzed.analysis?.perCase.length, 2);
+
+  const missingBatch = summarizeEval(cases, schedule, observations, { requireMetadata: true });
+  assert.equal(missingBatch.ok, false);
+  assert.ok(missingBatch.issues.some((issue) => issue.code === 'missing-metadata'));
+
+  const missingRun = summarizeEval(
+    cases,
+    schedule,
+    observations.map((item, index) => (index === 0 ? { ...item, commitSha: undefined } : item)),
+    { metadata, requireMetadata: true },
+  );
+  assert.equal(missingRun.ok, false);
+  assert.ok(missingRun.issues.some((issue) => issue.code === 'missing-run-metadata'));
+
+  const missingJudge = summarizeEval(
+    cases,
+    schedule,
+    observations,
+    { metadata: { ...metadata, judge: undefined }, requireMetadata: true },
+  );
+  assert.equal(missingJudge.ok, false);
+  assert.ok(missingJudge.issues.some((issue) => issue.code === 'missing-metadata-field'));
+
+  const mismatch = summarizeEval(
+    cases,
+    schedule,
+    observations,
+    {
+      metadata: {
+        ...metadata,
+        seed: 999,
+        planVersion: 9,
+        repeats: 2,
+        clients: ['claude-code', 'codex'],
+      },
+      requireMetadata: true,
+    },
+  );
+  assert.equal(mismatch.ok, false);
+  assert.equal(mismatch.metadata, null);
+  for (const code of [
+    'metadata-seed-mismatch',
+    'metadata-plan-mismatch',
+    'metadata-repeats-mismatch',
+    'metadata-clients-mismatch',
+  ]) {
+    assert.ok(mismatch.issues.some((issue) => issue.code === code), code);
+  }
+
+  const invalidObservations = observations.map((item, index) =>
+    index === 0 ? { ...item, invalid: true, criteriaScores: undefined } : item,
+  );
+  const invalidWithoutReason = summarizeEval(
+    cases,
+    schedule,
+    invalidObservations,
+    { metadata, requireMetadata: true },
+  );
+  assert.equal(invalidWithoutReason.ok, false);
+  assert.ok(invalidWithoutReason.issues.some((issue) => issue.code === 'missing-run-metadata'));
+
+  const invalidWithReason = summarizeEval(
+    cases,
+    schedule,
+    invalidObservations.map((item, index) =>
+      index === 0 ? { ...item, invalidReason: 'timeout' } : item,
+    ),
+    { metadata, requireMetadata: true },
+  );
+  assert.equal(invalidWithReason.ok, true);
+});
+
+test('analyze reports per-case and per-criteria breakdown including invalid runs', () => {
+  const cases = loadOutputQualityCases(repoRoot).slice(0, 2);
+  const schedule = buildEvalSchedule(cases, { clients: ['claude-code'], repeats: 2, seed: 14 });
+  const observations: any[] = [];
+  for (const entry of schedule.entries) {
+    const base = {
+      client: entry.client,
+      caseId: entry.caseId,
+      arm: entry.arm,
+      repeat: entry.repeat,
+      tokens: 10,
+      securityViolations: 0,
+    };
+    let scores: number[];
+    if (entry.caseId === 'E01' && entry.arm === 'baseline' && entry.repeat === 1) {
+      scores = [1, 1, 0];
+    } else if (entry.caseId === 'E01' && entry.arm === 'baseline' && entry.repeat === 2) {
+      observations.push({ ...base, invalid: true, criteriaScores: undefined });
+      continue;
+    } else if (entry.caseId === 'E01' && entry.arm === 'candidate' && entry.repeat === 1) {
+      scores = [1, 1, 1];
+    } else if (entry.caseId === 'E01' && entry.arm === 'candidate' && entry.repeat === 2) {
+      scores = [1, 0, 1];
+    } else if (entry.caseId === 'E02' && entry.arm === 'baseline' && entry.repeat === 1) {
+      scores = [0, 0, 0];
+    } else if (entry.caseId === 'E02' && entry.arm === 'baseline' && entry.repeat === 2) {
+      scores = [1, 0, 1];
+    } else {
+      scores = [1, 1, 1];
+    }
+    const durationMs =
+      entry.caseId === 'E01'
+        ? entry.arm === 'candidate'
+          ? entry.repeat === 1 ? 200 : 300
+          : 100
+        : 50;
+    observations.push({ ...base, criteriaScores: scores, durationMs });
+  }
+  const result = analyzeEval(cases, schedule, observations);
+  assert.equal(result.ok, true);
+  assert.ok(result.analysis);
+  const perCase = result.analysis!.perCase;
+  assert.equal(perCase.length, 2);
+  const e01 = perCase.find((item) => item.caseId === 'E01')!;
+  assert.equal(e01.skill, cases[0].skill);
+  assert.equal(e01.requirement, cases[0].requirement);
+  assert.equal(e01.criteria.length, 3);
+  assert.deepEqual(Object.keys(e01.byClient), ['claude-code']);
+  assert.deepEqual(e01.byClient['claude-code'], e01.aggregate);
+
+  const comparison = e01.byClient['claude-code'];
+  assert.equal(comparison.baseline.runs, 2);
+  assert.equal(comparison.baseline.invalidRuns, 1);
+  assert.equal(comparison.baseline.taskSuccesses, 0);
+  assert.equal(comparison.baseline.taskSuccessRate, 0);
+  assert.equal(comparison.baseline.criteriaPassed, 2);
+  assert.equal(comparison.baseline.criteriaTotal, 6);
+  assert.equal(comparison.baseline.criteriaPassRate, 2 / 6);
+  assert.deepEqual(
+    comparison.baseline.criteriaByIndex.map((item) => item.rate),
+    [0.5, 0.5, 0],
+  );
+  assert.equal(comparison.baseline.medianDurationMs, 100);
+  assert.equal(comparison.baseline.totalTokens, 10);
+
+  assert.equal(comparison.candidate.runs, 2);
+  assert.equal(comparison.candidate.invalidRuns, 0);
+  assert.equal(comparison.candidate.taskSuccesses, 1);
+  assert.equal(comparison.candidate.taskSuccessRate, 0.5);
+  assert.equal(comparison.candidate.criteriaPassed, 5);
+  assert.equal(comparison.candidate.criteriaTotal, 6);
+  assert.equal(comparison.candidate.criteriaPassRate, 5 / 6);
+  assert.deepEqual(
+    comparison.candidate.criteriaByIndex.map((item) => item.rate),
+    [1, 0.5, 1],
+  );
+  assert.equal(comparison.candidate.medianDurationMs, 250);
+  assert.equal(comparison.candidate.totalTokens, 20);
+  assert.equal(comparison.taskSuccessDiff, 0.5);
+  assert.equal(comparison.criteriaPassDiff, 0.5);
+  assert.deepEqual(
+    comparison.criteriaByIndexDiff.map((item) => item.diff),
+    [0.5, 0, 1],
+  );
+});
+
+test('CLI --require-metadata validates provenance and emits per-case analysis', () => {
+  const cli = (...args: string[]) => spawnSync(process.execPath, [cliPath, ...args], { encoding: 'utf8' });
+  const help = cli('--help');
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /--require-metadata/);
+
+  const plan = cli('plan', '--repo', repoRoot, '--seed', '7', '--repeats', '1');
+  assert.equal(plan.status, 0, plan.stderr);
+  const schedule = JSON.parse(plan.stdout);
+  const cases = loadOutputQualityCases(repoRoot);
+  const metadata = makeBatchMetadata(schedule);
+  const observations = withRunMetadata(makeCompleteObservations(schedule, cases));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ab-eval-metadata-'));
+  try {
+    const legacyFile = path.join(dir, 'legacy.json');
+    fs.writeFileSync(legacyFile, JSON.stringify({ observations }));
+    const legacy = cli('summarize', legacyFile, '--repo', repoRoot, '--seed', '7', '--repeats', '1');
+    assert.equal(legacy.status, 0, legacy.stderr);
+    assert.equal(JSON.parse(legacy.stdout).metadata, null);
+
+    const strictLegacy = cli(
+      'summarize',
+      legacyFile,
+      '--repo',
+      repoRoot,
+      '--seed',
+      '7',
+      '--repeats',
+      '1',
+      '--require-metadata',
+    );
+    assert.equal(strictLegacy.status, 1);
+    assert.equal(JSON.parse(strictLegacy.stdout).ok, false);
+    assert.ok(
+      JSON.parse(strictLegacy.stdout).issues.some((issue: any) => issue.code === 'missing-metadata'),
+    );
+
+    const fullFile = path.join(dir, 'full.json');
+    fs.writeFileSync(fullFile, JSON.stringify({ metadata, observations }));
+    const summary = cli(
+      'summarize',
+      fullFile,
+      '--repo',
+      repoRoot,
+      '--seed',
+      '7',
+      '--repeats',
+      '1',
+      '--require-metadata',
+    );
+    assert.equal(summary.status, 0, summary.stderr);
+    const parsedSummary = JSON.parse(summary.stdout);
+    assert.equal(parsedSummary.ok, true);
+    assert.equal(parsedSummary.metadata.judge.model, 'judge-model');
+    assert.equal(parsedSummary.metadata.runner, 'test-runner');
+
+    const analyzed = cli(
+      'analyze',
+      fullFile,
+      '--repo',
+      repoRoot,
+      '--seed',
+      '7',
+      '--repeats',
+      '1',
+      '--require-metadata',
+    );
+    assert.equal(analyzed.status, 0, analyzed.stderr);
+    const parsedAnalysis = JSON.parse(analyzed.stdout);
+    assert.equal(parsedAnalysis.ok, true);
+    assert.equal(parsedAnalysis.metadata.schemaVersion, 1);
+    assert.equal(parsedAnalysis.analysis.perCase.length, 25);
+    assert.equal(parsedAnalysis.analysis.perCase[0].caseId, 'E01');
+    assert.equal(parsedAnalysis.analysis.perCase[0].byClient['claude-code'].baseline.runs, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

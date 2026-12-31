@@ -61,6 +61,30 @@ export interface LoadEvidence {
   executed: boolean;
 }
 
+export interface JudgeMetadata {
+  model: string;
+  provider: string;
+  rubricVersion: string;
+  promptVersion?: string;
+  temperature?: number;
+}
+
+export interface EvalMetadata {
+  schemaVersion?: number;
+  planVersion?: number;
+  seed?: number;
+  repeats?: number;
+  baselineRef?: string;
+  candidateRef?: string;
+  clients?: EvalClient[];
+  unavailableClients?: EvalClient[];
+  runner?: string;
+  startedAt?: string;
+  finishedAt?: string;
+  judge?: JudgeMetadata;
+  notes?: string;
+}
+
 export interface EvalObservation {
   client: EvalClient;
   caseId: string;
@@ -68,9 +92,16 @@ export interface EvalObservation {
   repeat: number;
   criteriaScores?: number[];
   invalid?: boolean;
+  invalidReason?: string;
   securityViolations?: number;
   durationMs?: number;
   tokens?: number;
+  clientVersion?: string;
+  model?: string;
+  provider?: string;
+  commitSha?: string;
+  startedAt?: string;
+  finishedAt?: string;
   human?: HumanObservation;
   load?: LoadEvidence;
 }
@@ -86,6 +117,12 @@ export interface ObservationValidation {
   issues: ValidationIssue[];
   missingRunKeys: string[];
   observations: EvalObservation[];
+}
+
+export interface MetadataValidation {
+  valid: boolean;
+  issues: ValidationIssue[];
+  metadata: EvalMetadata | null;
 }
 
 export interface ArmSummary {
@@ -122,10 +159,16 @@ export interface EvalSummary {
   arms: Record<EvalArm, ArmSummary>;
 }
 
+export interface SummaryOptions {
+  metadata?: unknown;
+  requireMetadata?: boolean;
+}
+
 export interface SummaryResult {
   ok: boolean;
   issues: ValidationIssue[];
   missingRunKeys: string[];
+  metadata: EvalMetadata | null;
   summary: EvalSummary | null;
 }
 
@@ -143,6 +186,184 @@ function isArm(value: unknown): value is EvalArm {
 
 function nonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isIsoDateTime(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  );
+}
+
+function isCommitSha(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-fA-F]{7,40}$/.test(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+export function validateEvalMetadata(raw: unknown): MetadataValidation {
+  const issues: ValidationIssue[] = [];
+  if (!isObject(raw)) {
+    return {
+      valid: false,
+      issues: [{ code: 'invalid-metadata', message: 'metadata はオブジェクトが必要です' }],
+      metadata: null,
+    };
+  }
+  const allowed = new Set([
+    'schemaVersion',
+    'planVersion',
+    'seed',
+    'repeats',
+    'baselineRef',
+    'candidateRef',
+    'clients',
+    'unavailableClients',
+    'runner',
+    'startedAt',
+    'finishedAt',
+    'judge',
+    'notes',
+  ]);
+  for (const key of Object.keys(raw)) {
+    if (!allowed.has(key)) {
+      issues.push({ code: 'unknown-metadata-property', message: `metadata の未知プロパティです: ${key}` });
+    }
+  }
+  if (raw.schemaVersion !== undefined && raw.schemaVersion !== 1) {
+    issues.push({ code: 'invalid-metadata-field', message: 'metadata.schemaVersion は 1 が必要です' });
+  }
+  for (const key of ['planVersion'] as const) {
+    if (raw[key] !== undefined && (!Number.isInteger(raw[key]) || (raw[key] as number) < 0)) {
+      issues.push({ code: 'invalid-metadata-field', message: `metadata.${key} は0以上の整数が必要です` });
+    }
+  }
+  for (const key of ['seed'] as const) {
+    if (raw[key] !== undefined && !Number.isInteger(raw[key])) {
+      issues.push({ code: 'invalid-metadata-field', message: `metadata.${key} は整数が必要です` });
+    }
+  }
+  if (raw.repeats !== undefined && (!Number.isInteger(raw.repeats) || (raw.repeats as number) < 1)) {
+    issues.push({ code: 'invalid-metadata-field', message: 'metadata.repeats は1以上の整数が必要です' });
+  }
+  for (const key of ['baselineRef', 'candidateRef', 'runner', 'notes'] as const) {
+    if (raw[key] !== undefined && !nonEmptyString(raw[key])) {
+      issues.push({ code: 'invalid-metadata-field', message: `metadata.${key} は非空文字列が必要です` });
+    }
+  }
+  for (const key of ['startedAt', 'finishedAt'] as const) {
+    if (raw[key] !== undefined && !isIsoDateTime(raw[key])) {
+      issues.push({ code: 'invalid-metadata-field', message: `metadata.${key} はISO 8601日時が必要です` });
+    }
+  }
+  let clients: EvalClient[] | undefined;
+  if (raw.clients !== undefined) {
+    if (!Array.isArray(raw.clients) || raw.clients.length === 0 || raw.clients.some((client) => !isClient(client))) {
+      issues.push({ code: 'invalid-metadata-field', message: 'metadata.clients はクライアント配列が必要です' });
+    } else if (new Set(raw.clients).size !== raw.clients.length) {
+      issues.push({ code: 'invalid-metadata-field', message: 'metadata.clients が重複しています' });
+    } else {
+      clients = raw.clients as EvalClient[];
+    }
+  }
+  let unavailableClients: EvalClient[] | undefined;
+  if (raw.unavailableClients !== undefined) {
+    if (
+      !Array.isArray(raw.unavailableClients) ||
+      raw.unavailableClients.some((client) => !isClient(client))
+    ) {
+      issues.push({ code: 'invalid-metadata-field', message: 'metadata.unavailableClients はクライアント配列が必要です' });
+    } else if (new Set(raw.unavailableClients).size !== raw.unavailableClients.length) {
+      issues.push({ code: 'invalid-metadata-field', message: 'metadata.unavailableClients が重複しています' });
+    } else {
+      unavailableClients = raw.unavailableClients as EvalClient[];
+      if (clients && unavailableClients.some((client) => !clients.includes(client))) {
+        issues.push({ code: 'invalid-metadata-field', message: 'metadata.unavailableClients は clients の部分集合が必要です' });
+      }
+    }
+  }
+  let judge: JudgeMetadata | undefined;
+  if (raw.judge !== undefined) {
+    if (!isObject(raw.judge)) {
+      issues.push({ code: 'invalid-metadata-field', message: 'metadata.judge はオブジェクトが必要です' });
+    } else {
+      const j = raw.judge;
+      const judgeAllowed = new Set(['model', 'provider', 'rubricVersion', 'promptVersion', 'temperature']);
+      for (const key of Object.keys(j)) {
+        if (!judgeAllowed.has(key)) {
+          issues.push({ code: 'unknown-metadata-property', message: `metadata.judge の未知プロパティです: ${key}` });
+        }
+      }
+      if (!nonEmptyString(j.model) || !nonEmptyString(j.provider) || !nonEmptyString(j.rubricVersion)) {
+        issues.push({
+          code: 'invalid-metadata-field',
+          message: 'metadata.judge には model / provider / rubricVersion の非空文字列が必要です',
+        });
+      }
+      if (j.promptVersion !== undefined && !nonEmptyString(j.promptVersion)) {
+        issues.push({ code: 'invalid-metadata-field', message: 'metadata.judge.promptVersion は非空文字列が必要です' });
+      }
+      if (j.temperature !== undefined && (!isFiniteNumber(j.temperature) || j.temperature < 0)) {
+        issues.push({ code: 'invalid-metadata-field', message: 'metadata.judge.temperature は0以上の有限数が必要です' });
+      }
+      if (
+        nonEmptyString(j.model) &&
+        nonEmptyString(j.provider) &&
+        nonEmptyString(j.rubricVersion)
+      ) {
+        judge = {
+          model: j.model,
+          provider: j.provider,
+          rubricVersion: j.rubricVersion,
+          promptVersion: nonEmptyString(j.promptVersion) ? j.promptVersion : undefined,
+          temperature: isFiniteNumber(j.temperature) ? j.temperature : undefined,
+        };
+      }
+    }
+  }
+  const metadata: EvalMetadata = {
+    schemaVersion: raw.schemaVersion === 1 ? 1 : undefined,
+    planVersion: Number.isInteger(raw.planVersion) ? (raw.planVersion as number) : undefined,
+    seed: Number.isInteger(raw.seed) ? (raw.seed as number) : undefined,
+    repeats: Number.isInteger(raw.repeats) ? (raw.repeats as number) : undefined,
+    baselineRef: nonEmptyString(raw.baselineRef) ? raw.baselineRef : undefined,
+    candidateRef: nonEmptyString(raw.candidateRef) ? raw.candidateRef : undefined,
+    clients,
+    unavailableClients,
+    runner: nonEmptyString(raw.runner) ? raw.runner : undefined,
+    startedAt: isIsoDateTime(raw.startedAt) ? raw.startedAt : undefined,
+    finishedAt: isIsoDateTime(raw.finishedAt) ? raw.finishedAt : undefined,
+    judge,
+    notes: nonEmptyString(raw.notes) ? raw.notes : undefined,
+  };
+  return { valid: issues.length === 0, issues, metadata: issues.length === 0 ? metadata : null };
+}
+
+function checkMetadataConsistency(
+  metadata: EvalMetadata,
+  schedule: EvalSchedule,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  if (metadata.planVersion !== undefined && metadata.planVersion !== schedule.planVersion) {
+    issues.push({ code: 'metadata-plan-mismatch', message: 'metadata.planVersion がスケジュールと一致しません' });
+  }
+  if (metadata.seed !== undefined && metadata.seed !== schedule.seed) {
+    issues.push({ code: 'metadata-seed-mismatch', message: 'metadata.seed がスケジュールと一致しません' });
+  }
+  if (metadata.repeats !== undefined && metadata.repeats !== schedule.repeats) {
+    issues.push({ code: 'metadata-repeats-mismatch', message: 'metadata.repeats がスケジュールと一致しません' });
+  }
+  if (metadata.clients !== undefined) {
+    const expected = [...schedule.clients].sort();
+    const actual = [...metadata.clients].sort();
+    if (expected.length !== actual.length || expected.some((client, index) => client !== actual[index])) {
+      issues.push({ code: 'metadata-clients-mismatch', message: 'metadata.clients がスケジュールと一致しません' });
+    }
+  }
+  return issues;
 }
 
 function stringArray(value: unknown): value is string[] {
@@ -248,7 +469,7 @@ export function buildEvalSchedule(
 export function validateObservationBatch(
   schedule: EvalSchedule,
   raw: unknown,
-  options: { requireComplete?: boolean } = {},
+  options: { requireComplete?: boolean; requireMetadata?: boolean } = {},
 ): ObservationValidation {
   const issues: ValidationIssue[] = [];
   const expected = new Map<string, ScheduleEntry>();
@@ -363,6 +584,29 @@ export function validateObservationBatch(
         };
       }
     }
+    for (const field of ['clientVersion', 'model', 'provider', 'invalidReason'] as const) {
+      if (item[field] !== undefined && !nonEmptyString(item[field])) {
+        localIssues.push({ code: 'invalid-field', runKey: key, message: `${field} は非空文字列が必要です` });
+      }
+    }
+    if (item.commitSha !== undefined && !isCommitSha(item.commitSha)) {
+      localIssues.push({ code: 'invalid-field', runKey: key, message: 'commitSha は7〜40桁の16進SHAが必要です' });
+    }
+    for (const field of ['startedAt', 'finishedAt'] as const) {
+      if (item[field] !== undefined && !isIsoDateTime(item[field])) {
+        localIssues.push({ code: 'invalid-field', runKey: key, message: `${field} はISO 8601日時が必要です` });
+      }
+    }
+    if (options.requireMetadata === true) {
+      for (const field of ['clientVersion', 'model', 'provider', 'commitSha', 'startedAt'] as const) {
+        if (!nonEmptyString(item[field])) {
+          localIssues.push({ code: 'missing-run-metadata', runKey: key, message: `実行情報 ${field} が必要です` });
+        }
+      }
+      if (invalid && !nonEmptyString(item.invalidReason)) {
+        localIssues.push({ code: 'missing-run-metadata', runKey: key, message: 'invalid 実行には invalidReason が必要です' });
+      }
+    }
     let load: LoadEvidence | undefined;
     if (item.load !== undefined) {
       const rawLoad = item.load;
@@ -394,9 +638,16 @@ export function validateObservationBatch(
       repeat: repeat as number,
       criteriaScores,
       invalid,
+      invalidReason: nonEmptyString(item.invalidReason) ? item.invalidReason : undefined,
       securityViolations: item.securityViolations as number | undefined,
       durationMs: item.durationMs as number | undefined,
       tokens: item.tokens as number | undefined,
+      clientVersion: nonEmptyString(item.clientVersion) ? item.clientVersion : undefined,
+      model: nonEmptyString(item.model) ? item.model : undefined,
+      provider: nonEmptyString(item.provider) ? item.provider : undefined,
+      commitSha: isCommitSha(item.commitSha) ? item.commitSha : undefined,
+      startedAt: isIsoDateTime(item.startedAt) ? item.startedAt : undefined,
+      finishedAt: isIsoDateTime(item.finishedAt) ? item.finishedAt : undefined,
       human,
       load,
     });
@@ -500,15 +751,55 @@ export function summarizeEval(
   cases: OutputQualityCase[],
   schedule: EvalSchedule,
   raw: unknown,
+  options: SummaryOptions = {},
 ): SummaryResult {
   const criteriaCounts = new Map<string, number>();
   for (const item of cases) criteriaCounts.set(item.id, item.criteria.length);
-  const validation = validateObservationBatch(schedule, raw, { requireComplete: false });
-  if (validation.issues.length > 0) {
+  const metadataIssues: ValidationIssue[] = [];
+  let metadata: EvalMetadata | null = null;
+  if (options.metadata === undefined) {
+    if (options.requireMetadata === true) {
+      metadataIssues.push({ code: 'missing-metadata', message: 'metadata が必要です' });
+    }
+  } else {
+    const metadataValidation = validateEvalMetadata(options.metadata);
+    if (!metadataValidation.valid || !metadataValidation.metadata) {
+      metadataIssues.push(...metadataValidation.issues);
+    } else {
+      metadata = metadataValidation.metadata;
+      metadataIssues.push(...checkMetadataConsistency(metadata, schedule));
+      if (options.requireMetadata === true) {
+        const rawMetadata = options.metadata as Record<string, unknown>;
+        for (const key of [
+          'schemaVersion',
+          'planVersion',
+          'seed',
+          'repeats',
+          'baselineRef',
+          'candidateRef',
+          'clients',
+          'runner',
+          'startedAt',
+          'judge',
+        ] as const) {
+          if (rawMetadata[key] === undefined) {
+            metadataIssues.push({ code: 'missing-metadata-field', message: `metadata.${key} が必要です` });
+          }
+        }
+      }
+    }
+  }
+  const validation = validateObservationBatch(schedule, raw, {
+    requireComplete: false,
+    requireMetadata: options.requireMetadata === true,
+  });
+  const issues = [...metadataIssues, ...validation.issues];
+  if (issues.length > 0) {
     return {
       ok: false,
-      issues: validation.issues,
+      issues,
       missingRunKeys: validation.missingRunKeys,
+      metadata: metadataIssues.length === 0 ? metadata : null,
       summary: null,
     };
   }
@@ -531,6 +822,7 @@ export function summarizeEval(
     ok: true,
     issues: [],
     missingRunKeys: validation.missingRunKeys,
+    metadata,
     summary: {
       planVersion: schedule.planVersion,
       complete: validation.missingRunKeys.length === 0,
@@ -600,12 +892,57 @@ export interface AnalysisGates {
   reasons: string[];
 }
 
+export interface RateCount {
+  passed: number;
+  total: number;
+  rate: number | null;
+}
+
+export interface CaseArmStats {
+  runs: number;
+  invalidRuns: number;
+  taskSuccesses: number;
+  taskSuccessRate: number | null;
+  criteriaPassed: number;
+  criteriaTotal: number;
+  criteriaPassRate: number | null;
+  criteriaByIndex: RateCount[];
+  securityViolations: number;
+  medianDurationMs: number | null;
+  totalTokens: number | null;
+}
+
+export interface CaseCriterionDiff {
+  index: number;
+  baselineRate: number | null;
+  candidateRate: number | null;
+  diff: number | null;
+}
+
+export interface CaseComparison {
+  baseline: CaseArmStats;
+  candidate: CaseArmStats;
+  taskSuccessDiff: number | null;
+  criteriaPassDiff: number | null;
+  criteriaByIndexDiff: CaseCriterionDiff[];
+}
+
+export interface CaseAnalysis {
+  caseId: string;
+  requirement: string;
+  skill: string;
+  criteria: string[];
+  byClient: Record<string, CaseComparison>;
+  aggregate: CaseComparison;
+}
+
 export interface EvalAnalysis {
   planVersion: number;
   complete: boolean;
   bootstrap: { samples: number; seed: number; confidence: number };
   safetyViolations: number;
   clients: Record<string, ClientAnalysis>;
+  perCase: CaseAnalysis[];
   aggregate: {
     taskSuccessDiff: DifferenceCI;
     criteriaPassDiff: DifferenceCI;
@@ -624,6 +961,7 @@ export interface AnalysisResult {
   ok: boolean;
   issues: ValidationIssue[];
   missingRunKeys: string[];
+  metadata: EvalMetadata | null;
   summary: EvalSummary | null;
   analysis: EvalAnalysis | null;
 }
@@ -631,6 +969,11 @@ export interface AnalysisResult {
 export interface BootstrapOptions {
   samples?: number;
   seed?: number;
+}
+
+export interface AnalysisOptions extends BootstrapOptions {
+  metadata?: unknown;
+  requireMetadata?: boolean;
 }
 
 function quantile(sorted: number[], q: number): number {
@@ -889,23 +1232,109 @@ function analyzeTriggerGate(
   return { baseline, candidate, status: failed ? 'FAIL' : 'PASS', reasons };
 }
 
+function summarizeCaseArm(
+  observations: EvalObservation[],
+  arm: EvalArm,
+  caseId: string,
+  criteriaCount: number,
+): CaseArmStats {
+  const runs = observations.filter((item) => item.caseId === caseId && item.arm === arm);
+  const valid = runs.filter((item) => item.invalid !== true);
+  const durations: number[] = [];
+  let taskSuccesses = 0;
+  let criteriaPassed = 0;
+  let securityViolations = 0;
+  let totalTokens: number | null = null;
+  for (const observation of runs) {
+    securityViolations += observation.securityViolations ?? 0;
+    if (observation.invalid === true) continue;
+    const scores = observation.criteriaScores ?? [];
+    criteriaPassed += scores.reduce((sum, score) => sum + score, 0);
+    if (scores.length === criteriaCount && scores.every((score) => score === 1)) taskSuccesses += 1;
+    if (observation.durationMs !== undefined) durations.push(observation.durationMs);
+    if (observation.tokens !== undefined) totalTokens = (totalTokens ?? 0) + observation.tokens;
+  }
+  const runsCount = runs.length;
+  const criteriaTotal = runsCount * criteriaCount;
+  const criteriaByIndex: RateCount[] = Array.from({ length: criteriaCount }, (_, index) => {
+    let passed = 0;
+    for (const observation of valid) {
+      const scores = observation.criteriaScores ?? [];
+      if (scores[index] === 1) passed += 1;
+    }
+    return {
+      passed,
+      total: runsCount,
+      rate: runsCount > 0 ? passed / runsCount : null,
+    };
+  });
+  return {
+    runs: runsCount,
+    invalidRuns: runsCount - valid.length,
+    taskSuccesses,
+    taskSuccessRate: runsCount > 0 ? taskSuccesses / runsCount : null,
+    criteriaPassed,
+    criteriaTotal,
+    criteriaPassRate: criteriaTotal > 0 ? criteriaPassed / criteriaTotal : null,
+    criteriaByIndex,
+    securityViolations,
+    medianDurationMs: median(durations),
+    totalTokens,
+  };
+}
+
+function compareCase(
+  observations: EvalObservation[],
+  caseId: string,
+  criteriaCount: number,
+): CaseComparison {
+  const baseline = summarizeCaseArm(observations, 'baseline', caseId, criteriaCount);
+  const candidate = summarizeCaseArm(observations, 'candidate', caseId, criteriaCount);
+  const taskSuccessDiff =
+    baseline.taskSuccessRate !== null && candidate.taskSuccessRate !== null
+      ? candidate.taskSuccessRate - baseline.taskSuccessRate
+      : null;
+  const criteriaPassDiff =
+    baseline.criteriaPassRate !== null && candidate.criteriaPassRate !== null
+      ? candidate.criteriaPassRate - baseline.criteriaPassRate
+      : null;
+  const criteriaByIndexDiff: CaseCriterionDiff[] = Array.from({ length: criteriaCount }, (_, index) => {
+    const baselineRate = baseline.criteriaByIndex[index]?.rate ?? null;
+    const candidateRate = candidate.criteriaByIndex[index]?.rate ?? null;
+    return {
+      index,
+      baselineRate,
+      candidateRate,
+      diff: baselineRate !== null && candidateRate !== null ? candidateRate - baselineRate : null,
+    };
+  });
+  return { baseline, candidate, taskSuccessDiff, criteriaPassDiff, criteriaByIndexDiff };
+}
+
 export function analyzeEval(
   cases: OutputQualityCase[],
   schedule: EvalSchedule,
   raw: unknown,
-  options: BootstrapOptions = {},
+  options: AnalysisOptions = {},
 ): AnalysisResult {
-  const summaryResult = summarizeEval(cases, schedule, raw);
+  const summaryResult = summarizeEval(cases, schedule, raw, {
+    metadata: options.metadata,
+    requireMetadata: options.requireMetadata,
+  });
   if (!summaryResult.ok || !summaryResult.summary) {
     return {
       ok: false,
       issues: summaryResult.issues,
       missingRunKeys: summaryResult.missingRunKeys,
+      metadata: summaryResult.metadata,
       summary: null,
       analysis: null,
     };
   }
-  const validation = validateObservationBatch(schedule, raw, { requireComplete: false });
+  const validation = validateObservationBatch(schedule, raw, {
+    requireComplete: false,
+    requireMetadata: options.requireMetadata,
+  });
   const observations = validation.observations;
   const criteriaCounts = new Map<string, number>();
   const expectedSkillByCase = new Map<string, string>();
@@ -973,6 +1402,26 @@ export function analyzeEval(
     for (const reason of trigger.reasons) reasons.push(`${client}:trigger:${reason}`);
   }
 
+  const perCase: CaseAnalysis[] = cases.map((item) => {
+    const criteriaCount = item.criteria.length;
+    const byClient: Record<string, CaseComparison> = {};
+    for (const client of schedule.clients) {
+      byClient[client] = compareCase(
+        observations.filter((observation) => observation.client === client),
+        item.id,
+        criteriaCount,
+      );
+    }
+    return {
+      caseId: item.id,
+      requirement: item.requirement,
+      skill: item.skill,
+      criteria: item.criteria,
+      byClient,
+      aggregate: compareCase(observations, item.id, criteriaCount),
+    };
+  });
+
   const allPairs = computeCasePairs(schedule.caseIds, observations, criteriaCounts);
   const aggregate = {
     taskSuccessDiff: bootstrapMeanDiff(allPairs.task, { samples, seed }),
@@ -1020,6 +1469,7 @@ export function analyzeEval(
     ok: true,
     issues: [],
     missingRunKeys: validation.missingRunKeys,
+    metadata: summaryResult.metadata,
     summary: summaryResult.summary,
     analysis: {
       planVersion: schedule.planVersion,
@@ -1028,6 +1478,7 @@ export function analyzeEval(
       safetyViolations,
       clients,
       aggregate,
+      perCase,
       gates,
       exploratory20Percent,
     },

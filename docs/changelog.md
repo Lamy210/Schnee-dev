@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 再評価の事前登録ドラフトとab-evalのper-case・メタデータ改善
+
+- **再評価の事前登録ドラフト**: `docs/code-understanding/reeval-preregistration.md` を追加した。baseline `7efaddc`、candidate は未設計（別PRで固定）、E01–E25×3反復×最大3クライアント、5.4と同じ比較・指標・ゲートを維持し、per-run/batchメタデータ保存、`--require-metadata`、独立judgeとモデル・版・rubric・温度の記録、per-case/criteria別分析、invalidは成功0・事後再実行なし、実施には新たなユーザー承認を必須とした。
+- **ab-eval のメタデータ検証**: `EvalMetadata` / `JudgeMetadata` と per-run の `clientVersion` / `model` / `provider` / `commitSha` / `startedAt` / `finishedAt` / `invalidReason` を追加し、未知プロパティ・日時・commit・judge・スケジュール整合を検証する。`--require-metadata` でバッチと全実行の必須性を強制し、既存のメタデータなし観測は非strictで後方互換のまま扱う。
+- **per-case/criteria別分析**: `analyze` の出力に `perCase` を追加し、ケース×クライアント×armの成功率・criteria通過率・criteria index別の通過率・invalid数・security違反・duration/tokensを返す。invalidは分母に含め成功0、duration/tokensはvalidのみ集計する。
+- **ドキュメント**: `docs/code-understanding/{adoption-decision,ab-eval-plan,eval-plan,current-state,acceptance-check,design,evidence-and-output,g0-approval}.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期した（5.4/5.5の状態は維持し、再評価は未実施・新規承認待ち）。5.5凍結で削除したP0 referenceへの古い参照も注記・整理した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（66件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict`（valid）を実行し、すべて合格した。
+
 ## 2027-01-01 — P0説明機能の凍結実施（安全境界は維持）
 
 - **変更**: 5.5の判断とユーザー承認に従い、P0説明機能を baseline `b9f3ca0` 相当へ戻した。削除: code-map の `snapshot-and-branch.md` / `execution-and-trace.md` / `ir-lite-contract.md`、learn の `line-and-expression.md` / `ir-lite-contract.md`、debug・research の `ir-lite-contract.md`、research の `version-resolution.md`、review の `diff-trace-and-regression.md`。復元: 6スキルの SKILL.md（description・モード変更・P0ポインタを戻し、`safety-and-permissions.md` の参照行だけを維持）、`instructions/common.md` のP0 IR-lite 2行、debug `root-cause-and-fixes.md` と test `assertions.md` の追加分。
