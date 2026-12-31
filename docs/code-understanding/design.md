@@ -36,8 +36,8 @@ evals（独立評価） / knowledge（許可時のみ）
 - `scripts/check_skills.sh` は150行超をWARN、500行超をNGとする。P0では既存主担当のSKILL.mdを150行以内に保ち、モード・出力契約・例はreferencesへ置く。本文には各モードから参照への1行ポインタだけを置く。
 - referencesは段階開示で必要な分だけ読む。参照が増えるほど発見性と読込コストが下がるため、同一説明を本文とreferencesに重複させず、本文で「いつ読むか」を示す。新規reference追加時は `docs/skill-system.md` / `docs/skill-evaluation.md` の統計を同期し、`check_skills.sh` と `check_docs_stats.sh` で確認する。150行を超える場合は分割・参照化を先に検討し、WARNを残す場合はPRに理由を記録する。
 
-## 既存 change_report.sh の branch mode CLI契約（P1実装前の固定案）
-現行の `scripts/change_report.sh [基準ref]` は未コミット変更専用で、cleanな作業ツリーでは `(変更なし)` を返す。既定動作は変えず、明示フラグでコミット済みのbranch差分を追加する。
+## 既存 change_report.sh の branch mode CLI契約（実装済み）
+現行の `scripts/change_report.sh [基準ref]` は未コミット変更専用で、cleanな作業ツリーでは `(変更なし)` を返す。既定動作は変えず、明示フラグでコミット済みのbranch差分を追加する。2026-12-31に `scripts/change_report.sh` と `scripts/change_report_branch.py` で実装し、`scripts/test_change_report.py` で検証した。
 - 契約コマンド: `bash scripts/change_report.sh --mode branch --base <base-ref> [--head <head-ref>]`（`--head`の既定は`HEAD`）。フラグなしの位置引数は現行互換のworktree mode。
 - 比較基準: `git merge-base --all <base> <head>` で一意に得たmerge-baseからheadまで（`base...head`）。base固有の変更を含めず、working tree/indexは含めない。
 - 出力: stdoutに `mode=branch`、`base=<ref>@<sha>`、`head=<ref>@<sha>`、`merge-base=<sha>`、変更ファイル全件（status、old/new path、add/del、binary/mode-only/renameの状態）、合計、次の確認コマンド。欠落や省略時は covered/total と残りを明記し、stderrにエラーを出す。

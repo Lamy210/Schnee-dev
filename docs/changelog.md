@@ -2,6 +2,15 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — change_report.sh の branch mode 実装
+
+- **branch mode**: `scripts/change_report.sh` に `--mode branch --base <base-ref> [--head <head-ref>]` を追加した。既存のworktree mode（フラグなし・位置引数1つ）の出力と終了コードは維持する。実装本体は `scripts/change_report_branch.py`。
+- **比較基準**: `git merge-base --all` で一意に得たmerge-baseからheadまでを比較し、base固有の変更・index・working tree・untrackedを含めない。shallow clone、共通祖先なし、merge-base複数は比較を確定せず終了コード4、引数・モード不正は2、リポジトリ/ref不正は3を返す。
+- **安全・完全性**: revisionは引数配列で渡し、Git出力はNUL区切りで解析する。`--no-ext-diff --no-textconv` で外部diff/textconvを無効化し、特殊文字・rename・binary・mode-onlyを正しく表示する。stdoutに `covered/total/remaining` を含む合計を出し、行数情報が欠落した場合はstderrにエラーを出して終了コード3を返す。
+- **回帰テスト**: `scripts/test_change_report.py`（9件）を追加し、clean/diverged/rename/binary/mode-only/特殊パス/untracked/shallow/merge-base複数/外部diff対策/引数・refエラー/worktree互換を一時Gitリポジトリで検証する。CIとPRテンプレートに実行を追加した。
+- **ドキュメント・タスク**: `docs/code-understanding/design.md`、`current-state.md`、`README.md`、OpenSpecのdesign/tasksを更新し、3.1を `[x]` にした（G0承認記録は1.1で別途）。
+- **検証（実測）**: `python3 scripts/test_change_report.py`、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — P0コード理解の説明モード参照と共通安全境界
 
 - **code-map**: `snapshot-and-branch.md` に固定Snapshot・比較モード（branch/endpoint/index/unstaged/worktree/range/ahead-behind/PR）・全変更一覧・変更前後traceを追加した。`execution-and-trace.md` にTB trace・周回/再帰/非同期・値/参照/型/状態・複数シナリオ・ASCII/Mermaid fallbackを追加した。
