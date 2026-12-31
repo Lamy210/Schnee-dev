@@ -167,7 +167,9 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **対象**: E01–E25 の `output_quality.cases` 25件、baseline `b9f3ca0` / candidate `e835eb5`、クライアント `claude-code` / `opencode` / `codex`、各ケース×arm×クライアント3回（全クライアントで450実行）。
 - **スケジュール生成**: `node tools/code-understanding/bin/ab-eval.ts plan [--repo <dir>] [--seed <n>] [--repeats <n>]` が、seed固定でpairごとのbaseline/candidate順序をランダム化したJSONを返す。既存 `evals/*/evals.json` の `output_quality.cases` を読み、criteria数・case IDもスケジュールに含める。
 - **観測の検証と記述統計**: `node tools/code-understanding/bin/ab-eval.ts summarize <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>]` が、スケジュール外・重複・欠測・criteria数不一致・不正値を検出し、クライアント別/arm別の実行数、missing、invalid、タスク成功率、criteria通過率、安全性違反、duration/tokens、理解度の正答率と中央値時間を返す。欠測は補完せず、invalidは成功0として扱う。
-- **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。信頼区間の計算とゲート判定は追って行い、実評価の結果が出るまで `5.4` は未完了のまま。テストは `test/ab-eval.test.ts` 6件（5.4準備時点で全51件、4.1追加後は全55件）。
+- **解析と判定ゲート**: `node tools/code-understanding/bin/ab-eval.ts analyze <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>]` が、ケース単位のpair差（ケース内repeatは平均しケースをクラスタとする）、95%信頼区間（ペア付きブートストラップ10,000回、既定seed 20270101、`bootstrapMeanDiff` / `bootstrapMedianRatio`）、クライアント別ゲート（安全性・タスク成功率・criteria通過率・理解度・トリガー・完了性）と総合判定（PASS/FAIL/INCONCLUSIVE）を返す。`invalid` は分母に含めて成功0、欠測・人的データなし・ロード証拠なしはINCONCLUSIVE。理解時間の中央値比と20%削減の探索的判定は、30ペア未満では達成と表示しない。
+- **実ロード証拠**: 観測には任意で `load: {actualSkill, discovered, skillFileRead, executed}` を記録できる。`analyze` は `discovered && skillFileRead && executed && actualSkill === 期待する主担当skill` を正しい実ロードとみなし、クライアント別の精度・再現率が各95%以上かつbaselineより悪化しないことをゲートにする。`load` が全くない/一部欠けているクライアントはトリガー未判定（INCONCLUSIVE）になる。
+- **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。実評価の結果が出るまで `5.4` は未完了のまま。テストは `test/ab-eval.test.ts` 9件（4.5追加後は全63件）。
 
 ## 承認済み隔離実測trace（4.5）
 

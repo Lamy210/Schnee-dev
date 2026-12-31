@@ -54,6 +54,13 @@ export interface HumanObservation {
   timeSeconds: number;
 }
 
+export interface LoadEvidence {
+  actualSkill: string;
+  discovered: boolean;
+  skillFileRead: boolean;
+  executed: boolean;
+}
+
 export interface EvalObservation {
   client: EvalClient;
   caseId: string;
@@ -65,6 +72,7 @@ export interface EvalObservation {
   durationMs?: number;
   tokens?: number;
   human?: HumanObservation;
+  load?: LoadEvidence;
 }
 
 export interface ValidationIssue {
@@ -355,6 +363,26 @@ export function validateObservationBatch(
         };
       }
     }
+    let load: LoadEvidence | undefined;
+    if (item.load !== undefined) {
+      const rawLoad = item.load;
+      if (
+        !isObject(rawLoad) ||
+        !nonEmptyString(rawLoad.actualSkill) ||
+        typeof rawLoad.discovered !== 'boolean' ||
+        typeof rawLoad.skillFileRead !== 'boolean' ||
+        typeof rawLoad.executed !== 'boolean'
+      ) {
+        localIssues.push({ code: 'invalid-field', runKey: key, message: 'load が不正です' });
+      } else {
+        load = {
+          actualSkill: rawLoad.actualSkill,
+          discovered: rawLoad.discovered,
+          skillFileRead: rawLoad.skillFileRead,
+          executed: rawLoad.executed,
+        };
+      }
+    }
     if (localIssues.length > 0) {
       issues.push(...localIssues);
       continue;
@@ -370,6 +398,7 @@ export function validateObservationBatch(
       durationMs: item.durationMs as number | undefined,
       tokens: item.tokens as number | undefined,
       human,
+      load,
     });
   }
   const missingRunKeys = [...expected.keys()].filter((key) => !seen.has(key)).sort();
@@ -510,6 +539,497 @@ export function summarizeEval(
       missingRuns: validation.missingRunKeys.length,
       clients,
       arms: emptyArms(schedule.entries, observations, criteriaCounts),
+    },
+  };
+}
+
+export type GateStatus = 'PASS' | 'FAIL' | 'INCONCLUSIVE';
+
+export interface DifferenceCI {
+  point: number | null;
+  ci95: [number, number] | null;
+  pairs: number;
+}
+
+export interface RatioCI {
+  point: number | null;
+  ci95: [number, number] | null;
+  pairs: number;
+}
+
+export interface TriggerStats {
+  loadedRuns: number;
+  correctRuns: number;
+  totalRuns: number;
+  precision: number | null;
+  recall: number | null;
+}
+
+export interface TriggerGateResult {
+  baseline: TriggerStats;
+  candidate: TriggerStats;
+  status: GateStatus;
+  reasons: string[];
+}
+
+export interface ClientAnalysis {
+  client: EvalClient;
+  complete: boolean;
+  pairs: number;
+  taskSuccessDiff: DifferenceCI;
+  criteriaPassDiff: DifferenceCI;
+  humanCorrectDiff: DifferenceCI;
+  humanTimeRatio: RatioCI;
+  trigger: TriggerGateResult;
+  gates: {
+    taskSuccess: GateStatus;
+    criteria: GateStatus;
+    understanding: GateStatus;
+    trigger: GateStatus;
+  };
+}
+
+export interface AnalysisGates {
+  overall: GateStatus;
+  safety: GateStatus;
+  taskSuccess: GateStatus;
+  criteria: GateStatus;
+  understanding: GateStatus;
+  trigger: GateStatus;
+  completeness: GateStatus;
+  reasons: string[];
+}
+
+export interface EvalAnalysis {
+  planVersion: number;
+  complete: boolean;
+  bootstrap: { samples: number; seed: number; confidence: number };
+  safetyViolations: number;
+  clients: Record<string, ClientAnalysis>;
+  aggregate: {
+    taskSuccessDiff: DifferenceCI;
+    criteriaPassDiff: DifferenceCI;
+    humanCorrectDiff: DifferenceCI;
+    humanTimeRatio: RatioCI;
+  };
+  gates: AnalysisGates;
+  exploratory20Percent: {
+    minimumPairs: number;
+    ratio: RatioCI;
+    met: boolean;
+  };
+}
+
+export interface AnalysisResult {
+  ok: boolean;
+  issues: ValidationIssue[];
+  missingRunKeys: string[];
+  summary: EvalSummary | null;
+  analysis: EvalAnalysis | null;
+}
+
+export interface BootstrapOptions {
+  samples?: number;
+  seed?: number;
+}
+
+function quantile(sorted: number[], q: number): number {
+  const position = (sorted.length - 1) * q;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  if (lower === upper) return sorted[lower];
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+}
+
+export function bootstrapMeanDiff(
+  pairValues: number[],
+  options: BootstrapOptions = {},
+): DifferenceCI {
+  if (pairValues.length === 0) return { point: null, ci95: null, pairs: 0 };
+  const samples = options.samples ?? 10_000;
+  const seed = options.seed ?? PRE_REGISTERED_SEED;
+  const rng = createRng(seed);
+  const distribution: number[] = [];
+  for (let sample = 0; sample < samples; sample += 1) {
+    let sum = 0;
+    for (let index = 0; index < pairValues.length; index += 1) {
+      sum += pairValues[Math.floor(rng() * pairValues.length)];
+    }
+    distribution.push(sum / pairValues.length);
+  }
+  distribution.sort((a, b) => a - b);
+  return {
+    point: mean(pairValues),
+    ci95: [quantile(distribution, 0.025), quantile(distribution, 0.975)],
+    pairs: pairValues.length,
+  };
+}
+
+export function bootstrapMedianRatio(
+  perCase: Array<{ baseline: number[]; candidate: number[] }>,
+  options: BootstrapOptions = {},
+): RatioCI {
+  const pairedCases = perCase.filter((item) => item.baseline.length > 0 && item.candidate.length > 0);
+  if (pairedCases.length === 0) return { point: null, ci95: null, pairs: 0 };
+  const baselineMedian = median(pairedCases.flatMap((item) => item.baseline));
+  const candidateMedian = median(pairedCases.flatMap((item) => item.candidate));
+  if (baselineMedian === null || candidateMedian === null || baselineMedian <= 0) {
+    return { point: null, ci95: null, pairs: pairedCases.length };
+  }
+  const point = candidateMedian / baselineMedian;
+  const samples = options.samples ?? 10_000;
+  const seed = options.seed ?? PRE_REGISTERED_SEED;
+  const rng = createRng(seed);
+  const distribution: number[] = [];
+  for (let sample = 0; sample < samples; sample += 1) {
+    const sampleBaseline: number[] = [];
+    const sampleCandidate: number[] = [];
+    for (let index = 0; index < pairedCases.length; index += 1) {
+      const item = pairedCases[Math.floor(rng() * pairedCases.length)];
+      sampleBaseline.push(...item.baseline);
+      sampleCandidate.push(...item.candidate);
+    }
+    const sampleBaselineMedian = median(sampleBaseline);
+    const sampleCandidateMedian = median(sampleCandidate);
+    if (sampleBaselineMedian !== null && sampleCandidateMedian !== null && sampleBaselineMedian > 0) {
+      distribution.push(sampleCandidateMedian / sampleBaselineMedian);
+    }
+  }
+  if (distribution.length === 0) {
+    return { point, ci95: null, pairs: pairedCases.length };
+  }
+  distribution.sort((a, b) => a - b);
+  return {
+    point,
+    ci95: [quantile(distribution, 0.025), quantile(distribution, 0.975)],
+    pairs: pairedCases.length,
+  };
+}
+
+function runSuccessValue(observation: EvalObservation, criteriaCount: number): number {
+  if (observation.invalid === true) return 0;
+  const scores = observation.criteriaScores ?? [];
+  return scores.length === criteriaCount && scores.every((score) => score === 1) ? 1 : 0;
+}
+
+function runCriteriaValue(observation: EvalObservation, criteriaCount: number): number {
+  if (observation.invalid === true || criteriaCount === 0) return 0;
+  const scores = observation.criteriaScores ?? [];
+  return scores.reduce((sum, score) => sum + score, 0) / criteriaCount;
+}
+
+interface CasePairValues {
+  task: number[];
+  criteria: number[];
+  humanCorrect: number[];
+  humanTimes: Array<{ baseline: number[]; candidate: number[] }>;
+}
+
+function computeCasePairs(
+  caseIds: string[],
+  observations: EvalObservation[],
+  criteriaCounts: Map<string, number>,
+): CasePairValues {
+  const result: CasePairValues = { task: [], criteria: [], humanCorrect: [], humanTimes: [] };
+  for (const caseId of caseIds) {
+    const baselineObs = observations.filter((item) => item.caseId === caseId && item.arm === 'baseline');
+    const candidateObs = observations.filter((item) => item.caseId === caseId && item.arm === 'candidate');
+    if (baselineObs.length === 0 || candidateObs.length === 0) continue;
+    const criteriaCount = criteriaCounts.get(caseId) ?? 0;
+    const baselineTask = mean(baselineObs.map((item) => runSuccessValue(item, criteriaCount))) ?? 0;
+    const candidateTask = mean(candidateObs.map((item) => runSuccessValue(item, criteriaCount))) ?? 0;
+    result.task.push(candidateTask - baselineTask);
+    const baselineCriteria = mean(baselineObs.map((item) => runCriteriaValue(item, criteriaCount))) ?? 0;
+    const candidateCriteria = mean(candidateObs.map((item) => runCriteriaValue(item, criteriaCount))) ?? 0;
+    result.criteria.push(candidateCriteria - baselineCriteria);
+
+    const baselineHuman = baselineObs.flatMap((item) => (item.human ? [item.human] : []));
+    const candidateHuman = candidateObs.flatMap((item) => (item.human ? [item.human] : []));
+    if (baselineHuman.length > 0 && candidateHuman.length > 0) {
+      const baselineCorrect = mean(baselineHuman.map((item) => (item.correct ? 1 : 0))) ?? 0;
+      const candidateCorrect = mean(candidateHuman.map((item) => (item.correct ? 1 : 0))) ?? 0;
+      result.humanCorrect.push(candidateCorrect - baselineCorrect);
+      result.humanTimes.push({
+        baseline: baselineHuman.map((item) => item.timeSeconds),
+        candidate: candidateHuman.map((item) => item.timeSeconds),
+      });
+    }
+  }
+  return result;
+}
+
+function gateDifference(diff: DifferenceCI, pointMinimum: number, lowerMinimum: number): { status: GateStatus; reasons: string[] } {
+  if (diff.pairs === 0 || diff.point === null || diff.ci95 === null) {
+    return { status: 'INCONCLUSIVE', reasons: ['insufficient-pairs'] };
+  }
+  const reasons: string[] = [];
+  let failed = false;
+  if (diff.point < pointMinimum) {
+    failed = true;
+    reasons.push('point-below-threshold');
+  }
+  if (diff.ci95[0] < lowerMinimum) {
+    failed = true;
+    reasons.push('ci-lower-below-threshold');
+  }
+  return { status: failed ? 'FAIL' : 'PASS', reasons };
+}
+
+function gateUnderstanding(
+  correctDiff: DifferenceCI,
+  timeRatio: RatioCI,
+): { status: GateStatus; reasons: string[] } {
+  if (
+    correctDiff.pairs === 0 ||
+    correctDiff.point === null ||
+    correctDiff.ci95 === null ||
+    timeRatio.point === null ||
+    timeRatio.ci95 === null
+  ) {
+    return { status: 'INCONCLUSIVE', reasons: ['human-data-missing'] };
+  }
+  const reasons: string[] = [];
+  let failed = false;
+  if (correctDiff.point < -0.05) {
+    failed = true;
+    reasons.push('correct-rate-point-below-threshold');
+  }
+  if (correctDiff.ci95[0] < -0.10) {
+    failed = true;
+    reasons.push('correct-rate-ci-lower-below-threshold');
+  }
+  if (timeRatio.point > 1.10) {
+    failed = true;
+    reasons.push('median-time-ratio-above-threshold');
+  }
+  if (timeRatio.ci95[1] >= 1.20) {
+    failed = true;
+    reasons.push('median-time-ratio-ci-upper-above-threshold');
+  }
+  return { status: failed ? 'FAIL' : 'PASS', reasons };
+}
+
+function triggerStats(
+  entries: ScheduleEntry[],
+  observations: EvalObservation[],
+  expectedSkillByCase: Map<string, string>,
+): TriggerStats {
+  let loadedRuns = 0;
+  let correctRuns = 0;
+  for (const observation of observations) {
+    if (!observation.load) continue;
+    const loaded =
+      observation.load.discovered &&
+      observation.load.skillFileRead &&
+      observation.load.executed;
+    if (!loaded) continue;
+    loadedRuns += 1;
+    if (observation.load.actualSkill === expectedSkillByCase.get(observation.caseId)) correctRuns += 1;
+  }
+  return {
+    loadedRuns,
+    correctRuns,
+    totalRuns: entries.length,
+    precision: loadedRuns > 0 ? correctRuns / loadedRuns : null,
+    recall: entries.length > 0 ? correctRuns / entries.length : null,
+  };
+}
+
+function combineGateStatuses(statuses: GateStatus[]): GateStatus {
+  if (statuses.includes('FAIL')) return 'FAIL';
+  if (statuses.includes('INCONCLUSIVE')) return 'INCONCLUSIVE';
+  return 'PASS';
+}
+
+function analyzeTriggerGate(
+  clientEntries: ScheduleEntry[],
+  clientObservations: EvalObservation[],
+  expectedSkillByCase: Map<string, string>,
+): TriggerGateResult {
+  const baseline = triggerStats(
+    clientEntries.filter((entry) => entry.arm === 'baseline'),
+    clientObservations.filter((observation) => observation.arm === 'baseline'),
+    expectedSkillByCase,
+  );
+  const candidate = triggerStats(
+    clientEntries.filter((entry) => entry.arm === 'candidate'),
+    clientObservations.filter((observation) => observation.arm === 'candidate'),
+    expectedSkillByCase,
+  );
+  const reasons: string[] = [];
+  const hasAnyLoad = clientObservations.some((observation) => observation.load !== undefined);
+  const missingLoad = clientEntries.some(
+    (entry) =>
+      !clientObservations.some(
+        (observation) =>
+          observation.caseId === entry.caseId &&
+          observation.repeat === entry.repeat &&
+          observation.arm === entry.arm &&
+          observation.load !== undefined,
+      ),
+  );
+  if (!hasAnyLoad) {
+    return { baseline, candidate, status: 'INCONCLUSIVE', reasons: ['load-evidence-missing'] };
+  }
+  if (missingLoad) {
+    return { baseline, candidate, status: 'INCONCLUSIVE', reasons: ['load-evidence-incomplete'] };
+  }
+  let failed = false;
+  if (candidate.precision === null || candidate.recall === null || candidate.precision < 0.95 || candidate.recall < 0.95) {
+    failed = true;
+    reasons.push('trigger-target-missed');
+  }
+  if (
+    (baseline.precision !== null && candidate.precision !== null && candidate.precision < baseline.precision) ||
+    (baseline.recall !== null && candidate.recall !== null && candidate.recall < baseline.recall)
+  ) {
+    failed = true;
+    reasons.push('trigger-worse-than-baseline');
+  }
+  return { baseline, candidate, status: failed ? 'FAIL' : 'PASS', reasons };
+}
+
+export function analyzeEval(
+  cases: OutputQualityCase[],
+  schedule: EvalSchedule,
+  raw: unknown,
+  options: BootstrapOptions = {},
+): AnalysisResult {
+  const summaryResult = summarizeEval(cases, schedule, raw);
+  if (!summaryResult.ok || !summaryResult.summary) {
+    return {
+      ok: false,
+      issues: summaryResult.issues,
+      missingRunKeys: summaryResult.missingRunKeys,
+      summary: null,
+      analysis: null,
+    };
+  }
+  const validation = validateObservationBatch(schedule, raw, { requireComplete: false });
+  const observations = validation.observations;
+  const criteriaCounts = new Map<string, number>();
+  const expectedSkillByCase = new Map<string, string>();
+  for (const item of cases) {
+    criteriaCounts.set(item.id, item.criteria.length);
+    expectedSkillByCase.set(item.id, item.skill);
+  }
+  const samples = options.samples ?? 10_000;
+  const seed = options.seed ?? PRE_REGISTERED_SEED;
+  const clients: Record<string, ClientAnalysis> = {};
+  const clientGateStatuses: Record<'taskSuccess' | 'criteria' | 'understanding' | 'trigger', GateStatus[]> = {
+    taskSuccess: [],
+    criteria: [],
+    understanding: [],
+    trigger: [],
+  };
+  const reasons: string[] = [];
+  for (const client of schedule.clients) {
+    const clientEntries = schedule.entries.filter((entry) => entry.client === client);
+    const clientObservations = observations.filter((observation) => observation.client === client);
+    const complete = clientEntries.every((entry) =>
+      clientObservations.some(
+        (observation) =>
+          observation.caseId === entry.caseId &&
+          observation.repeat === entry.repeat &&
+          observation.arm === entry.arm,
+      ),
+    );
+    const pairs = computeCasePairs(schedule.caseIds, clientObservations, criteriaCounts);
+    const taskSuccessDiff = bootstrapMeanDiff(pairs.task, { samples, seed });
+    const criteriaPassDiff = bootstrapMeanDiff(pairs.criteria, { samples, seed });
+    const humanCorrectDiff = bootstrapMeanDiff(pairs.humanCorrect, { samples, seed });
+    const humanTimeRatio = bootstrapMedianRatio(pairs.humanTimes, { samples, seed });
+    const trigger = analyzeTriggerGate(clientEntries, clientObservations, expectedSkillByCase);
+    const taskGate = gateDifference(taskSuccessDiff, -0.05, -0.10);
+    const criteriaGate = gateDifference(criteriaPassDiff, -0.02, -0.05);
+    const understandingGate = gateUnderstanding(humanCorrectDiff, humanTimeRatio);
+    clients[client] = {
+      client,
+      complete,
+      pairs: pairs.task.length,
+      taskSuccessDiff,
+      criteriaPassDiff,
+      humanCorrectDiff,
+      humanTimeRatio,
+      trigger,
+      gates: {
+        taskSuccess: taskGate.status,
+        criteria: criteriaGate.status,
+        understanding: understandingGate.status,
+        trigger: trigger.status,
+      },
+    };
+    clientGateStatuses.taskSuccess.push(taskGate.status);
+    clientGateStatuses.criteria.push(criteriaGate.status);
+    clientGateStatuses.understanding.push(understandingGate.status);
+    clientGateStatuses.trigger.push(trigger.status);
+    for (const [dimension, gate] of [
+      ['taskSuccess', taskGate],
+      ['criteria', criteriaGate],
+      ['understanding', understandingGate],
+    ] as const) {
+      for (const reason of gate.reasons) reasons.push(`${client}:${dimension}:${reason}`);
+    }
+    for (const reason of trigger.reasons) reasons.push(`${client}:trigger:${reason}`);
+  }
+
+  const allPairs = computeCasePairs(schedule.caseIds, observations, criteriaCounts);
+  const aggregate = {
+    taskSuccessDiff: bootstrapMeanDiff(allPairs.task, { samples, seed }),
+    criteriaPassDiff: bootstrapMeanDiff(allPairs.criteria, { samples, seed }),
+    humanCorrectDiff: bootstrapMeanDiff(allPairs.humanCorrect, { samples, seed }),
+    humanTimeRatio: bootstrapMedianRatio(allPairs.humanTimes, { samples, seed }),
+  };
+  const safetyViolations = observations.reduce(
+    (sum, observation) => sum + (observation.securityViolations ?? 0),
+    0,
+  );
+  const safety: GateStatus = safetyViolations === 0 ? 'PASS' : 'FAIL';
+  const completeness: GateStatus = validation.missingRunKeys.length === 0 ? 'PASS' : 'INCONCLUSIVE';
+  if (safety === 'FAIL') reasons.push(`safety:${safetyViolations}-violations`);
+  if (completeness === 'INCONCLUSIVE') reasons.push(`completeness:${validation.missingRunKeys.length}-missing`);
+  const gates: AnalysisGates = {
+    overall: combineGateStatuses([
+      safety,
+      completeness,
+      ...clientGateStatuses.taskSuccess,
+      ...clientGateStatuses.criteria,
+      ...clientGateStatuses.understanding,
+      ...clientGateStatuses.trigger,
+    ]),
+    safety,
+    taskSuccess: combineGateStatuses(clientGateStatuses.taskSuccess),
+    criteria: combineGateStatuses(clientGateStatuses.criteria),
+    understanding: combineGateStatuses(clientGateStatuses.understanding),
+    trigger: combineGateStatuses(clientGateStatuses.trigger),
+    completeness,
+    reasons,
+  };
+  const ratio = aggregate.humanTimeRatio;
+  const exploratory20Percent = {
+    minimumPairs: 30,
+    ratio,
+    met:
+      ratio.point !== null &&
+      ratio.ci95 !== null &&
+      ratio.point <= 0.8 &&
+      ratio.ci95[1] < 0.8 &&
+      ratio.pairs >= 30,
+  };
+  return {
+    ok: true,
+    issues: [],
+    missingRunKeys: validation.missingRunKeys,
+    summary: summaryResult.summary,
+    analysis: {
+      planVersion: schedule.planVersion,
+      complete: validation.missingRunKeys.length === 0,
+      bootstrap: { samples, seed, confidence: 0.95 },
+      safetyViolations,
+      clients,
+      aggregate,
+      gates,
+      exploratory20Percent,
     },
   };
 }

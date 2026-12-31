@@ -20,13 +20,13 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01
 | CU-08 バージョンと一次情報 | `schnee-research` の `version-resolution.md`、E18 `version`・E19 `bcd`・E20 `version-branch` fixture、BCD互換モジュール | 部分。fixtureとBCDテスト6件は確認済み。実BCDデータ照合と実モデル評価は未実施 |
 | CU-09 ルーティングと縮退 | 主担当4スキルのdescription・モード・ロード方針（1.3）、E21 `fallback`・E25 `routing-conflict` fixture | 部分。静的ルーティング設計とfixtureはあるが、実クライアントでの発動・ロード計測は未実施 |
 | CU-10 読み取りと情報保護 | 共通安全境界6スキル配布・`src/external-doc-query.ts` ローカルゲート・モック送信0件テスト、E22 `secret`・E23 `path-and-execution` fixture、4.1実送信PoC・`src/context7-transport.ts`・`bin/context7-poc.ts`（テスト4件）、4.5隔離実測trace・`src/isolated-trace.ts`・`bin/isolated-trace.ts`・`fixtures/isolated-trace/`（テスト5件） | 部分。ローカルゲートとfixture、承認付き実送信E2E（4.1、HTTP 200、版verified）、承認済み隔離実測trace（4.5、`chain.ts`の観測・静的・手計算一致、隔離プローブで書き込み/root外読み取り/子プロセス/ネットワーク拒否）を確認済み |
-| CU-11 正確性と網羅の評価 | E24 `large-diff`・E25 `routing-conflict`、`docs/code-understanding/eval-plan.md` の非劣化条件・探索的20%目標、5.1の25ケース追加、5.4の事前登録 `ab-eval-plan.md` と準備ハーネス（`src/ab-eval.ts` / `bin/ab-eval.ts`、テスト6件） | 未確認。5.4の実ロードA/B評価が未実行で、理解時間非劣化・発動精度・出力品質の実測がない。5.5採用判定は保留 |
+| CU-11 正確性と網羅の評価 | E24 `large-diff`・E25 `routing-conflict`、`docs/code-understanding/eval-plan.md` の非劣化条件・探索的20%目標、5.1の25ケース追加、5.4の事前登録 `ab-eval-plan.md` と評価ハーネス（`src/ab-eval.ts` / `bin/ab-eval.ts` の解析・ブートストラップCI・判定ゲート・`load`証拠検証、テスト9件） | 未確認。5.4の実ロードA/B評価が未実行で、理解時間非劣化・発動精度・出力品質の実測がない。5.5採用判定は保留 |
 
 ## 未完了・未確認（受入を保留する理由）
 
 - 1.1 G0承認は2027-01-01に記録済み（[g0-approval.md](g0-approval.md)）。
 - 4.1 実送信PoCと4.5 承認済み隔離実測traceは2027-01-01に実施済み（[external-doc-poc.md](external-doc-poc.md)、[isolated-trace-check.md](isolated-trace-check.md)）。
-- 5.4 実モデル/クライアント別A/B評価は有料・外部環境の許可後。事前登録とローカル準備ハーネス（`ab-eval-plan.md`、`bin/ab-eval.ts`）は実装済みだが、実モデル評価はnot-run。
+- 5.4 実モデル/クライアント別A/B評価は有料・外部環境の許可後。事前登録とローカル解析ハーネス（`ab-eval-plan.md`、`bin/ab-eval.ts` の plan/summarize/analyze、ブートストラップCI・判定ゲート）は実装済みだが、実モデル評価はnot-run（Codex CLI未導入・有料API・人間参加者は未手配）。
 - 5.5 受入・縮小・rollbackの判断は5.1–5.4の結果とユーザー承認後。
 - 実LSPサーバー・実Tree-sitter runtime・実Mermaidレンダラでの検証は未実施（4.3はfixtureレベル）。
 - E24以外のfixtureも実クライアントでの出力検証は未実施。静的検査（`check_evals.sh` と `test_check_evals.py`）は参照・分離・重複のみを保証する。
