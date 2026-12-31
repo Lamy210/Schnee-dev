@@ -1,0 +1,9 @@
+{
+  "name": "schnee-code-understanding",
+  "private": true,
+  "type": "module",
+  "description": "Optional local code-understanding adapters with no default dependencies",
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  }
+}

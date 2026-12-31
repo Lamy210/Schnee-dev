@@ -15,6 +15,7 @@
 - [ ] `bash scripts/test_install.sh`
 - [ ] `bash -n scripts/*.sh`
 - [ ] `node --test tools/session-analytics/test/*.test.ts`
+- [ ] `node --test tools/code-understanding/test/*.test.ts`
 - [ ] `python3 scripts/test_trigger_eval.py`
 - [ ] `python3 scripts/test_check_docs_stats.py`
 - [ ] `python3 scripts/test_check_evals.py`

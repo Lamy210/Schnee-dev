@@ -2,6 +2,16 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2026-12-31 — TypeScript compiler checker任意アダプタ（3.3）
+
+- **任意アダプタ**: `tools/code-understanding/src/ts-checker-adapter.ts` を追加し、TypeScript classic Compiler API（Program/TypeChecker）から指定ファイルの識別子・シンボル・型・診断をJSONで返すようにした。`--allow-dependency typescript` がない限りモジュールを読み込まず、依存インストール・emit・対象コード実行・外部送信・ファイル書き込みは行わない。
+- **互換性・版**: classic API の必須関数/オブジェクトを検査し、欠ける場合は `compiler-api-incompatible` と検出版を返す。TS 5.9.3 と 6.0.2 の classic API で実機確認し、TS 7.1.2 は classic API を持たないため非互換として扱った（リポジトリには同梱しない）。
+- **src/tsconfig**: tsconfig は root 内に限定して読み込み、`parseJsonConfigFileContent` のオプションで解析する。root 外・symlink で root 外へ出る要求ファイルは拒否し、存在しないファイルは `file-not-found` として部分結果にする。
+- **出力**: `status`（complete/partial/unavailable）、`reason`、`compiler`、`dependency`、`snapshot`、`files[]`（symbol/type/sourceSpan/diagnostics）、`coverage`、`limitations` を返す。source span は0-based半開区間。未解決シンボルは `resolution: unresolved` / `type: unknown`、型エラーは `typeStatus: unknown` と reason を残す。
+- **CLI・テスト**: `tools/code-understanding/bin/ts-checker.ts` と `tools/code-understanding/README.md`、fake compiler module による7テスト（`tools/code-understanding/test/ts-checker-adapter.test.ts`）を追加。実 TS は `SCHNEE_TEST_TS_MODULE` 指定時のみ追加テストを実行し、CI と PR テンプレートにテストを追加した。
+- **ドキュメント・タスク**: `docs/code-understanding/design.md` / `current-state.md` / `official-docs-and-oss.md` と OpenSpec `tasks.md` の3.3を更新した（G0承認記録は1.1で別途）。
+- **検証（実測）**: `node --test tools/code-understanding/test/*.test.ts`（7件、実TS指定時は8件）、実 TS 5.9.3/6.0.2 で追加テスト合格、`check_skills.sh`、`check_evals.sh`、`check_docs_stats.sh`、`test_install.sh`、`test_trigger_eval.py`、`test_check_docs_stats.py`、`test_check_evals.py`、`bash -n scripts/*.sh`、`node --test tools/session-analytics/test/*.test.ts`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行して確認する。
+
 ## 2026-12-31 — Git差分の行対応・snapshot整合とstatus/scope整備（3.2）
 
 - **raw/diff行対応**: `scripts/change_report_branch.py` がテキスト変更ごとに `--unified=0` のpatch hunk（old/newの開始行・行数）を取得し、hunkの旧新行数合計を `--numstat` の削除・追加行数と照合する。一致は `lines=verified`、不一致は `state=hunk-mismatch`・`status=partial`・終了コード3とする。rename+編集、複数hunk、追加・削除の組み合わせを確認した。
