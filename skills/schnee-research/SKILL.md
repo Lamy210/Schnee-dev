@@ -1,13 +1,13 @@
 ---
 name: schnee-research
-description: "Research: 技術調査・OSS の実装確認・選択肢の比較を、一次情報で根拠づけて行うときに使う。「このライブラリはどう動く？」「A と B どっちが良い？」「最新版でこの挙動は変わった？」が代表例。調査計画、一次情報、版解決（宣言・ロック・実行環境）、公式資料の適合判定、事実と推論の分離、比較表、終了条件まで扱う。選択肢を決める判断（schnee-decision）、コードの意味の解説（schnee-learn）、再利用知識の保存（schnee-knowledge）、ユーザーへの質問（schnee-question）、差分レビュー（schnee-review）が主目的なら使わない（版・仕様の根拠確認は補助可）。"
+description: "Research: 技術調査・OSS の実装確認・選択肢の比較を、一次情報で根拠づけて行うときに使う。「このライブラリはどう動く？」「A と B どっちが良い？」「最新版でこの挙動は変わった？」が代表例。調査計画、一次情報、事実と推論の分離、比較表、終了条件まで扱う。選択肢を決める判断（schnee-decision）、コードの意味の解説（schnee-learn）、再利用知識の保存（schnee-knowledge）、ユーザーへの質問（schnee-question）、差分レビュー（schnee-review）が主目的なら使わない。"
 ---
 
 # 一次情報で調べ、比較して返す
 
 技術調査・OSS の実装確認・選択肢の比較を、公式の一次情報に基づいて行う。
-対象: ライブラリやツールの仕様・対応版・挙動の確認、候補の比較、移行可否の調査、宣言/解決/実行環境の版差の解決、一次情報の原文と取得日・対象版の適合判定（[共通出力契約](references/ir-lite-contract.md)）。
-非対象（主目的の場合）: 選択肢を決める判断そのもの（schnee-decision）、手元のコードの意味の解説（schnee-learn）、再利用知識の保存（schnee-knowledge）、質問の仕方だけの相談（schnee-question）、差分のレビュー（schnee-review）。必要な公式根拠の確認は補助で使う。
+対象: ライブラリやツールの仕様・対応版・挙動の確認、候補の比較、移行可否の調査。
+非対象: 選択肢を決める判断そのもの（schnee-decision）、手元のコードの意味の解説（schnee-learn）、再利用知識の保存（schnee-knowledge）、質問の仕方だけの相談（schnee-question）、差分のレビュー（schnee-review）。
 読み取り専用で行う。外部への投稿・書き込み・コメントはしない。
 
 **1調査につき主問い1つ**。調査計画を先に短く示し、受入条件を満たしたら止める。
@@ -103,15 +103,15 @@ description: "Research: 技術調査・OSS の実装確認・選択肢の比較�
 ## 9. 連携先と references
 
 - 調査計画・質問の型・終了判断 → [references/research-plan.md](references/research-plan.md)（計画を立てる・迷うとき）
-- 情報源・取得記録・4区分 → [references/sources-and-evidence.md](references/sources-and-evidence.md) ／ 版解決・公式根拠・互換判定 → [references/version-resolution.md](references/version-resolution.md)
+- 情報源の質・取得記録・鮮度・4区分 → [references/sources-and-evidence.md](references/sources-and-evidence.md)（根拠を集めるとき）
 - 比較表・推奨・反証・出力テンプレ → [references/comparison-and-report.md](references/comparison-and-report.md)（比較・まとめるとき）
 - 選択肢の判断・決定 → schnee-decision
 - 手元のコードの意味 → schnee-learn
 - 再利用できる知見の保存 → schnee-knowledge
 - 聞くべきかの相談 → schnee-question
-- 差分のレビュー → schnee-review ／ 権限・secret・外部照会 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
+- 差分のレビュー → schnee-review
 - 時間管理・調査の見直し → schnee-task
-- 依頼外の改善を今回やるかの仕分け → schnee-scope
+- 依頼外の改善を今回やるかの仕分け → schnee-scope ／ 権限・secret・外部照会 → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 
 ## 10. 権限・副作用
 

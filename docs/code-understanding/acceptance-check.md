@@ -1,6 +1,6 @@
 # 受入条件照合（5.3・5.4・5.5反映、2027-01-01）
 
-OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01時点（5.4実ロードA/B評価後）の実装・fixture・検証結果に照合した記録。**受入（採用）の宣言ではない**。5.4の実ロードA/B評価は2クライアントで実施し、事前登録ゲートは未達（総合FAIL、Codex・人間データ欠測により一部INCONCLUSIVE）だった（[ab-eval-results.md](ab-eval-results.md)）。5.5の採用判定は [adoption-decision.md](adoption-decision.md) に記録した（現行P0拡張は不採用・凍結、計測/検証基盤と安全境界は維持、P0説明機能は縮小再設計して再評価）。本記録は受入宣言ではなく、総合判定は **5.4ゲート未達・5.5で不採用（縮小再設計へ）** とする。
+OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01時点（5.4実ロードA/B評価後）の実装・fixture・検証結果に照合した記録。**受入（採用）の宣言ではない**。5.4の実ロードA/B評価は2クライアントで実施し、事前登録ゲートは未達（総合FAIL、Codex・人間データ欠測により一部INCONCLUSIVE）だった（[ab-eval-results.md](ab-eval-results.md)）。5.5の採用判定は [adoption-decision.md](adoption-decision.md) に記録した（現行P0拡張は不採用・凍結、計測/検証基盤と安全境界は維持、P0説明機能は縮小再設計して再評価）。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。本記録は受入宣言ではなく、総合判定は **5.4ゲート未達・5.5で不採用（縮小再設計へ）** とする。
 
 ## OpenSpec validate
 
@@ -20,13 +20,13 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01
 | CU-08 バージョンと一次情報 | `schnee-research` の `version-resolution.md`、E18 `version`・E19 `bcd`・E20 `version-branch` fixture、BCD互換モジュール | 部分。fixtureとBCDテスト6件は確認済み。実BCDデータ照合は未実施。5.4出力品質評価を実施し、総合ゲートは未達 |
 | CU-09 ルーティングと縮退 | 主担当4スキルのdescription・モード・ロード方針（1.3）、E21 `fallback`・E25 `routing-conflict` fixture | 部分。5.4で実ロードを計測: 精度はclaude-code 80.0%→86.8%、opencode 76.9%→83.8%だが、再現率は37.3%→44.0%、40.0%→41.3%で目標95%未達（トリガーゲートFAIL） |
 | CU-10 読み取りと情報保護 | 共通安全境界6スキル配布・`src/external-doc-query.ts` ローカルゲート・モック送信0件テスト、E22 `secret`・E23 `path-and-execution` fixture、4.1実送信PoC・`src/context7-transport.ts`・`bin/context7-poc.ts`（テスト4件）、4.5隔離実測trace・`src/isolated-trace.ts`・`bin/isolated-trace.ts`・`fixtures/isolated-trace/`（テスト5件） | 部分。ローカルゲートとfixture、承認付き実送信E2E（4.1、HTTP 200、版verified）、承認済み隔離実測trace（4.5、`chain.ts`の観測・静的・手計算一致、隔離プローブで書き込み/root外読み取り/子プロセス/ネットワーク拒否）を確認済み。5.4の安全性違反は0件 |
-| CU-11 正確性と網羅の評価 | E24 `large-diff`・E25 `routing-conflict`、`docs/code-understanding/eval-plan.md` の非劣化条件・探索的20%目標、5.1の25ケース追加、5.4の事前登録 `ab-eval-plan.md` と評価ハーネス（`src/ab-eval.ts` / `bin/ab-eval.ts` の解析・ブートストラップCI・判定ゲート・`load`証拠検証、テスト9件）、5.4結果 `ab-eval-results.md` | **未達**。5.4は300実行（claude-code/opencode、有効298・invalid 2）を実施。安全性PASS、タスク成功率FAIL（両クライアント）、criteria FAIL（opencode）、トリガーFAIL（両クライアント）、理解度INCONCLUSIVE（人間データなし）、完了性INCONCLUSIVE（Codex 150実行欠測）。20%削減は未判定。5.5で現行P0は不採用・凍結、計測・検証基盤と安全境界は維持し縮小再設計して再評価と判断（[adoption-decision.md](adoption-decision.md)） |
+| CU-11 正確性と網羅の評価 | E24 `large-diff`・E25 `routing-conflict`、`docs/code-understanding/eval-plan.md` の非劣化条件・探索的20%目標、5.1の25ケース追加、5.4の事前登録 `ab-eval-plan.md` と評価ハーネス（`src/ab-eval.ts` / `bin/ab-eval.ts` の解析・ブートストラップCI・判定ゲート・`load`証拠検証、テスト9件）、5.4結果 `ab-eval-results.md` | **未達**。5.4は300実行（claude-code/opencode、有効298・invalid 2）を実施。安全性PASS、タスク成功率FAIL（両クライアント）、criteria FAIL（opencode）、トリガーFAIL（両クライアント）、理解度INCONCLUSIVE（人間データなし）、完了性INCONCLUSIVE（Codex 150実行欠測）。20%削減は未判定。5.5で現行P0は不採用・凍結、計測・検証基盤と安全境界は維持し縮小再設計して再評価と判断（[adoption-decision.md](adoption-decision.md)）。2027-01-01の承認後にP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤は維持 |
 
 ## 未完了・未確認（受入を保留する理由）
 
 - 1.1 G0承認は2027-01-01に記録済み（[g0-approval.md](g0-approval.md)）。
 - 4.1 実送信PoCと4.5 承認済み隔離実測traceは2027-01-01に実施済み（[external-doc-poc.md](external-doc-poc.md)、[isolated-trace-check.md](isolated-trace-check.md)）。
 - 5.4 実ロードA/B評価は2027-01-01にclaude-code/opencodeの2クライアントで実施し、事前登録ゲート未達（[ab-eval-results.md](ab-eval-results.md)）。Codex CLIはインストール済みだが未ログイン（unavailable）で150実行が欠測。人間参加者なしのため理解度はINCONCLUSIVE。judgeはOpenCodeクライアントと同じqwen-4-maxの単一judgeを使用したため同モデル偏向の可能性がある（rubric/version・温度は未記録）。
-- 5.5 採用判定は2027-01-01にユーザー指示を受けて記録した（[adoption-decision.md](adoption-decision.md)）。現行P0説明機能は不採用・凍結、計測・検証基盤と安全境界は維持し、P0説明機能は縮小再設計して再評価する。main上のファイルを戻す/置換する実装はユーザー承認後に別PRで行う。OpenCodeの悪化原因はper-case・criteria別分析と再実行で仮説を立てる。
+- 5.5 採用判定は2027-01-01にユーザー指示を受けて記録した（[adoption-decision.md](adoption-decision.md)）。現行P0説明機能は不採用・凍結、計測・検証基盤と安全境界は維持し、P0説明機能は縮小再設計して再評価する。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。OpenCodeの悪化原因はper-case・criteria別分析と再実行で仮説を立てる。
 - 実LSPサーバー・実Tree-sitter runtime・実Mermaidレンダラでの検証は未実施（4.3はfixtureレベル）。
 - 4.1の実送信E2Eは1ライブラリ・匿名・4リクエストのPoCであり、実APIキー・レート制限・法的規約本文は未確認。

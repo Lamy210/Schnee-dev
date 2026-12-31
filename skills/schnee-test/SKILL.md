@@ -116,12 +116,12 @@ description: "Design tests: 変更や仕様から、失敗を検出できるテ�
 詳しく出すとき（「全ケース」「レビュー用」）: ケースごとにレベル・根拠・既存テストとの関係・ミューテーションの確認結果を足す。
 
 ## 連携と references
-- schnee-debug: 再現テストの設計はここ。原因の特定は debug。／ 権限・secret → [references/safety-and-permissions.md](references/safety-and-permissions.md)
+- schnee-debug: 再現テストの設計はここ。原因の特定は debug。
 - schnee-review: 差分のテスト品質の指摘。レビュー全体は review。
 - schnee-finish: 実行結果と受入条件の照合。
 - [references/cases.md](references/cases.md): 境界マトリクス、レベルの判断、具体例（ウォークスルー）。ケースを網羅したいとき。
-- [references/assertions.md](references/assertions.md): assert の強さ、検出力、flaky、修正前後の回帰・再発防止。本当に検出できるか確かめるとき。
-- [references/antipatterns.md](references/antipatterns.md): 弱いテストの見分け方。既存テストを直すとき。
+- [references/assertions.md](references/assertions.md): assert の強さ、検出力、flaky 対策。本当に検出できるか確かめるとき。
+- [references/antipatterns.md](references/antipatterns.md): 弱いテストの見分け方。既存テストを直すとき。 ／ 権限・secret → [references/safety-and-permissions.md](references/safety-and-permissions.md)
 
 ## 権限・副作用
 - 設計が主。テストコードを書くのは依頼された範囲だけ。
