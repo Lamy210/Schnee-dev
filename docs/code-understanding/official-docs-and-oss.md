@@ -42,7 +42,7 @@
 | ambiguous | 資料が版無し/範囲不明/矛盾 |
 | unavailable | 取得不可/未導入/権限不可 |
 
-BCDデータは datasetの固定versionを記録し、範囲/numeric比較は正規のbrowser version順を使う。文字列辞書順や removed-1 推論は禁止、flags/partial/複数support statement、ブラウザー派生、対象版なしは未知。利用可能性と動作の正しさは別。
+BCDデータは datasetの固定versionを記録し、範囲/numeric比較は正規のbrowser version順を使う。文字列辞書順や removed-1 推論は禁止、flags/partial/複数support statement、ブラウザー派生、対象版なしは未知。利用可能性と動作の正しさは別。2026-12-31に `tools/code-understanding/src/bcd-compat.ts` でローカル互換判定（固定datasetVersion、数値版比較、v1/v2移行、flags/partial/range/removed/derived、優先順位、`correctness: "not-evaluated"`）と `schema/bcd-dataset-v2.schema.json`、`fixtures/bcd/dataset-v1.json` / `dataset-v2.json`、CLI `bin/bcd-compat.ts`、テスト6件を実装した。実BCDデータ・実レンダラとの照合は未実施。
 
 ## 外部docsクエリの機械的制約（P2・Context7等）
 
