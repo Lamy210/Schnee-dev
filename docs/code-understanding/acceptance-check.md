@@ -1,6 +1,6 @@
 # 受入条件照合（5.3・5.4・5.5反映、2027-01-01）
 
-OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01時点（5.4実ロードA/B評価後）の実装・fixture・検証結果に照合した記録。**受入（採用）の宣言ではない**。5.4の実ロードA/B評価は2クライアントで実施し、事前登録ゲートは未達（総合FAIL、Codex・人間データ欠測により一部INCONCLUSIVE）だった（[ab-eval-results.md](ab-eval-results.md)）。5.5の採用判定は [adoption-decision.md](adoption-decision.md) に記録した（現行P0拡張は不採用・凍結、計測/検証基盤と安全境界は維持、P0説明機能は縮小再設計して再評価）。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。本記録は受入宣言ではなく、総合判定は **5.4ゲート未達・5.5で不採用（縮小再設計へ）** とする。
+OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01時点（5.4実ロードA/B評価後）の実装・fixture・検証結果に照合した記録。**受入（採用）の宣言ではない**。5.4の実ロードA/B評価は2クライアントで実施し、事前登録ゲートは未達（総合FAIL、Codex・人間データ欠測により一部INCONCLUSIVE）だった（[ab-eval-results.md](ab-eval-results.md)）。5.5の採用判定は [adoption-decision.md](adoption-decision.md) に記録した（現行P0拡張は不採用・凍結、計測/検証基盤と安全境界は維持、P0説明機能は縮小再設計して再評価）。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。本記録は受入宣言ではなく、総合判定は **5.4ゲート未達・5.5で不採用（縮小再設計へ）** とする。2027-01-01の縮小候補再評価も [reeval-results.md](reeval-results.md) のとおり総合ゲート未達（安全性PASS、タスク成功率/criteria/トリガーFAIL、理解度/完了性INCONCLUSIVE）で、`b9135e5` は採用しない。
 
 ## OpenSpec validate
 
@@ -28,6 +28,6 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01
 - 4.1 実送信PoCと4.5 承認済み隔離実測traceは2027-01-01に実施済み（[external-doc-poc.md](external-doc-poc.md)、[isolated-trace-check.md](isolated-trace-check.md)）。
 - 5.4 実ロードA/B評価は2027-01-01にclaude-code/opencodeの2クライアントで実施し、事前登録ゲート未達（[ab-eval-results.md](ab-eval-results.md)）。Codex CLIはインストール済みだが未ログイン（unavailable）で150実行が欠測。人間参加者なしのため理解度はINCONCLUSIVE。judgeはOpenCodeクライアントと同じqwen-4-maxの単一judgeを使用したため同モデル偏向の可能性がある（rubric/version・温度は未記録）。
 - 5.5 採用判定は2027-01-01にユーザー指示を受けて記録した（[adoption-decision.md](adoption-decision.md)）。現行P0説明機能は不採用・凍結、計測・検証基盤と安全境界は維持し、P0説明機能は縮小再設計して再評価する。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。OpenCodeの悪化原因はper-case・criteria別分析と再実行で仮説を立てる。
-- 再評価の事前登録ドラフトを [reeval-preregistration.md](reeval-preregistration.md) に追加した（未実施・実施には新たなユーザー承認が必要）。`ab-eval` はバッチ/per-runメタデータの検証、`--require-metadata`、`perCase` のcriteria index別内訳を追加し、テスト12件（全66件）で確認した。縮小候補を [reeval-candidate.md](reeval-candidate.md) に実装した（既存references 6ファイルへの短い節とcode-map/learn/researchのdescription/routing変更のみ、未評価）。
+- 再評価の事前登録ドラフトを [reeval-preregistration.md](reeval-preregistration.md) に追加し、縮小候補を [reeval-candidate.md](reeval-candidate.md) に実装した。2027-01-01のユーザー承認後、baseline `7efaddc` / candidate `b9135e5` を2クライアント300実行・二重judgeで再評価し、`ab-eval` のメタデータ検証・per-case/criteria別分析（テスト12件・全66件）を実施した。結果は [reeval-results.md](reeval-results.md)（総合FAIL）。
 - 実LSPサーバー・実Tree-sitter runtime・実Mermaidレンダラでの検証は未実施（4.3はfixtureレベル）。
 - 4.1の実送信E2Eは1ライブラリ・匿名・4リクエストのPoCであり、実APIキー・レート制限・法的規約本文は未確認。
