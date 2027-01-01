@@ -2,18 +2,24 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 再評価結果の独立レビュー反映とsafety監査記録
+
+- **レビュー反映**: 再評価結果の独立レビュー指摘（MUST 4件・SHOULD 6件・NICE 3件）を `docs/code-understanding/reeval-results.md` と関連文書へ反映した。judge temperature未記録等の事前登録からの逸脱、二重採点が承認時追加であること、実行環境、差分スコープ、安全性PASSの限定と非再検算性、候補文書の評価済み状態、5.5再判定待ちの表現を明記した。
+- **安全性監査**: `~/.local/share/schnee-dev/reeval-20270101/safety-audit.json` に、安全違反から除外した読み取り専用ツール実行（`opencode_list_mcp_resources` 3件、空応答、実行キー）と除外前件数を保存し、`SHA256SUMS` を更新した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`、`node --test tools/session-analytics/test/*.test.ts`、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-01 — 縮小候補の再評価（2クライアント300実行、ゲート未達）
 
 - **実施**: ユーザー承認に従い、baseline `7efaddc` / candidate `b9135e5` を E01–E25×2arm×3反復（claude-code 2.1.357 `deepseek-v4.1-flash`、opencode 2.3.2 `nexum/qwen-4-max`）で再評価した。300実行すべて有効（invalid 0）、Codexは150実行欠測、人間参加者なし。二重judge（primary `nexum/xiaomi-mimo-2.6` / secondary `nexum/deepseek-v4.1-flash`）で採点し、exact vector 244/300=81.33%、criteria一致 837/900=93.0%。`--require-metadata` 付き `ab-eval.ts analyze` で検証・解析した（missing 150=Codex）。
 - **結果**: 総合FAIL。安全性PASS（違反0）、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE（人間なし）、トリガーFAIL（recall 48–52% vs 目標95%）、完了性INCONCLUSIVE（Codex欠測）。全体タスク成功率はbaseline 52.0%→candidate 50.0%。結果は [reeval-results.md](code-understanding/reeval-results.md)。
 - **保存**: 観測・解析・judge一致率を `~/.local/share/schnee-dev/reeval-20270101/` に保存（SHA256は [reeval-results.md](code-understanding/reeval-results.md) 参照）。
-- **判断・同期**: 候補 `b9135e5` は採用せずP0説明凍結を継続。5.5再判定は独立レビューとユーザー承認待ち。`reeval-preregistration.md`、`adoption-decision.md`、`acceptance-check.md`、`current-state.md`、`eval-plan.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期。
+- **判断・同期**: 候補 `b9135e5` は採用不可（P0説明凍結は継続）。5.5再判定は独立レビューとユーザー承認待ち。`reeval-preregistration.md`、`adoption-decision.md`、`acceptance-check.md`、`current-state.md`、`eval-plan.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期。
 - **検証**: `node --test tools/code-understanding/test/*.test.ts`（66件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
 
 ## 2027-01-01 — 縮小P0説明候補（既存references追記と3スキルrouting）
 
-- **候補設計**: 5.5で凍結したP0説明機能の再評価用に、前回の大きなバンドル（24ファイル・+913/-20行、新規references多数）から縮小した候補を [reeval-candidate.md](code-understanding/reeval-candidate.md) に設計・実装した。新規referenceファイルを追加せず、`instructions/common.md`・安全境界（`safety-and-permissions.md` と検査）・評価fixture・ツールは変更しない。
-- **説明機能**: 既存references 6ファイルの末尾に短い節を追加（code-map `output-templates.md` §6比較モード/変更一覧と `path-verification.md` §7反復/非同期trace、learn `explanation-patterns.md` §9全行/式評価/参照/非同期、debug `root-cause-and-fixes.md` §6最初の逸脱/再発防止、research `sources-and-evidence.md` §9版の4区別/適用判定、review `review-protocol.md` §35変更前後trace/再発防止、test `assertions.md` §8修正前後回帰/再発防止）。
+- **候補設計**: 5.5で凍結したP0説明機能の再評価用に、前回の大きなバンドル（skills+instructions 24ファイル・+913/-20行（今回のskills差分は10ファイル・+59/-9）、新規references多数）から縮小した候補を [reeval-candidate.md](code-understanding/reeval-candidate.md) に設計・実装した。新規referenceファイルを追加せず、`instructions/common.md`・安全境界（`safety-and-permissions.md` と検査）・評価fixture・ツールは変更しない。
+- **説明機能**: 既存references 7ファイルの末尾に短い節を追加（code-map `output-templates.md` §6比較モード/変更一覧と `path-verification.md` §7反復/非同期trace、learn `explanation-patterns.md` §9全行/式評価/参照/非同期、debug `root-cause-and-fixes.md` §6最初の逸脱/再発防止、research `sources-and-evidence.md` §9版の4区別/適用判定、review `review-protocol.md` §35変更前後trace/再発防止、test `assertions.md` §8修正前後回帰/再発防止）。
 - **routing**: code-map / learn / research の3スキルだけdescription・対象行・既存参照リンクを最小限更新（各150行維持）。debug / review / test のdescriptionは変更しない。
 - **ドキュメント・統計**: `docs/code-understanding/{reeval-candidate,reeval-preregistration,adoption-decision,current-state,acceptance-check,eval-plan}.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期した。`docs/skill-evaluation.md` は description合計 5,589文字、本文 3,111行、references 5,346行、最大 schnee-review 629行に更新し、`docs/skill-system.md` と `scripts/test_check_docs_stats.py` の想定値も同期した。
 - **検証**: `node --test tools/code-understanding/test/*.test.ts`（66件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash scripts/check_skills.sh`（既存WARN schnee-finish 152行のみ）、`bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict`（valid）を実行し、すべて合格した。

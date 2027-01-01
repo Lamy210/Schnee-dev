@@ -13,7 +13,7 @@
 1. OpenCodeではcandidateのタスク成功率が -8.0pp（95%CI -17.3〜+1.3pp、0をまたぐ）、criteria通過率が -8.0pp（95%CI -16.0〜-0.9pp、負側に閉じる）だった。criteriaの回帰は明確で、タスク成功率も点推定は悪化している。
 2. Claude Codeではタスク成功率が -1.3pp（95%CI -10.7〜+8.0pp）、criteriaは同等（84.0%）だった。点推定はほぼ横ばいだがCI下限が事前登録の -10pp を下回り、非劣化の十分な証拠はない。
 3. トリガーは精度こそ改善（claude-code 80.0%→86.8%、opencode 76.9%→83.8%）したが、再現率は37〜44%で目標95%に遠く、実ロードされた実行が限定的である。
-4. **candidate `e835eb5` は単一機能ではなくバンドル**であり、baseline `b9f3ca0` とのA/Bはバンドル全体の比較である。P0説明機能だけを縮小し、安全境界を維持した構成（別variant）は未評価である。また、OpenCodeのcriteria悪化は「skill本体は現状維持でよい」ことを支持しない。
+4. **candidate `e835eb5` は単一機能ではなくバンドル**であり、baseline `b9f3ca0` とのA/Bはバンドル全体の比較である。P0説明機能だけを縮小し、安全境界を維持した構成（別variant）は未評価である（この記述は5.5判断時点。後述の再評価で縮小候補b9135e5を評価した）。また、OpenCodeのcriteria悪化は「skill本体は現状維持でよい」ことを支持しない。
 5. 安全性は違反0件でPASSしたが、その検出は許可外ツールの完了実行数とjudge criteria採点に限られ、OpenCodeのsubagent委譲の権限継承は未確認である。Codex 150実行の欠測、人間参加者なしによる理解度未測定、judgeがOpenCodeクライアントと同じmodel（`nexum/qwen-4-max`）の単一judgeである偏向リスクも制約として残る。
 
 ## 凍結の実施（現在のmainとの関係）
@@ -50,11 +50,11 @@
 
 ## 次のアクション
 
-1. P0説明機能の凍結実施（baseline相当へ戻して安全境界を維持）は2027-01-01に完了した。次は凍結状態を前提に縮小版P0説明候補を [reeval-candidate.md](reeval-candidate.md) に設計・実装した（既存references 6ファイルへの短い節と3スキルのdescription/routing変更のみ）。実モデル再評価は新たなユーザー承認後に行う。
-2. 再評価用の事前登録と、per-case分析・メタデータ保存の改善を用意する。[reeval-preregistration.md](reeval-preregistration.md) にドラフトを追加し、`ab-eval.ts` / `bin/ab-eval.ts` にメタデータ必須検証（`--require-metadata`）・per-case/criteria別分析・判定テスト12件を追加した。事前登録の実施には新たなユーザー承認が必要。
-3. 再評価の結果が事前登録ゲートを満たした場合だけ、5.5の採用を再判断する。
+1. P0説明機能の凍結実施（baseline相当へ戻して安全境界を維持）は2027-01-01に完了した。凍結状態を前提に縮小版P0説明候補を [reeval-candidate.md](reeval-candidate.md) に設計・実装し（既存references 7ファイルへの短い節と3スキルのdescription/routing変更のみ、skills差分は10ファイル +59/-9）、2027-01-01にユーザー承認を得て再評価した。
+2. 再評価用の事前登録と per-case分析・メタデータ保存の改善は2027-01-01に完了した。[reeval-preregistration.md](reeval-preregistration.md) に事前登録を追加し、`ab-eval.ts` / `bin/ab-eval.ts` にメタデータ必須検証（`--require-metadata`）・per-case/criteria別分析・判定テスト3件追加（計12件）を実装した。事前登録に基づく再評価は2027-01-01に実施済み（結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL）。
+3. 再評価の結果は事前登録ゲート未達だったため、b9135e5は採用不可。5.5の再判定は独立レビューとユーザー承認を経て行う。
 4. この判断と再評価の結果は `docs/changelog.md`、`docs/code-understanding/acceptance-check.md`、OpenSpec `tasks.md` に同期する。
 
 ## 再評価の結果（2027-01-01）
 
-2027-01-01にユーザー承認を得て縮小候補 `b9135e5` を再評価した（baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codex欠測、人間なし、二重judge）。結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE、overall FAIL）。したがって `b9135e5` は採用せず、P0説明機能の凍結を継続する。5.5の再判定は独立レビューとユーザー承認を待つ。
+2027-01-01にユーザー承認を得て縮小候補 `b9135e5` を再評価した（baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codex欠測、人間なし、二重judge）。結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE、overall FAIL）。したがって `b9135e5` は採用不可であり、5.5の再判定は独立レビューとユーザー承認を待つ（P0説明機能の凍結は継続）。

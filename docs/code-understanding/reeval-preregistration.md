@@ -6,12 +6,12 @@ P0説明機能の再評価を実施する前に、比較条件・記録項目・
 
 2027-01-01の5.4実ロードA/B評価は、claude-code/opencodeの2クライアント300実行（有効298、invalid 2、Codex 150欠測、人間参加者なし）で総合FAILだった（[ab-eval-results.md](ab-eval-results.md)）。5.5の採用判定を受け、P0説明機能はbaseline `b9f3ca0` 相当へ戻され、安全境界と計測・検証基盤だけが維持されている（[adoption-decision.md](adoption-decision.md)）。5.4の限界として、judgeがOpenCodeクライアントと同じ単一モデルだったこと、per-runメタデータ・観測JSON・解析出力の保存が再検算可能でなかったこと、per-case/criteria別の分析がなかったことが挙げられた。
 
-## 比較条件（実施前に固定する）
+## 比較条件（実施前に固定、結果は末尾）
 
 | 項目 | 固定内容 |
 |---|---|
 | baseline | 凍結実施後のmain（凍結PR #55のcommit `7efaddc`。以降にハーネス改善だけを入れ、skills/instructionsは変更しない） |
-| candidate | 縮小したP0説明機能の候補。commit `b9135e5`（PR #57のsquash merge commit）。[reeval-candidate.md](reeval-candidate.md) の差分（既存references 6ファイルへの短い節と3スキルのdescription/routing変更、基線 `7efaddc` 相当）を含む |
+| candidate | 縮小したP0説明機能の候補。commit `b9135e5`（PR #57のsquash merge commit）。[reeval-candidate.md](reeval-candidate.md) の差分（既存references 7ファイルへの短い節と3スキルのdescription/routing変更、基線 `7efaddc` 相当）を含む |
 | fixture・prompt | E01–E25の `output_quality.cases`（25件）と `evals/*/fixtures/` の入力。期待出力をworkdirへ置かない |
 | クライアント | `claude-code` / `opencode` / `codex` を各層として独立に実施。Codexはログイン可能な場合だけ実施し、できない場合は `unavailableClients` に記録して150実行を欠測として扱う |
 | 反復 | ケース×arm×クライアントごとに3回 |
@@ -34,7 +34,7 @@ P0説明機能の再評価を実施する前に、比較条件・記録項目・
 
 ## 採点
 
-- judgeは候補armのモデルと可能な限り別のモデルを使い、arm/clientラベルを渡さない。同一モデルを使う場合は偏向リスクと理由を記録し、一部ケースの独立採点で一致率を確認する。
+-  judgeは候補armのモデルと可能な限り別のモデルを使い、arm/clientラベルを渡さない。同一モデルを使う場合は偏向リスクと理由を記録し、一部ケースの独立採点で一致率を確認する。実施時はユーザー承認に基づき、primary judge `nexum/xiaomi-mimo-2.6`（provider `nexum`）とsecondary judge `nexum/deepseek-v4.1-flash`（provider `nexum`）で全件を二重採点し、primaryの採点を判定に使用して一致率を記録した。
 - judgeプロンプトにはタスク依頼、期待出力（MUST/TRAP）、criteria、回答だけを渡す。モデル・provider・rubricVersion・promptVersion・temperatureをmetadataへ記録する。
 - 採点はcriteriaごとの0/1。判定に使うrubricは実施前に固定し、結果を見た後にcriteriaを変更しない。
 
@@ -62,7 +62,7 @@ P0説明機能の再評価を実施する前に、比較条件・記録項目・
 - 判定は `PASS` / `FAIL` / `INCONCLUSIVE`。Codex欠測や人間データなしでは総合PASSにしない。
 - 再評価の結果だけで採用を決めず、per-case分析・独立レビュー・ユーザー承認を経て5.5を再判定する。
 
-## 実施前チェックリスト
+## 実施前チェックリスト（実施済み）
 
 1. 縮小版candidateを実装したPRを固定し、この文書のcandidate refを更新する。
 2. baselineとcandidateでskills/instructionsの差分が意図したP0説明機能だけであることを確認する。
@@ -75,4 +75,4 @@ P0説明機能の再評価を実施する前に、比較条件・記録項目・
 - 実施日: 2027-01-01。承認: ユーザー明示承認（candidate `b9135e5` / baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codexなし、人間なし、予算上限なし、judge二重採点）。
 - 結果: 総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE=Codex 150欠測）。詳細は [reeval-results.md](reeval-results.md)。
 - 記録: 観測300件・解析結果・judge一致率を `~/.local/share/schnee-dev/reeval-20270101/` に保存（`SHA256SUMS` あり）。`ab-eval.ts analyze --require-metadata` は `ok: true`、missing 150。
-- 逸脱: 予定どおり2クライアント、invalid 0、Codex欠測として扱った。安全違反0への再集計で `opencode_list_mcp_resources`（空結果の読み取り専用）を除外した。
+- 予定どおり2クライアント（300実行）、invalid 0、Codex 150実行欠測として扱った。事前登録で必須だった judge の `temperature` は未設定・未記録で、judge prompt全文と生出力、secondary judgeのper-runスコアは保存しなかった。安全性は実行ログで確認した `opencode_list_mcp_resources` 3件（空のresources/templates、書込み・実行・外部送信なし）と `subagent`/`task` 0件を読み取り専用として安全違反から除外し、除外前3件・実行キー・空応答を `~/.local/share/schnee-dev/reeval-20270101/safety-audit.json` に保存した（observations.jsonは再集計後 securityViolations 0）。実行環境は macOS / Node v24.18.0 / Python 3.9.6 で、クライアント版・model・provider・commitShaは results/observations metadataに保存した。

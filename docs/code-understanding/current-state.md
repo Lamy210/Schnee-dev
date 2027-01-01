@@ -80,7 +80,7 @@ docs/skill-system.md: 1依頼1主スキル、補助必要時のみ、100–150�
 
 固定コミット21b3798の `evals/*/fixtures/**` は128ファイル。内訳は code-map 25、reply 14、review/consistency 各10、commit/debug 各7、task/skill-creator/handoff/docs/skill-eval 各6、test 4、finish/research/visual-spec 各3、decision/question/knowledge/scope/retrospective/learn 各2。主担当・補助スキル（code-map/learn/debug/research/review/test/finish）の入力fixtureと期待出力は本文まで確認した。残りはeval定義・一覧・criteriaを確認し、本文未読を明記する。
 
-5.1（2027-01-01）でE01–E25の新規fixture 128ファイル（入力と `expected-*.md`）を追加し、`evals/*/fixtures/**` は合計256ファイル（隠しディレクトリ配下を含む実測）。主担当6スキルの `output_quality.cases` に25件（code-map 11 / learn 6 / debug 2 / review 1 / research 4 / skill-eval 1）を追加した。期待出力は入力fixture内に置かず、`scripts/check_evals.sh` が参照・分離・重複を検査する。実モデル評価は5.4で実施済み（結果は[ab-eval-results.md](ab-eval-results.md)、事前登録ゲート未達）。
+5.1（2027-01-01）でE01–E25の新規fixture 128ファイル（入力と `expected-*.md`）を追加し、`evals/*/fixtures/**` は合計256ファイル（隠しディレクトリ配下を含む実測）。主担当6スキルの `output_quality.cases` に25件（code-map 11 / learn 6 / debug 2 / review 1 / research 4 / skill-eval 1）を追加した。期待出力は入力fixture内に置かず、`scripts/check_evals.sh` が参照・分離・重複を検査する。実モデル評価は5.4で実施済み（結果は[ab-eval-results.md](ab-eval-results.md)、事前登録ゲート未達）。縮小候補b9135e5の再評価結果は[reeval-results.md](reeval-results.md)（2クライアント300実行、総合FAIL）。
 
 | スキル | 確認したfixture | 再利用できる資産 | 今回の設計に対する不足 |
 |---|---|---|---|

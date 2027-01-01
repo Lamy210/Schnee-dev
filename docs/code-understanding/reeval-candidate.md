@@ -1,6 +1,6 @@
-# 再評価候補: 縮小P0説明（2027-01-01、未評価）
+# 再評価候補: 縮小P0説明（2027-01-01、評価実施済み）
 
-5.4の実ロードA/B評価で現行P0拡張バンドル（candidate `e835eb5`）が事前登録ゲート未達となったため、凍結実施後のbaseline `7efaddc` に最小限の説明機能だけを戻した候補を固定する。**この文書時点では実モデル評価を実施しておらず、実施には [reeval-preregistration.md](reeval-preregistration.md) に基づく新たなユーザー承認が必要である。**
+ **2027-01-01にユーザー承認下で再評価を実施し、総合ゲート未達（FAIL）だった。結果と制約は [reeval-results.md](reeval-results.md) を参照し、5.5の再判定は独立レビューとユーザー承認を待つ。**
 
 ## 候補の境界
 
@@ -17,7 +17,7 @@
 今回の候補は次の方針で縮小する。
 
 1. **グローバル変更をしない**: `instructions/common.md` のIR-lite規則を削除済みのままにする。ハーネスが読み込むのはskillsだけでもある。
-2. **新規ファイルを増やさない**: 既存のreferences 6ファイル末尾に短い節を足すだけにし、発見・読込コストを抑える。
+2. **新規ファイルを増やさない**: 既存のreferences 7ファイル末尾に短い節を足すだけにし、発見・読込コストを抑える。
 3. **説明の核だけを足す**: 5.4のE01–E25で不足が確認された観点（比較モード・変更一覧・反復/非同期trace、全行/式評価/参照/非同期、版の4区別と適用判定、変更前後traceと再発防止など）を、既存の流れを壊さず最小行数で補う。
 4. **routingは3スキルだけ**: descriptionは code-map / learn / research の3スキルのみ、自然な依頼語（現状把握・branch差分・全行・式評価・版解決・公式資料の適合判定）を足す。debug / review / test のdescriptionは変更しない。
 5. **安全境界を分離する**: 安全境界はbaselineに含まれる固定条件とし、候補の効果として数えない。P0説明機能だけの差分として評価する。
@@ -46,6 +46,6 @@
 
 ## 再評価の制約と次アクション
 
-- 実評価は未実施であり、この文書は採用判断ではない。実施時は [reeval-preregistration.md](reeval-preregistration.md) のゲート・metadata必須検証・per-case/criteria別分析・新規judge方針に従う。
+- 実評価は2027-01-01に実施済みで、結果は [reeval-results.md](reeval-results.md)（2クライアント300実行・invalid 0・Codex 150欠測・二重judge・総合FAIL）。この文書は採用判断ではない。実施条件・判定・資料保存は [reeval-preregistration.md](reeval-preregistration.md) と [reeval-results.md](reeval-results.md) に従う。
 - human参加者なしなら理解度はINCONCLUSIVEのまま、Codexがログイン可能なら3クライアント、不可なら `unavailableClients` に記録して150実行欠測とする。
-- 次: ユーザーの実施承認後、固定済み candidate `b9135e5` で E01–E25×2arm×3反復を実施して `--require-metadata` 付きで解析・結果記録・5.5再判定を行う。
+- 次: 5.5再判定は独立レビューとユーザー承認を経て行う。再評価を続ける場合は新しい事前登録とユーザー承認が必要。
