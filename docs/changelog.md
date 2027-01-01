@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — Git diff アダプタ（git-diff）
+
+- **追加**: `tools/code-understanding/src/git-diff-adapter.ts` に `git diff --raw -z` / `git diff --numstat -z` の純粋パーサと正規化（`parseGitRawZ` / `parseGitNumstatZ` / `normalizeGitDiff`）を追加した。add / delete / modify / rename / copy / mode-only / binary、old/new mode・SHA・path、added/deleted、snapshotId を構造化し、NUL終端必須・不正ヘッダ・非負数値違反を拒否する。`test/git-diff-adapter.test.ts` 5件（全81→全86件）。
+- **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec `tasks.md` を同期し、未実装リストからgit-diff統合を外した（P1 IRへの完全統合は後続）。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（86件予定）、`node --test tools/session-analytics/test/*.test.ts`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、各checkスクリプト、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-01 — スナップショットメタデータ抽出（snapshot）
 
 - **追加**: `tools/code-understanding/src/snapshot.ts` に change_report branch出力から SnapshotMetadata（id、comparisonMode、base/head ref・SHA、merge-base、scope、reportStatus、snapshotCheck、completeness）を抽出する `snapshotFromChangeReport`、`parseRefSha`、`isFullSha` を追加した。completeness は reportStatus==='complete'・partialでない・snapshotCheck==='stable' のときだけ complete、それ以外は partial。`bin/snapshot.ts`（読み取り専用CLI）と `test/snapshot.test.ts` 5件を追加。

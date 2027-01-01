@@ -10,7 +10,7 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01
 
 | 要求 | 実装・fixtureの根拠 | 状態 |
 |---|---|---|
-| CU-01 固定snapshotと現状把握 | E01 `status/` fixture、P1 `src/ir-validator.ts` / `schema/ir-v1.schema.json`（P0 IR-lite正本は5.5凍結で削除済み） | 部分。fixtureとvalidatorは静的確認済み。git-diffのツール統合は後続（source-range・change-report-normalizer・snapshotは実装済み）。5.4出力品質評価を実施し、総合ゲートは未達 |
+| CU-01 固定snapshotと現状把握 | E01 `status/` fixture、P1 `src/ir-validator.ts` / `schema/ir-v1.schema.json`（P0 IR-lite正本は5.5凍結で削除済み） | 部分。fixtureとvalidatorは静的確認済み。source-range・change-report-normalizer・snapshot・git-diffのツール統合は実装済み。5.4出力品質評価を実施し、総合ゲートは未達 |
 | CU-02 比較モードと完全な変更一覧 | `scripts/change_report.sh` branch mode・`scripts/change_report_branch.py`（hunk行数照合・snapshot整合）、E02 `branch-clean`・E03 `branch-modes`・E04 `rename-binary`・E05 `shallow` fixture | 部分。change_reportテスト11件とfixtureは確認済み。5.4出力品質評価を実施し、総合ゲートは未達 |
 | CU-03 全行と式の評価 | E06 `chain`・E07 `arrow-closure`・E08 `short-circuit`・E09 `all-lines` fixture（`line-and-expression.md` は5.5凍結で削除済み） | 部分。5.4出力品質評価を実施（criteria通過率: Claude Code同等、OpenCodeで-8.0pp） |
 | CU-04 縦型図と反復 | E10 `nested`・E11 `recursion` fixture（`execution-and-trace.md` は5.5凍結で削除済み） | 部分。5.4出力品質評価を実施し、総合ゲートは未達 |
@@ -28,7 +28,7 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01
 - 4.1 実送信PoCと4.5 承認済み隔離実測traceは2027-01-01に実施済み（[external-doc-poc.md](external-doc-poc.md)、[isolated-trace-check.md](isolated-trace-check.md)）。
 - 5.4 実ロードA/B評価は2027-01-01にclaude-code/opencodeの2クライアントで実施し、事前登録ゲート未達（[ab-eval-results.md](ab-eval-results.md)）。Codex CLIはインストール済みだが未ログイン（unavailable）で150実行が欠測。人間参加者なしのため理解度はINCONCLUSIVE。judgeはOpenCodeクライアントと同じqwen-4-maxの単一judgeを使用したため同モデル偏向の可能性がある（rubric/version・温度は未記録）。
 - 5.5 採用判定は2027-01-01にユーザー指示を受けて記録した（[adoption-decision.md](adoption-decision.md)）。現行P0説明機能は不採用・凍結、計測・検証基盤と安全境界は維持し、P0説明機能は縮小再設計して再評価する。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。OpenCodeの悪化原因はper-case・criteria別分析と再実行で仮説を立てる。
-- 再評価の事前登録ドラフトを [reeval-preregistration.md](reeval-preregistration.md) に追加し、縮小候補を [reeval-candidate.md](reeval-candidate.md) に実装した。2027-01-01のユーザー承認後、baseline `7efaddc` / candidate `b9135e5` を2クライアント300実行・二重judgeで再評価し、`ab-eval` のメタデータ検証・per-case/criteria別分析（テスト12件・source-rangeテスト5件・change-report-normalizerテスト5件・snapshotテスト5件、全81件）を実施した。結果は [reeval-results.md](reeval-results.md)（総合FAIL）。
+- 再評価の事前登録ドラフトを [reeval-preregistration.md](reeval-preregistration.md) に追加し、縮小候補を [reeval-candidate.md](reeval-candidate.md) に実装した。2027-01-01のユーザー承認後、baseline `7efaddc` / candidate `b9135e5` を2クライアント300実行・二重judgeで再評価し、`ab-eval` のメタデータ検証・per-case/criteria別分析（テスト12件・source-rangeテスト5件・change-report-normalizerテスト5件・snapshotテスト5件・git-diff-adapterテスト5件、全86件）を実施した。結果は [reeval-results.md](reeval-results.md)（総合FAIL）。
 - 実LSPサーバー・実Tree-sitter runtime・実Mermaidレンダラでの検証は未実施（4.3はfixtureレベル）。
 - 4.1の実送信E2Eは1ライブラリ・匿名・4リクエストのPoCであり、実APIキー・レート制限・法的規約本文は未確認。
 - 5.5再判定は2027-01-01にユーザー承認済み（b9135e5は採用不可・P0説明凍結継続、次候補は当面作らない、計測・検証基盤のみ維持）。
