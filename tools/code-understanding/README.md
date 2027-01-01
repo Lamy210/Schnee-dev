@@ -202,6 +202,8 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 
 ## 変更レポートからP1 IRへの統合（change-report-ir）
 
-`src/change-report-ir.ts` は `change_report.sh --mode branch` の出力から `parseChangeReport` と `snapshotFromChangeReport` を使い、schemaVersion=1 のP1 IR（snapshots 1件とchanges、その他コレクションは空配列）を構築する `changeReportToP1Ir(text, {snapshotId?, capturedAt?, environmentId?})` を提供する。changesは oldSpan/newSpan null、exactLines []、reasonEvidenceIds []、impactIds [] とし、レポートのstates/hunks/lines/added/deleted/partialを report* フィールドに保持する。binaryのoldPath/newPathは片方nullを許可する（両方nullは拒否）。
+`src/change-report-ir.ts` は `change_report.sh --mode branch` の出力を `parseChangeReport` で1回だけパースし、`snapshotFromParsedChangeReport` と組み合わせて schemaVersion=1 のP1 IR（snapshots 1件と changes、その他コレクションは空配列）を構築する `changeReportToP1Ir(text, {snapshotId?, capturedAt?, environmentId?})` を提供する。`capturedAt` はISO 8601日時を検証して不正なら例外にし、`environmentId` は空を拒否する。
 
-CLI `bin/change-report-ir.ts` は同じ変換を行い `validateIr(profile: 'p1')` 合格時だけJSONを出力する（読み取り専用、`--snapshot-id`/`--captured-at`/`--environment-id`）。テストは `test/change-report-ir.test.ts` 5件。
+changesは標準の `oldSpan`/`newSpan` を null、`exactLines` を [] とし、行情報は非標準の `reportHunks`（`reportStates`/`reportLines`/`reportAdded`/`reportDeleted`/`reportPartial`/`partial`）に保持する。標準P1のspan/exactLinesを使うconsumerは `reportHunks` を参照する必要がある。binaryのoldPath/newPathは片方nullを許可する（両方nullは拒否）。
+
+CLI `bin/change-report-ir.ts` は同じ変換を行い `validateIr(profile: 'p1')` 合格時だけJSONを出力する（読み取り専用、`--snapshot-id`/`--captured-at`/`--environment-id`）。重複フラグはエラーにし、既知フラグ以外の `-` 始まりの値はオプション値として許可する。テストは `test/change-report-ir.test.ts` 5件。
