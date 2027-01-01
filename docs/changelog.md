@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — スナップショットメタデータ抽出（snapshot）
+
+- **追加**: `tools/code-understanding/src/snapshot.ts` に change_report branch出力から SnapshotMetadata（id、comparisonMode、base/head ref・SHA、merge-base、scope、reportStatus、snapshotCheck、completeness）を抽出する `snapshotFromChangeReport`、`parseRefSha`、`isFullSha` を追加した。completeness は reportStatus==='complete'・partialでない・snapshotCheck==='stable' のときだけ complete、それ以外は partial。`bin/snapshot.ts`（読み取り専用CLI）と `test/snapshot.test.ts` 5件を追加。
+- **ドキュメント**: README、design、current-state、acceptance-check、OpenSpec tasks を同期し、コード理解テストを全76件→全81件に更新した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`、`node --test tools/session-analytics/test/*.test.ts`、各Pythonテスト、各checkスクリプト、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-01 — ab-eval strict metadata検証の強化
 
 - **変更**: `tools/code-understanding/src/ab-eval.ts` の `--require-metadata` を強化し、batch metadata の `finishedAt`/`unavailableClients`/`notes`、per-run の `finishedAt` を必須化、`commitSha` が arm に応じて `baselineRef`/`candidateRef` で始まることを検査する `run-commit-mismatch` issue を追加した。`tools/code-understanding/test/ab-eval.test.ts` の metadata fixture を arm 別 commitSha に更新し、欠落・不一致の assert を追加（テスト12件・全66件維持）。
