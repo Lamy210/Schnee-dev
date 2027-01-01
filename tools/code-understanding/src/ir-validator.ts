@@ -395,6 +395,10 @@ function validateChange(ctx: Ctx, rec: JsonObject, path: string): void {
     if (rec.oldPath !== null || typeof rec.newPath !== 'string') issue(ctx, path, 'semantic', 'add は oldPath=null と newPath が必要です');
   } else if (status === 'delete') {
     if (typeof rec.oldPath !== 'string' || rec.newPath !== null) issue(ctx, path, 'semantic', 'delete は oldPath と newPath=null が必要です');
+  } else if (status === 'binary') {
+    if (rec.oldPath === null && rec.newPath === null) {
+      issue(ctx, path, 'semantic', 'binary は oldPath または newPath の文字列が必要です');
+    }
   } else if (status) {
     if (typeof rec.oldPath !== 'string' || typeof rec.newPath !== 'string') {
       issue(ctx, path, 'semantic', `${status} は oldPath/newPath の文字列が必要です`);
