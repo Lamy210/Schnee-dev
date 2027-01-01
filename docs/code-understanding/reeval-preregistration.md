@@ -11,7 +11,7 @@ P0説明機能の再評価を実施する前に、比較条件・記録項目・
 | 項目 | 固定内容 |
 |---|---|
 | baseline | 凍結実施後のmain（凍結PR #55のcommit `7efaddc`。以降にハーネス改善だけを入れ、skills/instructionsは変更しない） |
-| candidate | 縮小したP0説明機能の候補。[reeval-candidate.md](reeval-candidate.md) の差分（既存references 6ファイルへの短い節と3スキルのdescription/routing変更、基線 `7efaddc` 相当）。実装済みで、実施前にこのPRのmerge commitを固定する |
+| candidate | 縮小したP0説明機能の候補。commit `b9135e5`（PR #57のsquash merge commit）。[reeval-candidate.md](reeval-candidate.md) の差分（既存references 6ファイルへの短い節と3スキルのdescription/routing変更、基線 `7efaddc` 相当）を含む |
 | fixture・prompt | E01–E25の `output_quality.cases`（25件）と `evals/*/fixtures/` の入力。期待出力をworkdirへ置かない |
 | クライアント | `claude-code` / `opencode` / `codex` を各層として独立に実施。Codexはログイン可能な場合だけ実施し、できない場合は `unavailableClients` に記録して150実行を欠測として扱う |
 | 反復 | ケース×arm×クライアントごとに3回 |

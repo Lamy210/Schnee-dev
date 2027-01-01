@@ -5,7 +5,7 @@
 ## 候補の境界
 
 - baseline: `7efaddc`（P0説明機能の凍結実施後。PR #56のハーネス変更はskills/instructionsを含まない）
-- candidate: この候補変更を適用した状態。実装内容は本PRの差分とし、実施前にcommitを [reeval-preregistration.md](reeval-preregistration.md) の candidate 行へ記録する
+- candidate: `b9135e5`（PR #57のsquash merge commit）。実装内容は本PRの差分で、[reeval-preregistration.md](reeval-preregistration.md) の candidate 行へ記録済み
 - 対象は skills のうち code-map / learn / debug / research / review / test の6スキルだけ。新規referenceファイルは追加しない
 - `instructions/common.md`、安全境界（`references/safety-and-permissions.md` と各SKILL.mdの参照行）、評価fixture・evalケース、`tools/code-understanding/**`、scriptsは変更しない
 - 5.4より前のP0説明references（`ir-lite-contract.md`、`snapshot-and-branch.md`、`execution-and-trace.md`、`line-and-expression.md`、`version-resolution.md`、`diff-trace-and-regression.md`）は再導入しない
@@ -48,4 +48,4 @@
 
 - 実評価は未実施であり、この文書は採用判断ではない。実施時は [reeval-preregistration.md](reeval-preregistration.md) のゲート・metadata必須検証・per-case/criteria別分析・新規judge方針に従う。
 - human参加者なしなら理解度はINCONCLUSIVEのまま、Codexがログイン可能なら3クライアント、不可なら `unavailableClients` に記録して150実行欠測とする。
-- 次: ユーザーの実施承認後、candidate refを固定し、E01–E25×2arm×3反復を実施して `--require-metadata` 付きで解析・結果記録・5.5再判定を行う。
+- 次: ユーザーの実施承認後、固定済み candidate `b9135e5` で E01–E25×2arm×3反復を実施して `--require-metadata` 付きで解析・結果記録・5.5再判定を行う。
