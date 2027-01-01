@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-02 — 変更レポートからP1 IRへの統合（change-report-ir）
+
+- **追加**: `tools/code-understanding/src/change-report-ir.ts` の `changeReportToP1Ir` が `change_report.sh --mode branch` の出力を `parseChangeReport` / `snapshotFromChangeReport` で読み、schemaVersion=1 のP1 IR（snapshot 1件、changes、その他コレクションは空配列）を構築するようにした。`validateChange` は binary の oldPath/newPath の片方nullを許可し、両方nullは semantic issue とする。CLI `tools/code-understanding/bin/change-report-ir.ts` は `--snapshot-id`、`--captured-at`、`--environment-id` を受け取り、`validateIr` p1合格時のみJSONを出力する。
+- **テスト**: `tools/code-understanding/test/change-report-ir.test.ts` 5件（P1構築、partial/changed・capturedAt、hunk-mismatch、unsafe path、CLI）。コード理解テストは全86件から全91件へ。
+- **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec `tasks.md` を同期した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（91件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-01 — Git diff アダプタ（git-diff）
 
 - **追加**: `tools/code-understanding/src/git-diff-adapter.ts` に `git diff --raw -z` / `git diff --numstat -z` の純粋パーサと正規化（`parseGitRawZ` / `parseGitNumstatZ` / `normalizeGitDiff`）を追加した。add / delete / modify / rename / copy / mode-only / binary、old/new mode・SHA・path、added/deleted、snapshotId を構造化し、NUL終端必須・不正ヘッダ・非負数値違反を拒否する。`test/git-diff-adapter.test.ts` 5件（全81→全86件）。

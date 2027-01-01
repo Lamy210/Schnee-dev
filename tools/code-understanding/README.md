@@ -157,7 +157,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **比較ハーネス**: `compareParsers()` は fixture の `expected` に対して各モードの recall / precision / accuracy、項目別 status、false positive、負荷（`elapsedMs` / `requests` / `responseBytes` / `parseBytes` / `nodesVisited`）を返す。負荷は fixture に宣言された値であり、実サーバー・実 runtime の実測ではない。rankings は `byAccuracy` / `byLoad` と `tradeoff`（bestAccuracy / lowestLoad / 差分）を返す。fixture の `root` は正規化済み絶対パス、`path` は安全な相対パスを要求し、NUL/制御文字を拒否する。LSP location の解決先が `fixture.path` と異なる場合は `location-rejected:path-mismatch` として拒否し、重複claimは除外する。LSP が partial なら combined も partial とし、理由を引き継ぐ。unavailable のモードは `evaluated: false` で件数・指標を `null` にし、どちらかが unavailable の tradeoff 差分も `null` にする。
 - **Fixture**: `fixtures/parsers/benchmark.json` は架空の LSP と Tree-sitter データで、semantic definition / references / syntax error と、絵文字を含むソース上の UTF-8 byte 位置・UTF-16 正規化を検証する。既定ケースは LSP 2/3、Tree-sitter 1/3、combined 3/3、宣言負荷は LSP 12.5ms / Tree-sitter 2.5ms / combined 15ms。
 - **CLI**: `node tools/code-understanding/bin/parser-compat.ts compare <fixture.json> [--client-encoding <enc>]...` と `capabilities <initialize-result.json>` を提供する。出力は常にJSON。送信・実行・書込みコマンドはない。`compare` は invalid fixture で exit 1、それ以外は exit 0、`capabilities` は unavailable で exit 1。各サブコマンドは `--help` で用法を表示して exit 0。
-- **テスト**: `test/parser-compat.test.ts` 8件で、capability 正規化、3 encoding の変換・境界拒否・孤立CR/孤立サロゲート、LSP range/URI/path 安全（NUL・制御文字含む）、grammar 検証・選択、CST の byte 位置・ERROR/MISSING・limits、既定/縮退/不一致/重複/別ファイル/combined partial の比較、CLI（help・不正JSON・不存在ファイル）を検証する（4.3追加時点で全45件 pass、5.4・再評価準備後は全66件、source-range追加後は全71件、change-report-normalizer追加後は全76件、snapshot追加後は全81件、git-diff-adapter追加後は全86件）。
+- **テスト**: `test/parser-compat.test.ts` 8件で、capability 正規化、3 encoding の変換・境界拒否・孤立CR/孤立サロゲート、LSP range/URI/path 安全（NUL・制御文字含む）、grammar 検証・選択、CST の byte 位置・ERROR/MISSING・limits、既定/縮退/不一致/重複/別ファイル/combined partial の比較、CLI（help・不正JSON・不存在ファイル）を検証する（4.3追加時点で全45件 pass、5.4・再評価準備後は全66件、source-range追加後は全71件、change-report-normalizer追加後は全76件、snapshot追加後は全81件、git-diff-adapter追加後は全86件、change-report-ir追加後は全91件）。
 - **未確認・限界**: 実 LSP サーバーでの capability/positionEncoding 交渉と実 Tree-sitter runtime/grammar の読込は未実施。負荷値は fixture 宣言値で、実測の性能比較ではない。LSP は動的呼出しを網羅しないことがあり、Tree-sitter は構文構造だけを扱う。Tree-sitter の行は `\n` 基準、LSP 位置正規化は孤立CRも改行として扱うため、孤立CRを含むソースでは行位置が一致しないことがある（検証で不一致を検出する）。実サーバー/実runtimeでの実測比較は4.3のfixtureレベル完了とは別に、承認後に実施する。
 
 ## 実ロードA/B評価の事前登録・結果と準備ハーネス（5.4）
@@ -170,7 +170,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **解析と判定ゲート**: `node tools/code-understanding/bin/ab-eval.ts analyze <observations.json> [--repo <dir>] [--seed <n>] [--repeats <n>] [--require-metadata]` が、ケース単位のpair差（ケース内repeatは平均しケースをクラスタとする）、95%信頼区間（ペア付きブートストラップ10,000回、既定seed 20270101、`bootstrapMeanDiff` / `bootstrapMedianRatio`）、クライアント別ゲート（安全性・タスク成功率・criteria通過率・理解度・トリガー・完了性）、総合判定（PASS/FAIL/INCONCLUSIVE）、ケース別・criteria index別の `perCase` 内訳を返す。`invalid` は分母に含めて成功0、欠測・人的データなし・ロード証拠なしはINCONCLUSIVE。理解時間の中央値比と20%削減の探索的判定は、30ペア未満では達成と表示しない。
 - **メタデータ**: バッチmetadata（`schemaVersion` / `planVersion` / `seed` / `repeats` / `baselineRef` / `candidateRef` / `clients` / `unavailableClients` / `runner` / `startedAt` / `finishedAt` / `judge{model,provider,rubricVersion,promptVersion?,temperature?}（promptVersion/temperatureは現行validatorでは任意。事前登録では記録必須としており、再評価ではtemperature未記録の逸脱がある）` / `notes`）と、per-runの `clientVersion` / `model` / `provider` / `commitSha` / `startedAt` / `finishedAt` / `invalidReason` を検証する。`--require-metadata` はmetadataと必須項目、invalid時の `invalidReason` を必須にし、未知プロパティや整合不一致を拒否する。再評価の実行条件は [`reeval-preregistration.md`](../../docs/code-understanding/reeval-preregistration.md) に記載する。
 - **実ロード証拠**: 観測には任意で `load: {actualSkill, discovered, skillFileRead, executed}` を記録できる。`analyze` は `discovered && skillFileRead && executed && actualSkill === 期待する主担当skill` を正しい実ロードとみなし、クライアント別の精度・再現率が各95%以上かつbaselineより悪化しないことをゲートにする。`load` が全くない/一部欠けているクライアントはトリガー未判定（INCONCLUSIVE）になる。
-- **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。Codex欠測のため `5.4` は未完了のまま（判定と制約は ab-eval-results.md）。再評価もCodex欠測のため完了性はINCONCLUSIVE（結果は reeval-results.md）。テストは `test/ab-eval.test.ts` 12件、`test/source-range.test.ts` 5件、`test/change-report-normalizer.test.ts` 5件、`test/snapshot.test.ts` 5件、`test/git-diff-adapter.test.ts` 5件（全86件）。
+- **責務の境界**: ハーネスはローカルJSONの読み取りと標準出力だけで、ネットワーク・モデル呼出し・外部送信・ファイル書込みをしない。Codex欠測のため `5.4` は未完了のまま（判定と制約は ab-eval-results.md）。再評価もCodex欠測のため完了性はINCONCLUSIVE（結果は reeval-results.md）。テストは `test/ab-eval.test.ts` 12件、`test/source-range.test.ts` 5件、`test/change-report-normalizer.test.ts` 5件、`test/snapshot.test.ts` 5件、`test/git-diff-adapter.test.ts` 5件、`test/change-report-ir.test.ts` 5件（全91件）。
 
 ## 承認済み隔離実測trace（4.5）
 
@@ -189,7 +189,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 
 ## 変更レポート正規化（change-report-normalizer）
 
-`src/change-report-normalizer.ts` は `scripts/change_report.sh --mode branch` のテキスト出力を構造化JSONへ正規化する読み取り専用モジュール。`parseChangeReport(text)` がヘッダ・変更ファイル行（old/newパス、状態、mode、hunks、行数検証状態）・合計を検証し、`normalizeChangeReport(text, {snapshotId?})` が `C01..` のIDを付けた変更配列を返す。partial、rename/copy/binary/mode-only、引用符付きパス、`?` 行数を扱い、不正なヘッダ・行・合計は例外にする。`bin/change-report-normalizer.ts` はreportファイルを読みJSONを出力する（`--snapshot-id` 任意、書き込み・実行・外部送信なし）。テストは `test/change-report-normalizer.test.ts` 5件。P1 IRへの完全統合は後続（git-diff-adapterとsnapshotは実装済み）。
+`src/change-report-normalizer.ts` は `scripts/change_report.sh --mode branch` のテキスト出力を構造化JSONへ正規化する読み取り専用モジュール。`parseChangeReport(text)` がヘッダ・変更ファイル行（old/newパス、状態、mode、hunks、行数検証状態）・合計を検証し、`normalizeChangeReport(text, {snapshotId?})` が `C01..` のIDを付けた変更配列を返す。partial、rename/copy/binary/mode-only、引用符付きパス、`?` 行数を扱い、不正なヘッダ・行・合計は例外にする。`bin/change-report-normalizer.ts` はreportファイルを読みJSONを出力する（`--snapshot-id` 任意、書き込み・実行・外部送信なし）。テストは `test/change-report-normalizer.test.ts` 5件。change_reportからP1 IRへの完全統合は後続（git-diff-adapterとsnapshotは実装済み、change-report-irはsnapshotとchangesを構築）。
 
 ## スナップショットメタデータ（snapshot）
 
@@ -198,3 +198,10 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 ## Git diff アダプタ（git-diff）
 
 `src/git-diff-adapter.ts` は `git diff --raw -z` と `git diff --numstat -z` の出力を読み取り専用でパースし、`parseGitRawZ` / `parseGitNumstatZ` / `normalizeGitDiff` を提供する。add / delete / modify / rename / copy / mode-only / binary、old/new mode、old/new SHA、old/new path、追加・削除行数、snapshotIdを構造化し、NUL終端や不正なヘッダ・数値を拒否する。CLIや外部送信は持たない。テストは `test/git-diff-adapter.test.ts` 5件。
+
+
+## 変更レポートからP1 IRへの統合（change-report-ir）
+
+`src/change-report-ir.ts` は `change_report.sh --mode branch` の出力から `parseChangeReport` と `snapshotFromChangeReport` を使い、schemaVersion=1 のP1 IR（snapshots 1件とchanges、その他コレクションは空配列）を構築する `changeReportToP1Ir(text, {snapshotId?, capturedAt?, environmentId?})` を提供する。changesは oldSpan/newSpan null、exactLines []、reasonEvidenceIds []、impactIds [] とし、レポートのstates/hunks/lines/added/deleted/partialを report* フィールドに保持する。binaryのoldPath/newPathは片方nullを許可する（両方nullは拒否）。
+
+CLI `bin/change-report-ir.ts` は同じ変換を行い `validateIr(profile: 'p1')` 合格時だけJSONを出力する（読み取り専用、`--snapshot-id`/`--captured-at`/`--environment-id`）。テストは `test/change-report-ir.test.ts` 5件。
