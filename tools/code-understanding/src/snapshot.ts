@@ -1,6 +1,6 @@
 // Snapshot metadata extracted from change_report branch output.
 // Pure local parsing: does not invoke git or modify files.
-import { parseChangeReport } from './change-report-normalizer.ts';
+import { parseChangeReport, type NormalizedChangeReport } from './change-report-normalizer.ts';
 
 export type SnapshotCompleteness = 'complete' | 'partial';
 
@@ -43,8 +43,10 @@ export function parseRefSha(value: string): RefSha | null {
   return { ref, sha: sha.toLowerCase() };
 }
 
-export function snapshotFromChangeReport(text: string, options: SnapshotOptions = {}): SnapshotMetadata {
-  const report = parseChangeReport(text);
+export function snapshotFromParsedChangeReport(
+  report: NormalizedChangeReport,
+  options: SnapshotOptions = {},
+): SnapshotMetadata {
   const base = parseRefSha(report.header.base);
   if (!base) throw new Error(`base の ref@SHA が不正です: ${report.header.base}`);
   const head = parseRefSha(report.header.head);
@@ -71,4 +73,8 @@ export function snapshotFromChangeReport(text: string, options: SnapshotOptions 
     snapshotCheck,
     completeness,
   };
+}
+
+export function snapshotFromChangeReport(text: string, options: SnapshotOptions = {}): SnapshotMetadata {
+  return snapshotFromParsedChangeReport(parseChangeReport(text), options);
 }

@@ -96,6 +96,14 @@ test('rejects unsafe paths and empty environment ids', () => {
   });
   assert.throws(() => changeReportToP1Ir(unsafe), /安全な相対パス/);
   assert.throws(() => changeReportToP1Ir(report(), { environmentId: '   ' }), /environmentId/);
+  assert.throws(() => changeReportToP1Ir(report(), { capturedAt: 'not-a-date' }), /capturedAt/);
+  const ir = changeReportToP1Ir(report(), { capturedAt: '2027-01-02T00:00:00Z' });
+  const changes = ir.changes as Record<string, unknown>[];
+  const binary = { ...changes[5], oldPath: null, newPath: null };
+  const invalid = { ...ir, changes: [binary] };
+  const validation = validateIr(invalid, { profile: 'p1' });
+  assert.equal(validation.valid, false);
+  assert.ok(validation.issues.some((issue) => issue.message.includes('binary は oldPath または newPath')));
 });
 
 test('CLI prints validated P1 IR JSON and handles help and errors', () => {
@@ -116,6 +124,9 @@ test('CLI prints validated P1 IR JSON and handles help and errors', () => {
     const bad = spawnSync(process.execPath, [cli, path.join(dir, 'missing.txt')], { encoding: 'utf8' });
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /ファイルを読めません/);
+    const duplicate = spawnSync(process.execPath, [cli, file, '--snapshot-id', 'S9', '--snapshot-id', 'S10'], { encoding: 'utf8' });
+    assert.equal(duplicate.status, 1);
+    assert.match(duplicate.stderr, /オプションが重複/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

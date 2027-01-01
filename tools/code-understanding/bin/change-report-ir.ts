@@ -21,15 +21,24 @@ interface Args {
 function parseArgs(argv: string[]): Args | null {
   if (argv.includes('--help') || argv.includes('-h')) return null;
   if (argv.length === 0 || argv[0].startsWith('-')) throw new Error('report.txt が必要です');
+  const valueFlags = new Set(['--snapshot-id', '--captured-at', '--environment-id']);
+  const knownFlags = new Set([...valueFlags, '--help', '-h']);
+  const seen = new Set<string>();
   const args: Args = { file: argv[0] };
   let index = 1;
   while (index < argv.length) {
     const flag = argv[index];
     const value = argv[index + 1];
-    if (!['--snapshot-id', '--captured-at', '--environment-id'].includes(flag)) {
+    if (!valueFlags.has(flag)) {
       throw new Error(`不明なオプションです: ${flag}`);
     }
-    if (value === undefined || value.startsWith('-')) throw new Error(`${flag} の値がありません`);
+    if (seen.has(flag)) {
+      throw new Error(`オプションが重複しています: ${flag}`);
+    }
+    seen.add(flag);
+    if (value === undefined || knownFlags.has(value)) {
+      throw new Error(`${flag} の値がありません`);
+    }
     if (flag === '--snapshot-id') args.snapshotId = value;
     else if (flag === '--captured-at') args.capturedAt = value;
     else args.environmentId = value;
