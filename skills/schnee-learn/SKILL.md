@@ -1,12 +1,12 @@
 ---
 name: schnee-learn
-description: "Understand code: コードの動作・構文・型・既存実装との違いを理解したいときに使う。filter, map, アロー関数, Promise, async/await, Generics, optional chaining, nullish coalescing などを実コードと入力例で1つずつ説明する。PRの良否判断（schnee-review）、規約との一貫性（schnee-consistency）、処理経路の全体図（schnee-code-map）、バグの原因調査（schnee-debug）が目的なら使わない。"
+description: "Understand code: コードの動作・構文・型・既存実装との違いを理解したいときに使う。filter, map, アロー関数, Promise, async/await, Generics, optional chaining, nullish coalescing などを実コードと入力例で1つずつ説明する。全行・式評価・クロージャ・参照・非同期の原理も扱う。PRの良否判断（schnee-review）、規約との一貫性（schnee-consistency）、処理経路の全体図（schnee-code-map）、バグの原因調査（schnee-debug）が主目的なら使わない（構文・式の確認が必要な場合だけ補助可）。"
 ---
 
 # 実コードから学ぶ
 
 コードの動作・構文・型・既存実装との違いを、実コードと具体例で1つずつ説明する。
-対象: ファイル・関数・短い抜粋・型の意味。非対象: 差分の良否、規約との一貫性、複数ファイルの経路、バグの原因調査（[連携先](#11-連携先と-references)を参照）。
+対象: ファイル・関数・短い抜粋・型の意味、全行・式評価、参照・クロージャ・非同期の原理。非対象: 差分の良否、規約との一貫性、複数ファイルの経路、バグの原因調査（[連携先](#11-連携先と-references)を参照）。
 読み取り専用で使う。理解の依頼ではコードを編集しない。
 
 **1回の疑問に1つの答え**を返す。まず短く答え、詳細は求められたら深掘りする。
@@ -115,7 +115,7 @@ description: "Understand code: コードの動作・構文・型・既存実装�
 ## 11. 連携先と references
 
 - TypeScript の実例集（filter, map, Promise, async/await, Generics, `?.`, `??`）→ [references/examples-typescript.md](references/examples-typescript.md)
-- 説明の組み立て方（深さの調整、比較表、確認質問の作り方）→ [references/explanation-patterns.md](references/explanation-patterns.md)
+- 説明の組み立て方（深さの調整、比較表、確認質問、全行・式評価・短絡・closure/this・asyncは§9）→ [references/explanation-patterns.md](references/explanation-patterns.md)
 - 差分の良否・マージ判断 → schnee-review
 - 既存の規約との一貫性 → schnee-consistency
 - 複数ファイルの処理経路 → schnee-code-map

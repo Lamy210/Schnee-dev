@@ -87,3 +87,10 @@
 | 推論 | 20 で安定動作 | 上記2件から | - | - |
 | 古い情報 | Node 16 で動作 | https://old.example/2019 | 2026-12-24 | v1 |
 ```
+
+## 9. 版の4区別と適用判定
+
+- 宣言版（package.json の範囲等）、解決版（lockfile）、実行版（runtime/CLI の実測）、資料版（取得した文書の版）を分けて記録する。最新版の資料を解決版へ適用しない。
+- 資料は officialUrl・取得日・product・requestedVersion・actualDocVersion・section・sourceRevision を残し、判定を exact / applicable-range / incompatible / ambiguous / unavailable のいずれかで示す。決められない場合は unknown と確認方法を書く。
+- browser/API の範囲や版比較は正規の数値 version 順で行う。文字列の辞書順や removed-1 の推論を使わない。range は両端を含み、versionRemoved は排他、flags/partial/derived を区別する。
+- BCD 等は datasetVersion を記録し、利用可能性と動作の正しさを別問題として扱う。lockfile の解決や実行確認が未実施なら、未確認と明記する。

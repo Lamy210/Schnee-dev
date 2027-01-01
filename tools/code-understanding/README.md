@@ -110,7 +110,7 @@ node tools/code-understanding/bin/ir.ts render ir.json --format ascii --timeout-
 - **性能 fixture**: 500 Step の IR で `maxSteps` / `maxBytes` / `maxDepth` の上限、`chunkSize` によるページ分割、`maxBytes` 切り詰め時の `remainingStepIds` を検証する。
 - **キャッシュ無効化**: 永続キャッシュを持たず、同じ入力の再実行で古い結果を再利用しない。IR を変更した再実行で出力が更新されること、実行によって作業ディレクトリへファイルを書かないことを確認する。
 
-未実装・未確認: 実 LSP サーバーの起動・initialize 往復、Tree-sitter ネイティブ runtime/grammar の読込、一般的な adapter capability negotiation（4.3 は LSP initialize 結果の正規化まで）、IR schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合。実モデルA/B評価（5.4）は実施済みで結果と制約は [`ab-eval-results.md`](../../docs/code-understanding/ab-eval-results.md)、再評価の事前登録ドラフトは [`reeval-preregistration.md`](../../docs/code-understanding/reeval-preregistration.md) を参照。外部docsクエリの実送信PoCは4.1で実施済み（公式規約本文URLとAPIキー利用時は未確認）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
+未実装・未確認: 実 LSP サーバーの起動・initialize 往復、Tree-sitter ネイティブ runtime/grammar の読込、一般的な adapter capability negotiation（4.3 は LSP initialize 結果の正規化まで）、IR schema migration、実 Mermaid レンダラ互換、`git-diff`/`normalizer` の統合。実モデルA/B評価（5.4）は実施済みで結果と制約は [`ab-eval-results.md`](../../docs/code-understanding/ab-eval-results.md)、再評価の事前登録ドラフトは [`reeval-preregistration.md`](../../docs/code-understanding/reeval-preregistration.md)、縮小候補は [`reeval-candidate.md`](../../docs/code-understanding/reeval-candidate.md) を参照（未評価・実施は新規承認後）。外部docsクエリの実送信PoCは4.1で実施済み（公式規約本文URLとAPIキー利用時は未確認）。タイムアウトは同期 Compiler API 呼び出しの境界チェックであり、スレッド強制終了ではない。
 
 ## 外部docsクエリゲート（4.1）
 

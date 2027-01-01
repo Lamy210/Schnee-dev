@@ -2,6 +2,14 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 縮小P0説明候補（既存references追記と3スキルrouting）
+
+- **候補設計**: 5.5で凍結したP0説明機能の再評価用に、前回の大きなバンドル（24ファイル・+913/-20行、新規references多数）から縮小した候補を [reeval-candidate.md](code-understanding/reeval-candidate.md) に設計・実装した。新規referenceファイルを追加せず、`instructions/common.md`・安全境界（`safety-and-permissions.md` と検査）・評価fixture・ツールは変更しない。
+- **説明機能**: 既存references 6ファイルの末尾に短い節を追加（code-map `output-templates.md` §6比較モード/変更一覧と `path-verification.md` §7反復/非同期trace、learn `explanation-patterns.md` §9全行/式評価/参照/非同期、debug `root-cause-and-fixes.md` §6最初の逸脱/再発防止、research `sources-and-evidence.md` §9版の4区別/適用判定、review `review-protocol.md` §35変更前後trace/再発防止、test `assertions.md` §8修正前後回帰/再発防止）。
+- **routing**: code-map / learn / research の3スキルだけdescription・対象行・既存参照リンクを最小限更新（各150行維持）。debug / review / test のdescriptionは変更しない。
+- **ドキュメント・統計**: `docs/code-understanding/{reeval-candidate,reeval-preregistration,adoption-decision,current-state,acceptance-check,eval-plan}.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期した。`docs/skill-evaluation.md` は description合計 5,589文字、本文 3,111行、references 5,346行、最大 schnee-review 629行に更新し、`docs/skill-system.md` と `scripts/test_check_docs_stats.py` の想定値も同期した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（66件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash scripts/check_skills.sh`（既存WARN schnee-finish 152行のみ）、`bash scripts/check_evals.sh`（既存WARN 6件・exit 0）、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict`（valid）を実行し、すべて合格した。
+
 ## 2027-01-01 — 再評価の事前登録ドラフトとab-evalのper-case・メタデータ改善
 
 - **再評価の事前登録ドラフト**: `docs/code-understanding/reeval-preregistration.md` を追加した。baseline `7efaddc`、candidate は未設計（別PRで固定）、E01–E25×3反復×最大3クライアント、5.4と同じ比較・指標・ゲートを維持し、per-run/batchメタデータ保存、`--require-metadata`、独立judgeとモデル・版・rubric・温度の記録、per-case/criteria別分析、invalidは成功0・事後再実行なし、実施には新たなユーザー承認を必須とした。
