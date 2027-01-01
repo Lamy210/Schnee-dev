@@ -598,7 +598,7 @@ export function validateObservationBatch(
       }
     }
     if (options.requireMetadata === true) {
-      for (const field of ['clientVersion', 'model', 'provider', 'commitSha', 'startedAt'] as const) {
+      for (const field of ['clientVersion', 'model', 'provider', 'commitSha', 'startedAt', 'finishedAt'] as const) {
         if (!nonEmptyString(item[field])) {
           localIssues.push({ code: 'missing-run-metadata', runKey: key, message: `実行情報 ${field} が必要です` });
         }
@@ -778,9 +778,12 @@ export function summarizeEval(
           'baselineRef',
           'candidateRef',
           'clients',
+          'unavailableClients',
           'runner',
           'startedAt',
+          'finishedAt',
           'judge',
+          'notes',
         ] as const) {
           if (rawMetadata[key] === undefined) {
             metadataIssues.push({ code: 'missing-metadata-field', message: `metadata.${key} が必要です` });
@@ -794,6 +797,19 @@ export function summarizeEval(
     requireMetadata: options.requireMetadata === true,
   });
   const issues = [...metadataIssues, ...validation.issues];
+  if (metadata) {
+    for (const observation of validation.observations) {
+      if (!observation.commitSha) continue;
+      const expectedRef = observation.arm === 'baseline' ? metadata.baselineRef : metadata.candidateRef;
+      if (expectedRef && !observation.commitSha.startsWith(expectedRef)) {
+        issues.push({
+          code: 'run-commit-mismatch',
+          runKey: runKey(observation.client, observation.caseId, observation.repeat, observation.arm),
+          message: `commitSha が ${observation.arm} の ref (${expectedRef}) と一致しません`,
+        });
+      }
+    }
+  }
   if (issues.length > 0) {
     return {
       ok: false,

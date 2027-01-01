@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — ab-eval strict metadata検証の強化
+
+- **変更**: `tools/code-understanding/src/ab-eval.ts` の `--require-metadata` を強化し、batch metadata の `finishedAt`/`unavailableClients`/`notes`、per-run の `finishedAt` を必須化、`commitSha` が arm に応じて `baselineRef`/`candidateRef` で始まることを検査する `run-commit-mismatch` issue を追加した。`tools/code-understanding/test/ab-eval.test.ts` の metadata fixture を arm 別 commitSha に更新し、欠落・不一致の assert を追加（テスト12件・全66件維持）。
+- **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/ab-eval-plan.md`、`openspec/changes/integrate-code-understanding/tasks.md` を同期した。
+- **検証**: 全検証を実行し、すべて合格した。
+
 ## 2027-01-01 — 5.5再判定（b9135e5採用不可・P0説明凍結継続）
 
 - **判断**: 再評価結果（[reeval-results.md](code-understanding/reeval-results.md)）の総合FAILと独立レビュー指摘の反映を踏まえ、ユーザー承認（2027-01-01）により5.5再判定を確定した。縮小候補 `b9135e5` は採用不可、P0説明機能は凍結継続とし、計測・検証基盤だけを維持する。次候補は当面作らない。
