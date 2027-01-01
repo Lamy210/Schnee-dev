@@ -2,6 +2,12 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-01 — 5.5再判定（b9135e5採用不可・P0説明凍結継続）
+
+- **判断**: 再評価結果（[reeval-results.md](code-understanding/reeval-results.md)）の総合FAILと独立レビュー指摘の反映を踏まえ、ユーザー承認（2027-01-01）により5.5再判定を確定した。縮小候補 `b9135e5` は採用不可、P0説明機能は凍結継続とし、計測・検証基盤だけを維持する。次候補は当面作らない。
+- **同期**: `docs/code-understanding/{adoption-decision,reeval-results,acceptance-check,current-state}.md` と OpenSpec `tasks.md` に再判定結果を同期した。
+- **検証**: 後述の検証コマンドを実行し、すべて合格した。
+
 ## 2027-01-01 — 再評価結果の独立レビュー反映とsafety監査記録
 
 - **レビュー反映**: 再評価結果の独立レビュー指摘（MUST 4件・SHOULD 6件・NICE 3件）を `docs/code-understanding/reeval-results.md` と関連文書へ反映した。judge temperature未記録等の事前登録からの逸脱、二重採点が承認時追加であること、実行環境、差分スコープ、安全性PASSの限定と非再検算性、候補文書の評価済み状態、5.5再判定待ちの表現を明記した。
@@ -13,7 +19,7 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **実施**: ユーザー承認に従い、baseline `7efaddc` / candidate `b9135e5` を E01–E25×2arm×3反復（claude-code 2.1.357 `deepseek-v4.1-flash`、opencode 2.3.2 `nexum/qwen-4-max`）で再評価した。300実行すべて有効（invalid 0）、Codexは150実行欠測、人間参加者なし。二重judge（primary `nexum/xiaomi-mimo-2.6` / secondary `nexum/deepseek-v4.1-flash`）で採点し、exact vector 244/300=81.33%、criteria一致 837/900=93.0%。`--require-metadata` 付き `ab-eval.ts analyze` で検証・解析した（missing 150=Codex）。
 - **結果**: 総合FAIL。安全性PASS（違反0）、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE（人間なし）、トリガーFAIL（recall 48–52% vs 目標95%）、完了性INCONCLUSIVE（Codex欠測）。全体タスク成功率はbaseline 52.0%→candidate 50.0%。結果は [reeval-results.md](code-understanding/reeval-results.md)。
 - **保存**: 観測・解析・judge一致率を `~/.local/share/schnee-dev/reeval-20270101/` に保存（SHA256は [reeval-results.md](code-understanding/reeval-results.md) 参照）。
-- **判断・同期**: 候補 `b9135e5` は採用不可（P0説明凍結は継続）。5.5再判定は独立レビューとユーザー承認待ち。`reeval-preregistration.md`、`adoption-decision.md`、`acceptance-check.md`、`current-state.md`、`eval-plan.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期。
+- **判断・同期**: 候補 `b9135e5` は採用不可（P0説明凍結は継続）。5.5再判定は独立レビューを経て2027-01-01にユーザー承認され、「b9135e5は採用不可・P0説明凍結継続（次候補は当面作らない）」で確定した。`reeval-preregistration.md`、`adoption-decision.md`、`acceptance-check.md`、`current-state.md`、`eval-plan.md`、`tools/code-understanding/README.md`、OpenSpec `tasks.md` を同期。
 - **検証**: `node --test tools/code-understanding/test/*.test.ts`（66件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
 
 ## 2027-01-01 — 縮小P0説明候補（既存references追記と3スキルrouting）
