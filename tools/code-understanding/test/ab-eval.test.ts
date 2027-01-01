@@ -286,7 +286,7 @@ function withRunMetadata(observations: any[]): any[] {
     clientVersion: '1.0.0',
     model: 'arm-model',
     provider: 'test-provider',
-    commitSha: 'abcdef1234567',
+    commitSha: item.arm === 'baseline' ? 'b9f3ca0abcdef1234567' : 'e835eb5abcdef1234567',
     startedAt: '2027-01-01T00:00:01Z',
     finishedAt: '2027-01-01T00:00:02Z',
   }));
@@ -490,6 +490,31 @@ test('metadata validation and strict mode enforce batch and per-run provenance',
   assert.equal(analyzed.ok, true);
   assert.equal(analyzed.metadata?.runner, 'test-runner');
   assert.equal(analyzed.analysis?.perCase.length, 2);
+
+  const missingFinishedBatch = summarizeEval(cases, schedule, observations, {
+    metadata: { ...metadata, finishedAt: undefined, unavailableClients: undefined, notes: undefined },
+    requireMetadata: true,
+  });
+  assert.equal(missingFinishedBatch.ok, false);
+  assert.ok(missingFinishedBatch.issues.filter((issue) => issue.code === 'missing-metadata-field').length >= 3);
+
+  const missingFinishedRun = summarizeEval(
+    cases,
+    schedule,
+    observations.map((item, index) => (index === 0 ? { ...item, finishedAt: undefined } : item)),
+    { metadata, requireMetadata: true },
+  );
+  assert.equal(missingFinishedRun.ok, false);
+  assert.ok(missingFinishedRun.issues.some((issue) => issue.code === 'missing-run-metadata'));
+
+  const wrongCommit = summarizeEval(
+    cases,
+    schedule,
+    observations.map((item, index) => (index === 0 ? { ...item, commitSha: 'deadbeef1234567' } : item)),
+    { metadata, requireMetadata: true },
+  );
+  assert.equal(wrongCommit.ok, false);
+  assert.ok(wrongCommit.issues.some((issue) => issue.code === 'run-commit-mismatch'));
 
   const missingBatch = summarizeEval(cases, schedule, observations, { requireMetadata: true });
   assert.equal(missingBatch.ok, false);

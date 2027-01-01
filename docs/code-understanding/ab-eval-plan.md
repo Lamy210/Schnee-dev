@@ -74,3 +74,4 @@
 - `ab-eval.ts` / `bin/ab-eval.ts`: バッチmetadataの検証（`validateEvalMetadata`）とスケジュールとの整合検査、per-runの実行情報検証、`--require-metadata`、`analyze` の `perCase`（クライアント別/合算のcriteria index別通過率・差）を追加した。
 - テスト: `test/ab-eval.test.ts` を9件から12件に増やし、メタデータ必須検証・スケジュール不一致・per-case/criteria内訳・CLI `--require-metadata` を確認した（全66件 pass）。
 - 記録: 再評価では観測JSONと `--require-metadata` 付き解析結果を保存し、judgeのモデル・版・rubric・温度とper-runメタデータを記録する。
+- 2027-01-01追記: `--require-metadata` の厳密検証を強化し、batch metadata の `finishedAt`/`unavailableClients`/`notes`、per-run の `finishedAt` を必須にし、`commitSha` が arm に応じて `baselineRef`/`candidateRef` で始まることを検査する（不一致は `run-commit-mismatch`）。テストは12件（全66件）のまま既存テストへ assert を追加した。
