@@ -52,9 +52,15 @@
 
 1. P0説明機能の凍結実施（baseline相当へ戻して安全境界を維持）は2027-01-01に完了した。凍結状態を前提に縮小版P0説明候補を [reeval-candidate.md](reeval-candidate.md) に設計・実装し（既存references 7ファイルへの短い節と3スキルのdescription/routing変更のみ、skills差分は10ファイル +59/-9）、2027-01-01にユーザー承認を得て再評価した。
 2. 再評価用の事前登録と per-case分析・メタデータ保存の改善は2027-01-01に完了した。[reeval-preregistration.md](reeval-preregistration.md) に事前登録を追加し、`ab-eval.ts` / `bin/ab-eval.ts` にメタデータ必須検証（`--require-metadata`）・per-case/criteria別分析・判定テスト3件追加（計12件）を実装した。事前登録に基づく再評価は2027-01-01に実施済み（結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL）。
-3. 再評価の結果は事前登録ゲート未達だったため、b9135e5は採用不可。5.5の再判定は独立レビューとユーザー承認を経て行う。
+3. 再評価の結果は事前登録ゲート未達だったため、b9135e5は採用不可。5.5の再判定は2027-01-01に独立レビューを経てユーザー承認され、「b9135e5は採用不可・P0説明凍結継続」で確定した（下記）。
 4. この判断と再評価の結果は `docs/changelog.md`、`docs/code-understanding/acceptance-check.md`、OpenSpec `tasks.md` に同期する。
 
 ## 再評価の結果（2027-01-01）
 
-2027-01-01にユーザー承認を得て縮小候補 `b9135e5` を再評価した（baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codex欠測、人間なし、二重judge）。結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE、overall FAIL）。したがって `b9135e5` は採用不可であり、5.5の再判定は独立レビューとユーザー承認を待つ（P0説明機能の凍結は継続）。
+2027-01-01にユーザー承認を得て縮小候補 `b9135e5` を再評価した（baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codex欠測、人間なし、二重judge）。結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE、overall FAIL）。したがって `b9135e5` は採用不可であり、5.5の再判定は2027-01-01にユーザー承認され、「b9135e5は採用不可・P0説明凍結継続（次候補は当面作らない）」で確定した。
+
+## 5.5 再判定（2027-01-01、ユーザー承認済み）
+
+- 独立レビュー（MUST 4・SHOULD 6・NICE 3）の指摘を [reeval-results.md](reeval-results.md) と関連文書へ反映済み（PR #60）。
+- ユーザー承認（2027-01-01）: 縮小候補 `b9135e5` は採用不可、P0説明機能は凍結継続と確定した。計測・検証基盤だけを維持し、次候補は当面作らない。
+- 5.4・再評価のどちらも事前登録ゲート未達（総合FAIL）。P0説明機能を戻す/追加する実装は行わず、凍結状態のまま次回の再評価条件は [reeval-preregistration.md](reeval-preregistration.md) を基準にする。

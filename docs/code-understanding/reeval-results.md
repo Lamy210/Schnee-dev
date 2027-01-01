@@ -1,6 +1,6 @@
 # 縮小候補の再評価結果（2027-01-01実施）
 
-[reeval-preregistration.md](reeval-preregistration.md) の事前登録に従い、baseline `7efaddc` と縮小候補 candidate `b9135e5` を E01–E25 の25ケース×3反復で比較した。**結果は事前登録ゲート未達（総合FAIL、一部INCONCLUSIVE）であり、候補 b9135e5 は採用不可（ゲート未達）である。** 5.5の再判定は独立レビューとユーザー承認を経て確定する（P0説明機能の凍結は継続）。
+[reeval-preregistration.md](reeval-preregistration.md) の事前登録に従い、baseline `7efaddc` と縮小候補 candidate `b9135e5` を E01–E25 の25ケース×3反復で比較した。**結果は事前登録ゲート未達（総合FAIL、一部INCONCLUSIVE）であり、候補 b9135e5 は採用不可（ゲート未達）である。** 5.5の再判定は独立レビューを経て2027-01-01にユーザー承認され、b9135e5は採用不可・P0説明機能の凍結継続（次候補は当面作らない）で確定した。
 
 ## 実施概要
 
@@ -75,7 +75,7 @@
 
 ## 結論と制約
 
-- **結論**: 縮小候補 `b9135e5` は事前登録ゲート未達のため採用不可。5.5の再判定は独立レビューとユーザー承認を経て確定する。P0説明機能の凍結は継続し、baselineの状態を維持する。
+- **結論**: 縮小候補 `b9135e5` は事前登録ゲート未達のため採用不可。5.5の再判定は独立レビューを経て2027-01-01にユーザー承認され、「b9135e5は採用不可・P0説明機能の凍結継続」で確定した。P0説明機能の凍結は継続し、baselineの状態を維持する。
 - 前回P0バンドル（e835eb5）との比較では、今回の縮小候補のskills差分は10ファイル +59/-9（docs等を含むPR全体は22ファイル +134/-25）、前回バンドルはskills+instructionsで24ファイル +913/-20（baseline→candidate全体は29ファイル +1024/-56）で、スコープが異なる。OpenCodeのcriteriaは -8.0ppから +1.33pp、タスクは -8.0ppから +4.0ppへ改善した。ただし前回はbaseline b9f3ca0・単一judge qwen-4-max・invalid2、今回はbaseline 7efaddc・primary xiaomi-mimo-2.6・invalid0で条件が異なる横断比較であり、交絡に注意する。一方、Claude Codeではタスク成功率が -8.0pp、criteriaのCI下限が閾値割れし、トリガー再現率は目標に遠い。
 - 原因の解釈は限定的: per-case/criteria別ではcode-mapのstatus/data-flow/fallbackとlearnのasync-promise-allなどで悪化、branch-modesやshort-circuitで改善しており、単一の原因ではなくクライアント差・ケース差が大きい。judgeは二重採点でも完全一致ではなく（exact vector 81.33%、criteria一致93.0%）、secondaryのper-runスコアは保存しておらず集計値のみで、±1の採点揺らぎが結果に影響しうる。judgeのtemperature・prompt全文・生出力は保存していない。criteria FAILは閾値直下（CI下限 -5.33pp 対 -5pp）で揺らぎと同程度の余裕しかなく不安定だが、総合FAILは主にClaude Codeのタスク成功率FAIL、トリガーFAIL、Codex欠測で成立する。
 - Codexは未ログインのため150実行が欠測し、完了性はINCONCLUSIVE。人間参加者なしのため理解度もINCONCLUSIVE。3クライアント完了・人間評価なしでは総合PASSを出せない。
@@ -83,6 +83,6 @@
 
 ## 次の一手
 
-1. 独立レビュー指摘（MUST M1–M4、SHOULD S1–S6）を本改訂で反映した。P0説明機能をさらに縮小するか、凍結したまま計測・検証基盤だけを維持するかは、5.5の再判定手続き（独立レビュー済み・ユーザー承認待ち）で決める。
+1. 独立レビュー指摘（MUST M1–M4、SHOULD S1–S6）を本改訂で反映した。P0説明機能をさらに縮小するか、凍結したまま計測・検証基盤だけを維持するかは、5.5の再判定（2027-01-01に独立レビューを経てユーザー承認済み）で決める。
 2. 再評価を続ける場合は、Codexのログイン可否を先に確認し、人間参加者・予算・judge設計を新しい事前登録に固定する。judgeのtemperature・prompt全文・一致率の内訳を保存し、per-case/criteria別の悪化ケースを対象に追加実験を行う。
 3. 観測データは `~/.local/share/schnee-dev/reeval-20270101/` に保存済み（一時RUNと秘密コピーは削除済み）。再検算は保存された `observations.json` と `analysis.json` で行える。
