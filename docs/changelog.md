@@ -15,6 +15,14 @@ AI が何を変えたか分かるように、「変更・理由・検討した�
 - **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec `tasks.md` を同期した。
 - **検証**: `node --test tools/code-understanding/test/*.test.ts`、`node --test tools/session-analytics/test/*.test.ts`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
 
+## 2027-01-01 — 変更レポート正規化（change-report-normalizer）
+
+- **追加**: `tools/code-understanding/src/change-report-normalizer.ts` に `parseChangeReport` / `normalizeChangeReport` を追加し、`scripts/change_report.sh --mode branch` のテキスト出力を構造化JSONへ正規化できるようにした。ヘッダ、変更ファイル行（status/oldPath/newPath/states/mode/hunks/lines）、合計を検証し、partial・rename/copy/binary/mode-only・引用符付きパス・`?` 行数を扱う。不一致や不正形式は例外。
+- **CLI**: `tools/code-understanding/bin/change-report-normalizer.ts` を追加（reportファイルを読みJSON出力、`--snapshot-id` 任意、読み取り専用・外部送信なし）。
+- **テスト**: `tools/code-understanding/test/change-report-normalizer.test.ts` 5件を追加し、コード理解テストは全71件から全76件へ。
+- **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec `tasks.md` を同期した（実 git-diff アダプタとP1 IR完全統合、snapshotは後続）。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`、`node --test tools/session-analytics/test/*.test.ts`、`python3 scripts/test_trigger_eval.py`、`python3 scripts/test_check_docs_stats.py`、`python3 scripts/test_check_evals.py`、`python3 scripts/test_change_report.py`、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-01 — 5.5再判定（b9135e5採用不可・P0説明凍結継続）
 
 - **判断**: 再評価結果（[reeval-results.md](code-understanding/reeval-results.md)）の総合FAILと独立レビュー指摘の反映を踏まえ、ユーザー承認（2027-01-01）により5.5再判定を確定した。縮小候補 `b9135e5` は採用不可、P0説明機能は凍結継続とし、計測・検証基盤だけを維持する。次候補は当面作らない。
