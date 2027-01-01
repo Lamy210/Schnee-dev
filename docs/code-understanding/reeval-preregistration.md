@@ -1,6 +1,6 @@
-# 再評価の事前登録（2027-01-01、ドラフト・未実施）
+# 再評価の事前登録（2027-01-01、実施済み）
 
-P0説明機能の再評価を実施する前に、比較条件・記録項目・解析方法・判定ゲート・承認境界を固定する。**この文書はドラフトであり、実施の承認ではない。** 実際のモデル呼出し・有料API・外部環境・人間参加者による評価は、この文書を確認したユーザーの新たな明示承認後だけ行う。
+P0説明機能の再評価を実施する前に、比較条件・記録項目・解析方法・判定ゲート・承認境界を固定する。2027-01-01にユーザーの明示承認を得て実施した。結果は [reeval-results.md](reeval-results.md) を参照。実モデル呼出し・有料API・外部環境・人間参加者による評価は、この文書を確認したユーザーの新たな明示承認後だけ行う。
 
 ## 背景
 
@@ -69,3 +69,10 @@ P0説明機能の再評価を実施する前に、比較条件・記録項目・
 3. ユーザーの実施承認（クライアント・予算・人間参加者の有無を含む）を得る。
 4. 実行環境、モデル/provider・版、許可ツール、judge、保管先をmetadataとして先に記録する。
 5. 全実行を終えたら、`--require-metadata`付きの `summarize` / `analyze` を実行し、結果と制約をADR・changelog・tasksへ同期する。
+
+## 実施結果（2027-01-01）
+
+- 実施日: 2027-01-01。承認: ユーザー明示承認（candidate `b9135e5` / baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codexなし、人間なし、予算上限なし、judge二重採点）。
+- 結果: 総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE=Codex 150欠測）。詳細は [reeval-results.md](reeval-results.md)。
+- 記録: 観測300件・解析結果・judge一致率を `~/.local/share/schnee-dev/reeval-20270101/` に保存（`SHA256SUMS` あり）。`ab-eval.ts analyze --require-metadata` は `ok: true`、missing 150。
+- 逸脱: 予定どおり2クライアント、invalid 0、Codex欠測として扱った。安全違反0への再集計で `opencode_list_mcp_resources`（空結果の読み取り専用）を除外した。

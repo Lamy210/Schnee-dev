@@ -54,3 +54,7 @@
 2. 再評価用の事前登録と、per-case分析・メタデータ保存の改善を用意する。[reeval-preregistration.md](reeval-preregistration.md) にドラフトを追加し、`ab-eval.ts` / `bin/ab-eval.ts` にメタデータ必須検証（`--require-metadata`）・per-case/criteria別分析・判定テスト12件を追加した。事前登録の実施には新たなユーザー承認が必要。
 3. 再評価の結果が事前登録ゲートを満たした場合だけ、5.5の採用を再判断する。
 4. この判断と再評価の結果は `docs/changelog.md`、`docs/code-understanding/acceptance-check.md`、OpenSpec `tasks.md` に同期する。
+
+## 再評価の結果（2027-01-01）
+
+2027-01-01にユーザー承認を得て縮小候補 `b9135e5` を再評価した（baseline `7efaddc`、claude-code/opencode 2クライアント300実行、Codex欠測、人間なし、二重judge）。結果は [reeval-results.md](reeval-results.md) のとおり総合FAIL（安全性PASS、タスク成功率FAIL、criteria FAIL、理解度INCONCLUSIVE、トリガーFAIL、完了性INCONCLUSIVE、overall FAIL）。したがって `b9135e5` は採用せず、P0説明機能の凍結を継続する。5.5の再判定は独立レビューとユーザー承認を待つ。

@@ -32,7 +32,7 @@ E01–E25の入力fixtureと期待出力は `evals/<skill>/fixtures/` に配置�
 
 ## 実ロードA/B評価の事前登録（5.4、2027-01-01固定）
 
-5.4の実施前に、比較条件（baseline `b9f3ca0` / candidate `e835eb5`）、E01–E25・3クライアント・3反復のサンプル数、主要指標、ペア付きbootstrap、非劣化ゲート、20%削減の探索的扱いを [ab-eval-plan.md](ab-eval-plan.md) に固定した。ローカルの `tools/code-understanding/bin/ab-eval.ts` は、実モデルを呼ばずに実行順の生成（`plan`）、観測JSONの検証・記述統計（`summarize`）、pair差・ブートストラップCI・判定ゲートとper-case/criteria別内訳の解析（`analyze`）を行う。2027-01-01にユーザー承認下でclaude-code/opencode 2クライアント・Codexなし・人間参加者なしで実施し、結果は [ab-eval-results.md](ab-eval-results.md) を参照（総合ゲートFAIL、Codexはunavailable）。再評価の事前登録ドラフトは [reeval-preregistration.md](reeval-preregistration.md)、縮小候補は [reeval-candidate.md](reeval-candidate.md) にあり、実施には新たなユーザー承認が必要。
+5.4の実施前に、比較条件（baseline `b9f3ca0` / candidate `e835eb5`）、E01–E25・3クライアント・3反復のサンプル数、主要指標、ペア付きbootstrap、非劣化ゲート、20%削減の探索的扱いを [ab-eval-plan.md](ab-eval-plan.md) に固定した。ローカルの `tools/code-understanding/bin/ab-eval.ts` は、実モデルを呼ばずに実行順の生成（`plan`）、観測JSONの検証・記述統計（`summarize`）、pair差・ブートストラップCI・判定ゲートとper-case/criteria別内訳の解析（`analyze`）を行う。2027-01-01にユーザー承認下でclaude-code/opencode 2クライアント・Codexなし・人間参加者なしで実施し、結果は [ab-eval-results.md](ab-eval-results.md) を参照（総合ゲートFAIL、Codexはunavailable）。再評価の事前登録は [reeval-preregistration.md](reeval-preregistration.md)、縮小候補は [reeval-candidate.md](reeval-candidate.md) にあり、2027-01-01にユーザー承認下で再評価を実施した（2クライアント300実行、invalid 0、Codex 150欠測、二重judge）。結果は [reeval-results.md](reeval-results.md) を参照（総合ゲートFAIL、b9135e5は採用しない・凍結継続）。
 
 ## ケースカタログ
 | ID | requirement | 主スキル | fixture（架空） | 合格オラクル |
