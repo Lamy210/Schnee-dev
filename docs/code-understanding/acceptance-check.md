@@ -28,6 +28,6 @@ OpenSpec `integrate-code-understanding` の要求 CU-01〜CU-11 を、2027-01-01
 - 4.1 実送信PoCと4.5 承認済み隔離実測traceは2027-01-01に実施済み（[external-doc-poc.md](external-doc-poc.md)、[isolated-trace-check.md](isolated-trace-check.md)）。
 - 5.4 実ロードA/B評価は2027-01-01にclaude-code/opencodeの2クライアントで実施し、事前登録ゲート未達（[ab-eval-results.md](ab-eval-results.md)）。Codex CLIはインストール済みだが未ログイン（unavailable）で150実行が欠測。人間参加者なしのため理解度はINCONCLUSIVE。judgeはOpenCodeクライアントと同じqwen-4-maxの単一judgeを使用したため同モデル偏向の可能性がある（rubric/version・温度は未記録）。
 - 5.5 採用判定は2027-01-01にユーザー指示を受けて記録した（[adoption-decision.md](adoption-decision.md)）。現行P0説明機能は不採用・凍結、計測・検証基盤と安全境界は維持し、P0説明機能は縮小再設計して再評価する。2027-01-01のユーザー承認後、別PRでP0説明機能をbaseline相当へ戻し、安全境界と計測・検証基盤を維持した。OpenCodeの悪化原因はper-case・criteria別分析と再実行で仮説を立てる。
-- 再評価の事前登録ドラフトを [reeval-preregistration.md](reeval-preregistration.md) に追加した（未実施・実施には新たなユーザー承認が必要）。`ab-eval` はバッチ/per-runメタデータの検証、`--require-metadata`、`perCase` のcriteria index別内訳を追加し、テスト12件（全66件）で確認した。
+- 再評価の事前登録ドラフトを [reeval-preregistration.md](reeval-preregistration.md) に追加した（未実施・実施には新たなユーザー承認が必要）。`ab-eval` はバッチ/per-runメタデータの検証、`--require-metadata`、`perCase` のcriteria index別内訳を追加し、テスト12件（全66件）で確認した。縮小候補を [reeval-candidate.md](reeval-candidate.md) に実装した（既存references 6ファイルへの短い節とcode-map/learn/researchのdescription/routing変更のみ、未評価）。
 - 実LSPサーバー・実Tree-sitter runtime・実Mermaidレンダラでの検証は未実施（4.3はfixtureレベル）。
 - 4.1の実送信E2Eは1ライブラリ・匿名・4リクエストのPoCであり、実APIキー・レート制限・法的規約本文は未確認。

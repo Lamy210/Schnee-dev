@@ -123,3 +123,11 @@ C01-02 変更 | [before path:行 → after path:行]
 読む順番: 01 → 02 → 03 → 04（入力から出力まで値を追える順）。
 境界/リスク: 数量0は `useOrder.ts:19` で早期 return（表示は未確認、数量0で画面を確認）。`httpClient.ts:13` の throw は `useOrder.ts:21-23` に .catch がなく、未捕捉の可能性（エラー表示を確認）。
 検証: 静的説明の例。実行確認は未実施。実際のレポートでは確認したコード・行・差分に置き換える。
+
+## 6. 比較モードと変更一覧の扱い
+
+- 依頼の比較モードを先に明示する: branch は merge-base..head、endpoint は A..B、index は staged、unstaged/worktree は作業ツリー、range は指定範囲、ahead/behind は追跡ブランチとの差、PR は base..head。提示された manifest や仮想ツリーなら「実 git 観測ではない」と書く。
+- merge-base が取れない（shallow 等）ときは unknown と部分 coverage を明記し、base が head の祖先だと仮定しない。fetch などの実行は事前確認なしにしない。
+- 変更は1件ずつ状態（add/delete/modify/rename/copy/mode/binary）で分ける。rename は内容一致なら1件、binary は行数 n/a、mode-only は内容変更なし・行数0、空白や改行を含むパスは引用符で囲む。untracked/ignored は差分と混ぜない。
+- 全変更一覧は依頼予算内でも総数・状態別内訳・ID・状態・パスを全件示す。詳細は重要経路だけに絞り、残りは ID と未詳細であることを示して coverage を partial にする。
+- 差分 trace は同じ入力・同じ粒度で base と head を比べ、変わった値・分岐・状態と変わらない値を区別する。実行していない確認は静的/未確認と書く。

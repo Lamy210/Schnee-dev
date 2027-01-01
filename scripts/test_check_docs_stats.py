@@ -125,11 +125,11 @@ class CheckDocsStatsTest(unittest.TestCase):
         self.replace_in("docs/skill-evaluation.md", "| 本文 + references | 3,111 行", "| 本文 + references | 3,610 行")
         self.replace_in(
             "docs/skill-evaluation.md",
-            "パッケージ最小は schnee-question 309 行、最大は schnee-review 623 行",
+            "パッケージ最小は schnee-question 309 行、最大は schnee-review 629 行",
             "パッケージ最小は schnee-finish 310 行、最大は schnee-question 809 行",
         )
         # review は最大ではなくなるが、skill-system の行数は引き続き検査される。
-        self.replace_in("docs/skill-system.md", "ため 623 行", "ため 660 行")
+        self.replace_in("docs/skill-system.md", "ため 629 行", "ため 660 行")
         result = self.run_check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("docs/skill-system.md: schnee-review の行数が不一致", result.stdout)
