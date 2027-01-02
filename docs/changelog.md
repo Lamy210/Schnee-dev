@@ -2,6 +2,13 @@
 
 AI が何を変えたか分かるように、「変更・理由・検討したこと・ソース・検証」を残す。
 
+## 2027-01-02 — アダプタ capability 交渉（capability-negotiation）
+
+- **追加**: `tools/code-understanding/src/capability-negotiation.ts` に adapter manifest の features と request の required/optional features を照合し、eligible 候補を matched optional 数降順→入力順で選ぶ `negotiateCapabilities` と入力を検証する `parseNegotiationInput` を追加した。kind不一致・利用不可・required不足を理由付きで candidate に記録し、該当なしは `unavailable` と理由一覧を返す。CLI `bin/capability-negotiation.ts` は input JSON を読み、selected は exit0、unavailable は理由付き JSON で exit1、エラーは stderr で exit1。
+- **テスト**: `test/capability-negotiation.test.ts` 5件。コード理解テストは全91件から全96件へ。
+- **ドキュメント**: `tools/code-understanding/README.md`、`docs/code-understanding/{design,current-state,acceptance-check}.md`、OpenSpec `tasks.md` を同期した。
+- **検証**: `node --test tools/code-understanding/test/*.test.ts`（96件）、`node --test tools/session-analytics/test/*.test.ts`（65件）、`python3 scripts/test_trigger_eval.py`（6件）、`python3 scripts/test_check_docs_stats.py`（9件）、`python3 scripts/test_check_evals.py`（10件）、`python3 scripts/test_change_report.py`（11件）、`bash scripts/check_skills.sh`、`bash scripts/check_evals.sh`、`bash scripts/check_docs_stats.sh`、`bash scripts/test_install.sh`、`bash -n scripts/*.sh`、`git diff --check HEAD`、`openspec validate integrate-code-understanding --strict` を実行し、すべて合格した。
+
 ## 2027-01-02 — change-report-irの入力検証とCLI改善（レビュー指摘反映）
 
 - **修正**: `changeReportToP1Ir` は `parseChangeReport` の結果を `snapshotFromParsedChangeReport` へ渡してレポートの二重パースを解消し、`capturedAt` のISO 8601日時検証を追加した（不正時は例外）。CLIは重複オプションをエラーにし、既知フラグ以外の `-` 始まりの値もオプション値として許可する。
